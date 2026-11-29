@@ -5844,7 +5844,7 @@ setTimeout(()=>{if(partNow()==="bk")show("bk");else partApply()},0);
 /* ===== 📒 Accounts dashboard (first screen of the books) ===== */
 function bkHomeHtml(R){const B=R.B,sumG=gs=>r2(R.L.filter(l=>gs.includes(l.g)).reduce((s,l)=>s+(B[l.id]||0),0));
   const cb=sumG(["cash","bank"]),od=-sumG(["bod"]),dr=sumG(["sdr"]),cr=-sumG(["scr"]);
-  const now=todayStr(),inFy=bkFyOfD(now)===bk.fy,mm=inFy?now.slice(5,7):"03",G=bkGst("m"+mm),gstPay=r2(G.cash.i+G.cash.c+G.cash.s);
+  const now=todayStr(),pT=bkPer().t,ref=pT<now?pT:now,inFy=true,mm=ref.slice(5,7),G=bkGst("m"+mm),gstPay=r2(G.cash.i+G.cash.c+G.cash.s);
   const mon={};BK_MON.forEach(m=>mon[m]={s:0,p:0});R.V.forEach(v=>{if(!v.gst)return;const m=v.d.slice(5,7),tv=r2((v.gst.items||[]).reduce((a,x)=>a+(+x.v||0),0));if(v.t==="sales")mon[m].s+=tv;else if(v.t==="cn")mon[m].s-=tv;else if(v.t==="purch")mon[m].p+=tv;else if(v.t==="dn")mon[m].p-=tv});
   const mx=Math.max(1,...BK_MON.map(m=>Math.max(mon[m].s,mon[m].p)));const thisM=mon[mm]||{s:0,p:0};
   const card=(n,l,tab,col,sub)=>`<button class="stat ${col||""} bkHc" data-t="${tab}" style="text-align:left"><div class="n" style="font-size:20px">₹${bkN(n).replace(/\.00$/,"")}</div><div class="l">${esc(l)}</div>${sub?`<div class="m" style="font-size:11px">${esc(sub)}</div>`:""}</button>`;
