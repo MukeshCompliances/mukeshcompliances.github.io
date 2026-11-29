@@ -387,3 +387,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 (30) Customs BOE-wise (bk52): GST page sub-tab "Customs (BOE)" from customs/IGST-on-import ledgers, BOE no from narration, matched with 2B IMPG.
 
 (31) 29 Nov 2026 — MSME tab (bk53, "msme"): supplier tags in home book msme.map[name]={t:mi|sm|me|tr|no,u:Udyam,d:agreed days ≤45}; FIFO bill-wise due dates (MSMED s.15), s.16 interest at msme.rate (default 17.25% = 3 × RBI bank rate 5.75%, Oct-2026) compounded monthly; 43B(h) disallowance at 31 March (micro/small, not traders, not medium); MSME-1 half-year working (dues over 45 days), snapshot msmeSum shown on compliance MSME-1 tasks; Schedule III BS line "of which micro and small" under trade payables.
+
+(32) 29 Nov 2026 — GSTR-9 / 9C working (bk54) as a GST sub-tab for a full-FY Period: Tables 4, 5, 6B (inputs / capital goods / input services from the purchase side ledgers), 6C/6D, 6E, 7, 7J, 8A from the 12 stored 2B docs, 9, 17 HSN; 9C turnover per books vs GSTR-9. Rule 47A self-invoice check for RCM from unregistered suppliers. FEMA: foreign creditors over 180 days flagged in Statements → Ageing + forex.
