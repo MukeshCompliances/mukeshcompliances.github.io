@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="bd377b482daa">
+<meta name="mc-build" content="669ad76bab95">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9398,8 +9398,8 @@ function bkBizHtml(R){const P=Object.assign({},bkPer(),R.Bp?{}:{f:bkFyS()}),to=P
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px">${tiles}</div>
     ${W.length?`<div style="margin-top:10px;background:#fff8e6;border:1px solid #f3d58a;border-radius:10px;padding:8px 10px;color:#5a4300">${W.map(x=>`<div style="margin:2px 0">⚠ ${esc(x)}</div>`).join("")}</div>`:""}</div>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin:0 0 12px">${box("👥 "+esc(bt("बड़े ग्राहक","Top customers")),bkMiniT([bt("ग्राहक","Customer"),bt("बिक्री","Sales"),bt("हिस्सा","Share"),"GP %"],cu))}${box("📦 "+esc(bt("ज़्यादा बिकने वाले आइटम","Top items")),bkMiniT([bt("आइटम","Item"),bt("मात्रा","Qty"),bt("बिक्री","Sales"),"₹/kg","GP %"],it))}${box("💸 "+esc(bt("बड़े ख़र्च","Largest expenses")),bkMiniT([bt("ख़र्च","Expense"),bt("रक़म","Amount"),bt("बिक्री का %","% of sales")],xe))}</div>`}
-{const _h0=bkHomeHtml;bkHomeHtml=function(R){/* a Period that does not start on 1 April: sales, purchases, profit and the lists are for the Period; cash, dues and stock are closing figures */const P=R&&R.per;if(P&&R.before&&P.f>bkFyS()){const o=bkPerPL(R);R=Object.assign({},R,{sales:o.sales,purch:o.purch,dinc:o.dinc,dexp:o.dexp,iinc:o.iinc,iexp:o.iexp,gp:o.gp,np:o.np,os:o.os,Bp:o.B,V:R.V.filter(v=>v.d>=P.f)})}return _h0(R)}}
 {const _h=bkHomeHtml;bkHomeHtml=function(R){const h=_h(R);let c="";try{if(!bk.cons)c=bkBizHtml(R)}catch(e){console.warn(e)}if(!c)return h;const k='<div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">';const i=h.indexOf(k);return i>=0?h.slice(0,i)+c+h.slice(i):h+c}}
+{const _h0=bkHomeHtml;bkHomeHtml=function(R){/* a Period that does not start on 1 April: sales, purchases, profit and the lists are for the Period; cash, dues and stock are closing figures */const P=R&&R.per;if(P&&R.before&&P.f>bkFyS()){const o=bkPerPL(R);R=Object.assign({},R,{sales:o.sales,purch:o.purch,dinc:o.dinc,dexp:o.dexp,iinc:o.iinc,iexp:o.iexp,gp:o.gp,np:o.np,os:o.os,Bp:o.B,V:R.V.filter(v=>v.d>=P.f)})}return _h0(R)}}
 
 /* bk60: TDS certificates (Form 131 / 16A) uploaded in Compliance → deductee PAN and address go into the party's ledger (matched by PAN,
    else by name), and each certificate can be opened / downloaded from that ledger. Runs by itself for every new certificate upload. */
