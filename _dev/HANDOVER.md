@@ -397,3 +397,14 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 (36) 29 Nov 2026 — Master changes follow Tally on every sync (manual and the 3-minute auto sync): new ledgers / items are added; existing ledgers get changed GSTIN, state, address and every BK_LDET detail; ledgers parked in Suspense (seen in a voucher before their master) move to their Tally group; items get changed HSN / GST rate. The full ledger-master export runs only when Tally's ledger count or last ALTERID changes.
 
 (37) 29 Nov 2026 — Speed (bk57): bkV, bkReport, bkStock, bkGstRoles, bkTdsLeds, bkFrSet cached on a data fingerprint (bkFp: each month doc's voucher count + latest `at`, book object, ledger/item counts, period). Re-draws that do not change data reuse the work; any data change gives a new fingerprint.
+
+## (38) 29-Nov-2026 — Tally-like fixes from user screenshots
+- Language: default is now English everywhere (key `cr_lang2`); the top bar (shim) follows the same choice. Hindi only when picked.
+- Voucher entry (bk58): next number continues the Tally series (AC/2026-27/102 → 103); item line takes the ledger last used for that item;
+  GST / round-off post to the company's own Tally ledgers (rate-aware); unused starter ledgers ("Sales", "Output CGST"…) hidden in Tally books;
+  stock and batches counted as on the bill date in that bill's FY (bkStock default no longer adds earlier years).
+- Ledger (bk59): Tally columns (Date · Particulars To/By · Vch Type · Vch No. · Debit · Credit · Balance), Opening / Current Total / Closing, Alt+F1 detailed.
+- Party ledgers: "Business with this customer / supplier" (kg, ₹/kg, GP/kg, freight/kg, cost of credit, net earning, share, order gap, rate trend, items vs others).
+- Expense / income ledgers: behaviour card (monthly, % of sales, fixed/variable, effect on profit, payees, law notes: TDS / ITC / IT / Schedule III).
+- Dashboard: "Business at a glance" (margins, growth, debtor/creditor/stock days, cash cycle, break-even, top customers/items/expenses, watch-outs).
+- Schedule III BS / P&L lines open into their ledgers (▸/▾ + "Show all ledgers"). Compliance task lists removed from Accounts TDS / GST pages.
