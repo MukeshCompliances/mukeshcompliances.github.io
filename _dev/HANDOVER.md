@@ -419,3 +419,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (38e) Period across FYs checked live (1-Oct-25 → 30-Sep-26): fixed bk57 bkV cache ignoring bk.cut (P&L / stock were zero for any Period not starting
   1 April), TB adds Opening Stock + opening difference (Tally style, now balances), dashboard uses the Period's P&L (bkPerPL) with closing B/S figures.
   All 510 B/S ledgers computed across years equal Tally's FY25 and FY26 openings. Book "ys" is Jan–Dec on Addenda (FAR / YTD use it) — user's setting.
+- (38f) One Period bar everywhere in Accounts: no "As on" mode (TB / BS / dashboard show From → To with a note that balances are at the To date),
+  voucher registers + masters added to BK_PER_TABS (old FY month drop-down #bkRp removed), FY drop-down #bkFy hidden (bkSetSpan still sets it).
