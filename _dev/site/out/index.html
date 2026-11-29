@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="bc74e56dd07e">
+<meta name="mc-build" content="965909209739">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -8504,7 +8504,7 @@ function bkGstVx(v,RO){const L=bk.book.L||{},T={out:{i:0,c:0,s:0,x:0},in:{i:0,c:
   (v.ln||[]).forEach(x=>{const r=RO[x.l],a=+x.a||0;if(!r){non.push(x);return}any=true;let k=r.k;if(k==="both")k=(v.t==="sales"||v.t==="cn")?"out":(v.t==="purch"||v.t==="dn")?"in":(a<0?"out":"in");
     if((k==="out"||k==="rout")&&a>0&&v.t!=="cn")outDr=true;if((k==="in"||k==="imp"||k==="rin")&&a<0&&v.t!=="dn")inCr=true;
     if(k==="out"||k==="rout")T[k][r.h]=r2(T[k][r.h]-a);else T[k][r.h]=r2(T[k][r.h]+a)});
-  const ng=non.map(x=>(L[x.l]||{}).g);const settle=any&&!["sales","purch","cn","dn"].includes(v.t)&&ng.every(g=>["bank","cash","bod","dt"].includes(g))&&(outDr||inCr);
+  const non2=non.filter(x=>!(/round|short\s*&?\s*excess|rounding/i.test((L[x.l]||{}).n||"")&&Math.abs(+x.a||0)<100)),ng=non2.map(x=>(L[x.l]||{}).g);const settle=any&&!["sales","purch","cn","dn"].includes(v.t)&&ng.every(g=>["bank","cash","bod","dt"].includes(g))&&(outDr||inCr);
   /* a journal that takes ITC back against an expense = reversal (4B) */
   if(!settle&&!["purch","dn","sales","cn"].includes(v.t)&&ng.some(g=>["dexp","iexp","fa","purch"].includes(g))){["i","c","s","x"].forEach(h=>{if(T.in[h]<0){T.rev[h]=r2(-T.in[h]);T.in[h]=0}})}
   return{T,settle,any}}
@@ -8531,7 +8531,7 @@ function bkGstDocs(C){const L=bk.book.L||{},I=bk.book.I||{},RO=bkGstRoles(),out=
       out.push({v,id:v.id,t:v.t,sg,no:String(g.inv||v.no||""),d:v.d,gin,brGin,pid,party:P.n||"",pos,inter:pos!==own||tax.i>0,val:r2(val),tv,tax,lines:Object.values(lines),exp,sez,nil:!tt&&!exp,items,x:g.x||{},br:bkIsBrV(v)})}
     else if(v.t==="purch"||v.t==="dn"||bkGSum(T.in)||bkGSum(T.imp)){const tx={i:r2(T.in.i+T.imp.i),c:T.in.c,s:T.in.s,x:r2(T.in.x+T.imp.x)},sg=v.t==="dn"?-1:1,ab={i:Math.abs(tx.i),c:Math.abs(tx.c),s:Math.abs(tx.s),x:Math.abs(tx.x)};
       if(v.t==="purch"&&!bkGSum(ab)&&!bkGSum(T.rin)&&!bkGSum(T.rout)){const st=(gin.slice(0,2)||P.st||own);if(st!==own)exIn.inter=r2(exIn.inter+tv);else exIn.intra=r2(exIn.intra+tv)}
-      inw.push({nat:items.some(it=>(L[it.l]||{}).g==="fa")?"cg":items.some(it=>(L[it.l]||{}).g==="purch")?"in":"sv",v,id:v.id,t:v.t,sg,no:String(g.inv||v.ref||v.no||""),d:v.d,gin,brGin,pid,party:P.n||"",tv,tax:ab,imp:bkGSum(T.imp)>0,rcm:bkGSum(T.rin)>0||bkGSum(T.rout)>0,br:bkIsBrV(v)})}
+      inw.push({nat:(v.ln||[]).some(x=>x.a>0&&(L[x.l]||{}).g==="fa"&&!bkFaAccRe.test((L[x.l]||{}).n||""))?"cg":((v.ln||[]).some(x=>x.a>0&&["purch","stock"].includes((L[x.l]||{}).g))||(g.items||[]).some(it=>it.it))?"in":"sv",v,id:v.id,t:v.t,sg,no:String(g.inv||v.ref||v.no||""),d:v.d,gin,brGin,pid,party:P.n||"",tv,tax:ab,imp:bkGSum(T.imp)>0,rcm:bkGSum(T.rin)>0||bkGSum(T.rout)>0,br:bkIsBrV(v)})}
     else if(bkGSum(T.out))adj.push({v,tax:T.out})});
   return{out,inw,adj,liabL,rcm,rcmTv:r2(rcmTv),itc,exIn,setl}}
 /* GSTR-1 tables */
