@@ -5962,11 +5962,22 @@ async function bkReadXml(file){const buf=new Uint8Array(await file.arrayBuffer()
 function bkXmlNs(s){return s.replace(/\sxmlns:[\w.\-]+="[^"]*"/g,"").replace(/<(\/?)([A-Za-z_][\w.\-]*):([A-Za-z_][\w.\-]*)/g,"<$1$2_$3")}
 const bkTx=(el,tag)=>{const x=el&&[...el.children].find(c=>c.tagName===tag);return x?x.textContent.trim():""};
 const bkTNum=s=>{const m=String(s||"").replace(/,/g,"").match(/-?\d+(\.\d+)?/);return m?+m[0]:0};
+/* every useful detail of a ledger master (full object or collection) */
+const BK_LDET=["pan","pin","cty","ph","mob","em","cont","cr","gtyp","msme","udyam","ifsc","acno","bank","tdsT"];
+function bkLedDetails(l){const q=t=>{const e=l.getElementsByTagName(t)[0];return e?e.textContent.trim():""},txt=l.textContent||"",o={};
+  const pan=(q("INCOMETAXNUMBER")||q("PANNUMBER")||"").toUpperCase();if(/^[A-Z]{5}\d{4}[A-Z]$/.test(pan))o.pan=pan;
+  const pin=q("PINCODE");if(/^\d{6}$/.test(pin))o.pin=pin;const cty=q("COUNTRYNAME")||q("COUNTRYOFRESIDENCE");if(cty)o.cty=cty.slice(0,40);
+  const ph=q("LEDGERPHONE");if(ph)o.ph=ph.slice(0,40);const mob=q("LEDGERMOBILE");if(mob)o.mob=mob.slice(0,40);const em=q("EMAIL");if(/@/.test(em))o.em=em.slice(0,80);const ct=q("LEDGERCONTACT");if(ct)o.cont=ct.slice(0,60);
+  const cr=q("BILLCREDITPERIOD");if(cr)o.cr=cr.slice(0,30);const gt=q("GSTREGISTRATIONTYPE");if(gt)o.gtyp=gt.slice(0,30);
+  const ms=[...l.getElementsByTagName("*")].find(e=>/MSME|ENTERPRISE/i.test(e.tagName)&&/^(micro|small|medium)\b/i.test(e.textContent.trim()));if(ms){const t=ms.textContent.trim().toLowerCase();o.msme=t.startsWith("micro")?"mi":t.startsWith("small")?"sm":"me"}
+  const ud=txt.match(/UDYAM-[A-Z]{2}-\d{2}-\d{7}/i);if(ud)o.udyam=ud[0].toUpperCase();
+  const ifsc=(q("IFSCODE")||q("IFSCCODE")).toUpperCase();if(/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc))o.ifsc=ifsc;const ac=q("ACCOUNTNUMBER")||q("BANKACCOUNTNUMBER");if(/^\d{6,20}$/.test(ac))o.acno=ac;const bn=q("BANKNAME");if(bn)o.bank=bn.slice(0,60);
+  const td=q("TDSDEDUCTEETYPE");if(td)o.tdsT=td.slice(0,40);return o}
 function bkTallyParse(docs){const G={},LG=[],VS=[],IT=[];
   docs.forEach(doc=>{[...doc.getElementsByTagName("GROUP")].forEach(g=>{const n=g.getAttribute("NAME")||bkTx(g,"NAME");if(n)G[n.toLowerCase()]=bkTx(g,"PARENT")});
     [...doc.getElementsByTagName("LEDGER")].forEach(l=>{const n=l.getAttribute("NAME")||bkTx(l,"NAME");if(!n)return;let gstin=bkTx(l,"PARTYGSTIN");const reg=l.getElementsByTagName("GSTIN")[0];if(!gstin&&reg)gstin=reg.textContent.trim();
       const stn=bkTx(l,"LEDSTATENAME")||(l.getElementsByTagName("STATE")[0]||{}).textContent||"";const st=Object.keys(STATES).find(k=>STATES[k].toLowerCase()===String(stn).trim().toLowerCase())||(gstin?gstin.slice(0,2):"");
-      const addr=[...l.getElementsByTagName("ADDRESS")].map(a=>a.textContent.trim()).filter(Boolean).join("\n");LG.push({n:n.trim(),parent:bkTx(l,"PARENT"),op:-bkTNum(bkTx(l,"OPENINGBALANCE")),gstin:(gstin||"").toUpperCase(),st,addr,pan:(/^[A-Z]{5}\d{4}[A-Z]$/.test((bkTx(l,"INCOMETAXNUMBER")||"").trim().toUpperCase())?(bkTx(l,"INCOMETAXNUMBER")||"").trim().toUpperCase():"")})});
+      const addr=[...l.getElementsByTagName("ADDRESS")].map(a=>a.textContent.trim()).filter(Boolean).join("\n");const det=Object.assign(bkLedDetails(l),(bk._tlDet||{})[n.trim().toLowerCase()]||{});LG.push({...det,n:n.trim(),parent:bkTx(l,"PARENT"),op:-bkTNum(bkTx(l,"OPENINGBALANCE")),gstin:(gstin||"").toUpperCase(),st,addr,pan:det.pan||""})});
     [...doc.getElementsByTagName("STOCKITEM")].forEach(x=>{const n=x.getAttribute("NAME")||bkTx(x,"NAME");if(!n)return;const hsn=([...x.getElementsByTagName("HSNCODE")].map(e=>e.textContent.trim()).filter(h=>/^\d{4,8}$/.test(h)).pop())||"";
       const rates=[...x.getElementsByTagName("RATEDETAILS.LIST")].filter(r=>/integrated/i.test(bkTx(r,"GSTRATEDUTYHEAD"))).map(r=>bkTNum(bkTx(r,"GSTRATE")));
       IT.push({sg:(bkTx(x,"PARENT")||"").trim(),n:n.trim(),u:bkUnitNorm(bkTx(x,"BASEUNITS")||"NOS"),hsn:String(hsn).trim(),r:rates.length?rates[rates.length-1]:null,oq:Math.abs(bkTNum(bkTx(x,"OPENINGBALANCE"))),ov:Math.abs(bkTNum(bkTx(x,"OPENINGVALUE")))})});
@@ -6028,8 +6039,8 @@ function bkTallyPreview(X){const P=$("#tiP"),L=(bk.book&&bk.book.L)||{},byName={
   $("#tiGo").onclick=async()=>{const b=$("#tiGo");b.disabled=true;const M=$("#tiM");try{
     /* 1. ledgers (+ missing ones under suspense) and items */
     const Lp={},mk=()=>"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),takeOp=$("#tiOp").checked;
-    X.LG.forEach(l=>{const id=byName[l.n.toLowerCase()];if(id){if(takeOp&&l.op)Lp[id]={op:{[bk.fy]:r2(l.op)}};if(l.gstin&&!L[id].gstin)Lp[id]=Object.assign(Lp[id]||{},{gstin:l.gstin,st:l.st});if(l.pan&&L[id].pan!==l.pan)Lp[id]=Object.assign(Lp[id]||{},{pan:l.pan})}
-      else{const nid=mk();byName[l.n.toLowerCase()]=nid;Lp[nid]={n:l.n.slice(0,80),g:l.g,gstin:l.gstin||"",pan:l.pan||"",st:l.st||"",addr:(l.addr||"").slice(0,250),op:{[bk.fy]:takeOp?r2(l.op):0}}}});
+    X.LG.forEach(l=>{const id=byName[l.n.toLowerCase()];if(id){if(takeOp&&l.op)Lp[id]={op:{[bk.fy]:r2(l.op)}};if(l.gstin&&!L[id].gstin)Lp[id]=Object.assign(Lp[id]||{},{gstin:l.gstin,st:l.st});{const dp={};BK_LDET.forEach(f=>{if(l[f]&&L[id][f]!==l[f])dp[f]=l[f]});if(l.addr&&!L[id].addr)dp.addr=l.addr.slice(0,250);if(Object.keys(dp).length)Lp[id]=Object.assign(Lp[id]||{},dp)}}
+      else{const nid=mk();byName[l.n.toLowerCase()]=nid;Lp[nid]={...Object.fromEntries(BK_LDET.filter(f=>l[f]).map(f=>[f,l[f]])),n:l.n.slice(0,80),g:l.g,gstin:l.gstin||"",pan:l.pan||"",st:l.st||"",addr:(l.addr||"").slice(0,250),op:{[bk.fy]:takeOp?r2(l.op):0}}}});
     missingL.forEach(n=>{const nid=mk();byName[n.toLowerCase()]=nid;Lp[nid]={n:n.slice(0,80),g:"sus",op:{}}});
     const Ip={},iBy={};bkItems().forEach(x=>iBy[x.n.toLowerCase()]=x.id);X.IT.forEach(x=>{if(iBy[x.n.toLowerCase()])return;const nid="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);iBy[x.n.toLowerCase()]=nid;
       Ip[nid]={n:x.n.slice(0,80),hsn:/^\d{4,8}$/.test(x.hsn)?x.hsn:"",u:BK_UQC.includes(x.u)?x.u:"OTH",r:x.r==null?18:x.r,op:{[bk.fy]:{q:x.oq||0,v:r2(x.ov||0)}}}});
@@ -6083,7 +6094,8 @@ async function tlPush(co){const B=bk.book,L=B.L||{},I=B.I||{},out={m:0,v:0,d:0,e
       prev.map(v=>`<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER REMOTEID="${xe(bkRid(v))}" VCHTYPE="${BK_TALLY_T[v.t]||"Journal"}" ACTION="Delete"><DATE>${bkTD(v.d||bk.fy+"0401")}</DATE><VOUCHERTYPENAME>${BK_TALLY_T[v.t]||"Journal"}</VOUCHERTYPENAME></VOUCHER></TALLYMESSAGE>`).join("")+`</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;
     const r=tlResult(await tlPost(xml));if(r.e)out.err.push(...r.err);else{out.d=gone.length;const by={};gone.forEach(v=>{(by[v.doc]=by[v.doc]||{})[v.id]={tpAt:""}});for(const doc in by)await bkMerge("bk_vm",doc,{v:by[doc]},true)}}
   return out}
-async function tlPull(co){const docs=[];
+async function tlLedDet(co){bk._tlDet={};try{const d=tlDoc(await tlPost(tlEnvExport("List of Accounts","Data","",co,"<ACCOUNTTYPE>Ledgers</ACCOUNTTYPE>"),120000));[...d.getElementsByTagName("LEDGER")].forEach(l=>{const n=(l.getAttribute("NAME")||bkTx(l,"NAME")||"").trim();if(n)bk._tlDet[n.toLowerCase()]=bkLedDetails(l)})}catch(e){console.warn("ledger details",e)}return bk._tlDet}
+async function tlPull(co){const docs=[];await tlLedDet(co);
   docs.push(tlDoc(await tlPost(tlColl("MCGroups","Group","NAME,PARENT",co))));
   docs.push(tlDoc(await tlPost(tlColl("MCLedgers","Ledger","NAME,PARENT,OPENINGBALANCE,PARTYGSTIN,LEDSTATENAME,ADDRESS,LEDGSTREGDETAILS,INCOMETAXNUMBER",co))));
   docs.push(tlDoc(await tlPost(tlColl("MCItems","StockItem","NAME,PARENT,BASEUNITS,OPENINGBALANCE,OPENINGVALUE,GSTDETAILS,HSNDETAILS",co))));docs.push(tlDoc(await tlPost(tlColl("MCSGroups","StockGroup","NAME,PARENT",co))));docs.push(tlDoc(await tlPost(tlColl("MCVTypes","VoucherType","NAME,PARENT",co))));
@@ -6097,8 +6109,8 @@ async function bkTallyApply(X,o){const chk={op:0,del:0,delHeld:0},L=(bk.book&&bk
   const inFy=X.VS.filter(v=>v.t&&bkFyOfD(v.d)===bk.fy&&bkCgOk(v)),fresh=inFy.filter(v=>!have[key(v)]),changed=o.live?inFy.filter(v=>{const h=have[key(v)];return h&&!h.del&&((v.alt&&h.ta&&v.alt!==h.ta)||(v.bw&&v.bw.length&&!h.bw)||(v.sinv&&v.sinv.length&&!["sales","purch","cn","dn"].includes(v.t)&&!h.inv)||(v.sinv&&v.sinv.some(x=>x.bt&&x.bt.length)&&!h.bat)||(o.check&&bkTlSig(v)!==bkOurSig(h))||(o.check&&v.x&&Object.keys(v.x).length&&h.gst&&!h.gst.x)||(o.check&&v.lnar&&!h.lnar))}):[];
   const use=fresh.concat(changed),missingL=[...new Set(use.flatMap(v=>v.ln.map(x=>x.n)).filter(n=>!byName[bkNK(n)]&&!X.LG.some(l=>l.n.toLowerCase()===n.toLowerCase())))];
   const Lp={},mk=()=>"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  X.LG.forEach(l=>{const id=byName[bkNK(l.n)];if(id){if(!L[id])return;if(l.op&&(o.takeOp||(o.live&&!(L[id].op&&+L[id].op[bk.fy]))))Lp[id]={op:{[bk.fy]:r2(l.op)}};else if(o.check&&Math.abs((+l.op||0)-(+((L[id].op||{})[bk.fy])||0))>0.005){Lp[id]={op:{[bk.fy]:r2(+l.op||0)}};chk.op++}if(l.gstin&&!L[id].gstin)Lp[id]=Object.assign(Lp[id]||{},{gstin:l.gstin,st:l.st});if(l.pan&&L[id].pan!==l.pan)Lp[id]=Object.assign(Lp[id]||{},{pan:l.pan})}
-    else{const nid=mk();byName[bkNK(l.n)]=nid;Lp[nid]={n:l.n.slice(0,80),g:l.g,gstin:l.gstin||"",pan:l.pan||"",st:l.st||"",addr:(l.addr||"").slice(0,250),op:{[bk.fy]:r2(l.op)},src:"tally"}}});
+  X.LG.forEach(l=>{const id=byName[bkNK(l.n)];if(id){if(!L[id])return;if(l.op&&(o.takeOp||(o.live&&!(L[id].op&&+L[id].op[bk.fy]))))Lp[id]={op:{[bk.fy]:r2(l.op)}};else if(o.check&&Math.abs((+l.op||0)-(+((L[id].op||{})[bk.fy])||0))>0.005){Lp[id]={op:{[bk.fy]:r2(+l.op||0)}};chk.op++}if(l.gstin&&!L[id].gstin)Lp[id]=Object.assign(Lp[id]||{},{gstin:l.gstin,st:l.st});{const dp={};BK_LDET.forEach(f=>{if(l[f]&&L[id][f]!==l[f])dp[f]=l[f]});if(l.addr&&!L[id].addr)dp.addr=l.addr.slice(0,250);if(Object.keys(dp).length)Lp[id]=Object.assign(Lp[id]||{},dp)}}
+    else{const nid=mk();byName[bkNK(l.n)]=nid;Lp[nid]={...Object.fromEntries(BK_LDET.filter(f=>l[f]).map(f=>[f,l[f]])),n:l.n.slice(0,80),g:l.g,gstin:l.gstin||"",pan:l.pan||"",st:l.st||"",addr:(l.addr||"").slice(0,250),op:{[bk.fy]:r2(l.op)},src:"tally"}}});
   missingL.forEach(n=>{const nid=mk();byName[bkNK(n)]=nid;Lp[nid]={n:n.slice(0,80),g:"sus",op:{},src:"tally"}});
   const Ip={},iBy={};bkItems().forEach(x=>iBy[bkNK(x.n)]=x.id);X.IT.forEach(x=>{const ex=iBy[bkNK(x.n)];if(ex){const E=(bk.book.I||{})[ex]||{},cu=E.u;if(o.check){const eo=(E.op||{})[bk.fy]||{};if(Math.abs((+x.oq||0)-(+eo.q||0))>0.0005||Math.abs((+x.ov||0)-(+eo.v||0))>0.5){Ip[ex]=Object.assign(Ip[ex]||{},{op:{[bk.fy]:{q:+x.oq||0,v:r2(+x.ov||0)}}});chk.op++}}if(x.u&&x.u!=="OTH"&&(!cu||cu==="OTH"||(BK_WT[x.u]&&!BK_WT[cu])))Ip[ex]=Object.assign(Ip[ex]||{},{u:x.u});if(x.sg&&x.sg!==E.sg)Ip[ex]=Object.assign(Ip[ex]||{},{sg:x.sg.slice(0,80)});if(/^\d{4,8}$/.test(x.hsn||"")&&!E.hsn)Ip[ex]=Object.assign(Ip[ex]||{},{hsn:x.hsn});return}const nid="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);iBy[bkNK(x.n)]=nid;
     Ip[nid]={n:x.n.slice(0,80),hsn:/^\d{4,8}$/.test(x.hsn)?x.hsn:"",sg:(x.sg||"").slice(0,80),u:x.u||"OTH",r:x.r==null?18:x.r,op:{[bk.fy]:{q:x.oq||0,v:r2(x.ov||0)}},src:"tally"}});
@@ -7544,7 +7556,7 @@ function bkMisPanel(){const body=$("#bkBody");if(!body||bk.tab!=="mis"||$("#misS
 const tlSV=y=>`<SVFROMDATE TYPE="Date">${y}0401</SVFROMDATE><SVTODATE TYPE="Date">${y+1}0331</SVTODATE>`;
 async function tlFirstYear(co){try{const d=tlDoc(await tlPost(tlColl("MCCo","Company","NAME,BOOKSFROM,STARTINGFROM","")));const c=[...d.getElementsByTagName("COMPANY")].find(x=>((x.getAttribute("NAME")||bkTx(x,"NAME")||"").trim().toLowerCase())===co.trim().toLowerCase());
   const bf=c?(bkTx(c,"BOOKSFROM")||bkTx(c,"STARTINGFROM")||"").trim():"";if(/^\d{8}$/.test(bf))return bkFyOfD(bf.slice(0,4)+"-"+bf.slice(4,6)+"-"+bf.slice(6,8))}catch(e){}return 0}
-async function tlPullYear(co,y){const sv=tlSV(y),docs=[],C=(n,t,f)=>tlEnvExport(n,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="${n}" ISMODIFY="No"><TYPE>${t}</TYPE><FETCH>${f}</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,sv);
+async function tlPullYear(co,y){if(!bk._tlDet||!Object.keys(bk._tlDet).length)await tlLedDet(co);const sv=tlSV(y),docs=[],C=(n,t,f)=>tlEnvExport(n,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="${n}" ISMODIFY="No"><TYPE>${t}</TYPE><FETCH>${f}</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,sv);
   docs.push(tlDoc(await tlPost(C("MCGroups","Group","NAME,PARENT"))));
   docs.push(tlDoc(await tlPost(C("MCLedgers","Ledger","NAME,PARENT,OPENINGBALANCE,PARTYGSTIN,LEDSTATENAME,ADDRESS,LEDGSTREGDETAILS,INCOMETAXNUMBER"))));
   docs.push(tlDoc(await tlPost(C("MCItems","StockItem","NAME,PARENT,BASEUNITS,OPENINGBALANCE,OPENINGVALUE,GSTDETAILS,HSNDETAILS"))));docs.push(tlDoc(await tlPost(C("MCSGroups","StockGroup","NAME,PARENT"))));docs.push(tlDoc(await tlPost(C("MCVTypes","VoucherType","NAME,PARENT"))));
