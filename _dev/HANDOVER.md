@@ -408,3 +408,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - Expense / income ledgers: behaviour card (monthly, % of sales, fixed/variable, effect on profit, payees, law notes: TDS / ITC / IT / Schedule III).
 - Dashboard: "Business at a glance" (margins, growth, debtor/creditor/stock days, cash cycle, break-even, top customers/items/expenses, watch-outs).
 - Schedule III BS / P&L lines open into their ledgers (▸/▾ + "Show all ledgers"). Compliance task lists removed from Accounts TDS / GST pages.
+- (38b) TDS certificates: bkCertParse (Form 131 / 16A text, footer "PAN of Deductee"), bkCertMatch (PAN, else name), L[id].tdsc map, bar on party ledger,
+  bkCertScan on book open (Compliance F16A proofs), "⬆ Upload TDS certificates" (TDS page + ledger) re-links missing artifact-era proofs. Shim: __blobPutId.
