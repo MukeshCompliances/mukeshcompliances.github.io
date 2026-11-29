@@ -184,17 +184,18 @@ async function admit(user){
 function topBar(){let b=$g("siteBar");if(!b){b=document.createElement("div");b.id="siteBar";b.style.cssText="position:sticky;top:0;z-index:50;font:12px system-ui,'Noto Sans Devanagari',sans-serif;padding:4px 10px;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#eef2ff;color:#223;border-bottom:1px solid #d5dcf5";document.body.insertBefore(b,document.body.firstChild)}
   const dl=site.firm.daysLeft;let msg="🏢 "+(firm.name||"");
   const paid=firm.plan==="paid",till=firm.trialEnds?new Date(firm.trialEnds).toLocaleDateString("en-IN"):"";
-  if(expired){msg+=(paid?" · ⛔ सदस्यता "+till+" को ख़त्म हो गई — अब सिर्फ़ देख सकते हैं। आगे बढ़ाने के लिए संपर्क करें":" · ⛔ डेमो ख़त्म — अब सिर्फ़ देख सकते हैं। चालू कराने के लिए संपर्क करें")+(site.support?": "+site.support:"")+(paid?" / Subscription ended — view only":" / Demo over — view only");b.style.background="#fde8e8"}
-  else if(dl!=null&&paid){if(dl<=30){msg+=" · सदस्यता "+dl+" दिन में ख़त्म ("+till+") / subscription ends in "+dl+" days";b.style.background="#fff3cd"}}
-  else if(dl!=null){msg+=" · डेमो: "+dl+" दिन बाक़ी / demo: "+dl+" days left";if(dl<=5)b.style.background="#fff3cd"}
+  const HI=(()=>{try{return localStorage.getItem("cr_lang2")==="hi"}catch(e){return false}})(),T=(h,e)=>HI?h:e;
+  if(expired){msg+=(paid?T(" · ⛔ सदस्यता "+till+" को ख़त्म हो गई — अब सिर्फ़ देख सकते हैं। आगे बढ़ाने के लिए संपर्क करें"," · ⛔ Subscription ended on "+till+" — view only. Contact to renew"):T(" · ⛔ डेमो ख़त्म — अब सिर्फ़ देख सकते हैं। चालू कराने के लिए संपर्क करें"," · ⛔ Demo over — view only. Contact to activate"))+(site.support?": "+site.support:"");b.style.background="#fde8e8"}
+  else if(dl!=null&&paid){if(dl<=30){msg+=T(" · सदस्यता "+dl+" दिन में ख़त्म ("+till+")"," · Subscription ends in "+dl+" days ("+till+")");b.style.background="#fff3cd"}}
+  else if(dl!=null){msg+=T(" · डेमो: "+dl+" दिन बाक़ी"," · Demo: "+dl+" days left");if(dl<=5)b.style.background="#fff3cd"}
   const bs="border:1px solid #1a56db;background:#fff;color:#1a56db;border-radius:8px;padding:2px 8px;font-size:12px;cursor:pointer;white-space:nowrap";
-  b.innerHTML="<button id='sbUpd' title='नया अपडेट लाएँ / Get the latest version' style=\""+bs+"\">🔄 अपडेट</button><span id='sbMsg' style='flex:1;min-width:0'></span>"+(isSuper?"<button id='sbSuper' style=\""+bs+"\">🛠 फ़र्में</button>":"")+"<button id='sbMe' style=\""+bs+";max-width:42vw;overflow:hidden;text-overflow:ellipsis\"></button>";$g("sbMsg").textContent=msg;$g("sbMe").textContent="👤 "+site.email.split("@")[0]+" ▾";
+  window.__sbT=T;b.innerHTML="<button id='sbUpd' title='"+T("नया अपडेट लाएँ","Get the latest version")+"' style=\""+bs+"\">"+T("🔄 अपडेट","🔄 Update")+"</button><span id='sbMsg' style='flex:1;min-width:0'></span>"+(isSuper?"<button id='sbSuper' style=\""+bs+"\">"+T("🛠 फ़र्में","🛠 Firms")+"</button>":"")+"<button id='sbMe' style=\""+bs+";max-width:42vw;overflow:hidden;text-overflow:ellipsis\"></button>";$g("sbMsg").textContent=msg;$g("sbMe").textContent="👤 "+site.email.split("@")[0]+" ▾";
   if(isSuper){$g("sbSuper").onclick=superPanel;fs.collection("firms").onSnapshot(q=>{const n=q.docs.filter(d=>d.data().status==="pending").length,bb=$g("sbSuper");if(bb){bb.textContent="🛠 फ़र्में"+(n?" ("+n+" नया)":"");bb.style.background=n?"#fff3cd":"#fff"}},()=>{})}$g("sbMe").onclick=meMenu;$g("sbUpd").onclick=siteUpdate;idleStart()}
 /* the 🔄 button: fresh copy of the site, does not count as "reloading again and again" */
 async function siteUpdate(){const b=$g("sbUpd");if(b){b.disabled=true;b.textContent="⏳"}
   /* same version: no reload — the screen stays and only the figures refresh; new version: reload and come back to the same screen */
   let same=false;try{const cur=(document.querySelector('meta[name="mc-build"]')||{}).content||"";const t=await (await fetch("/index.html?chk="+Date.now(),{cache:"no-store"})).text();const m=/<meta name="mc-build" content="([^"]+)"/.exec(t);same=!!cur&&!!m&&m[1]===cur}catch(e){}
-  if(same&&typeof window.__appSoftRefresh==="function"){try{await window.__appSoftRefresh()}catch(e){}if(b){b.disabled=false;b.textContent="✔ ताज़ा";setTimeout(()=>{const x=$g("sbUpd");if(x)x.textContent="🔄 अपडेट"},2500)}return}
+  if(same&&typeof window.__appSoftRefresh==="function"){try{await window.__appSoftRefresh()}catch(e){}if(b){b.disabled=false;const T=window.__sbT||((h,e)=>e);b.textContent=T("✔ ताज़ा","✔ Refreshed");setTimeout(()=>{const x=$g("sbUpd");if(x)x.textContent=T("🔄 अपडेट","🔄 Update")},2500)}return}
   try{if(typeof window.__appSaveUi==="function")window.__appSaveUi()}catch(e){}
   try{sessionStorage.setItem("__site_okrl","1")}catch(e){}
   try{await fetch("/index.html",{cache:"reload"});await fetch("/",{cache:"reload"})}catch(e){}
