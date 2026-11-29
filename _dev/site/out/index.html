@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="e57933dead96">
+<meta name="mc-build" content="4754b7f83b1e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9384,7 +9384,7 @@ function bkBizHtml(R){const P=Object.assign({},bkPer(),{f:bkFyS()}),to=P.t<today
    +t(bt("कैश साइकिल","Cash cycle"),ccc==null?"—":ccc+bt(" दिन"," days"),bt("स्टॉक + उधारी − देनदारी","stock + debtors − creditors"))
    +t(bt("ब्रेक-ईवन बिक्री / महीना","Break-even sales / month"),be==null?"—":"₹"+bkN(be),be&&avgM?bkP5(avgM,be,0)+bt(" पर चल रहे"," of break-even achieved"):"",be&&avgM<be?"var(--red)":"")
    +t(bt("टॉप 5 ग्राहक","Top 5 customers"),bkP5(top5,tot),bt("बिक्री का हिस्सा","of sales"),tot&&top5/tot>0.6?"#b06000":"")
-   +t(bt("ग्राहक / सप्लायर","Customers / suppliers"),tc.length+" / "+new Set(R.V.filter(v=>v.d>=P.f&&!bkIsBrV(v)&&["purch","jrnl","pay"].includes(v.t)).map(v=>(v.ln||[]).filter(x=>(+x.a||0)<0&&(bk.book.L[x.l]||{}).g==="scr"&&(v.t!=="pay")).map(x=>x.l)).flat()).size,bt("इस अवधि में","in this period"))
+   +t(bt("ग्राहक / लेनदार (बिल वाले)","Customers / creditors billed"),tc.length+" / "+new Set(R.V.filter(v=>v.d>=P.f&&!bkIsBrV(v)&&["purch","jrnl","pay"].includes(v.t)).map(v=>(v.ln||[]).filter(x=>(+x.a||0)<0&&(bk.book.L[x.l]||{}).g==="scr"&&(v.t!=="pay")).map(x=>x.l)).flat()).size,bt("इस अवधि में","in this period"))
    +t(bt("धीमा स्टॉक","Slow-moving stock"),"₹"+bkN(slowV),slow.length+bt(" आइटम (90 दिन)"," items (90 days)"),slowV>0?"#b06000":"");
   const cu=tc.slice(0,6).map(k=>[`<span class="bkLg" data-id="${esc(k)}" style="cursor:pointer;color:var(--brand)">${esc(bkLN(k))}</span>`,"₹"+bkN(r2(pc[k])),bkP5(pc[k],tot),bkP5(pc[k]-pcost[k],pc[k])]);
   const it=ti.slice(0,6).map(k=>{const o=ic[k];return [esc((bk.book.I[k]||{}).n||k),o.kg?bkQ(Math.round(o.kg))+" kg":bkQ(r2(o.q)),"₹"+bkN(r2(o.v)),o.kg?bkRk(o.v,o.kg):"—",bkP5(o.v-o.c,o.v)]});
