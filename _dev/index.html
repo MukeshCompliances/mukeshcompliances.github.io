@@ -8994,15 +8994,15 @@ function bkBizHtml(R){const P=Object.assign({},bkPer(),{f:bkFyS()}),to=P.t<today
 
 /* bk60: TDS certificates (Form 131 / 16A) uploaded in Compliance → deductee PAN and address go into the party's ledger (matched by PAN,
    else by name), and each certificate can be opened / downloaded from that ledger. Runs by itself for every new certificate upload. */
-function bkCertParse(txt){const t=String(txt||"").replace(/\s+/g," ");const o={};o.cert=(/Certificate\s*No\.?\s*:?\s*([A-Z0-9]{8,})/i.exec(t)||[])[1]||"";
-  const i=t.search(/Details of the deductee/i),s=i>=0?t.slice(i):t;
-  o.pan=((/Permanent Account Number\s*([A-Z]{5}\d{4}[A-Z])/.exec(s))||(/PAN of (?:the )?Deductee\s*:?\s*([A-Z]{5}\d{4}[A-Z])/i.exec(t))||[])[1]||"";
-  const cut=x=>x.replace(/\(refer Note \d\)/gi," ").replace(/\b(9|10|11)\.\s*$/,"").replace(/\s+/g," ").trim();
-  let m=/\bName\s+(?:\(refer Note 1\)\s*)?(.+?)\s+(?:\(refer Note 1\)\s*)?10\.\s*Address/i.exec(s);o.name=m?cut(m[1]):"";
-  m=/\bAddress\s+(?:\(refer Note 2\)\s*)?(.+?)\s+11\.\s*Permanent/i.exec(s);o.addr=m?cut(m[1]):"";
-  if(!o.name){m=/Name and address of the deductee\s+(.+?)\s+PAN of/i.exec(t);if(m){const p=m[1].split(/,\s*/);o.name=p.shift().trim();o.addr=p.join(", ").trim()}}
-  const ty=(/Tax year\s*(\d{4}-\d{2})/i.exec(t)||/Assessment Year\s*(\d{4}-\d{2})/i.exec(t)||[])[1]||"";o.fy=ty;
-  const qd=/Quarter of tax year\s*From\s*To\s*(\d{2})\/(\w{3})\/(\d{4})/i.exec(t)||/(\d{2})\/(\w{3})\/(\d{4})\s+(?:\d{2}\/\w{3}\/\d{4})/.exec(s);if(qd){const mi=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(qd[2].toLowerCase());o.q=mi>=3&&mi<6?"Q1":mi>=6&&mi<9?"Q2":mi>=9?"Q3":"Q4"}
+function bkCertParse(txt){const t=String(txt||"").replace(/\s+/g," ");const o={};const P="([A-Z]{5}\\d{4}[A-Z])";
+  o.cert=(/Certificate (?:Number|No\.?)\s*:\s*([A-Z0-9]{8,})/i.exec(t)||[])[1]||"";
+  o.pan=((new RegExp("PAN of (?:the )?Deductee\\s*:?\\s*"+P,"i")).exec(t)||(new RegExp("11\\.\\s*Permanent Account Number\\s*"+P)).exec(t)||[])[1]||"";
+  o.fy=(/Tax Year\s*:?\s*(\d{4}-\d{2})/i.exec(t)||/Assessment Year\s*:?\s*(\d{4}-\d{2})/i.exec(t)||[])[1]||"";
+  const cut=x=>x.replace(/\(refer Note \d\)/gi," ").replace(/\s+/g," ").trim();
+  let m=o.pan&&new RegExp("\\d{2}/\\w{3}/\\d{4}\\s+\\d{2}/\\w{3}/\\d{4}\\s+(.{2,120}?)\\s+"+o.pan).exec(t);if(!m)m=/9\.\s*Name\s+(?:\(refer Note 1\)\s*)?(.+?)\s+(?:\(refer Note 1\)\s*)?10\.\s*Address/i.exec(t);o.name=m?cut(m[1]):"";
+  m=/10\.\s*Address\s+(.+?)\s+11\.\s*Permanent/i.exec(t);o.addr=m?cut(m[1]):"";
+  if(!o.name){m=/Name and address of the deductee\s+(.+?)\s+PAN of/i.exec(t);if(m){const p=m[1].split(/,\s*/);o.name=p.shift().trim();if(!o.addr)o.addr=p.join(", ").trim()}}
+  const qq=/\bQ([1-4])\s+\d{10,}/.exec(t);if(qq)o.q="Q"+qq[1];else{const qd=/Quarter[^0-9]{0,40}(\d{2})\/(\w{3})\/(\d{4})/i.exec(t);if(qd){const mi=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(qd[2].toLowerCase());o.q=mi>=3&&mi<6?"Q1":mi>=6&&mi<9?"Q2":mi>=9?"Q3":"Q4"}}
   const tot=[...t.matchAll(/Total\s*₹\s*([\d,]+\.\d\d)/g)].map(x=>+x[1].replace(/,/g,""));o.paid=tot[0]||0;o.tds=tot[1]||0;o.form=/FORM NO\.?\s*131/i.test(t)?"131":/16A/i.test(t)?"16A":"";return o}
 function bkCertMatch(c){const L=bk.book.L||{},ids=Object.keys(L).filter(id=>!L[id].del);if(c.pan){const h=ids.find(id=>(L[id].pan||"").toUpperCase()===c.pan||((L[id].gstin||"").slice(2,12).toUpperCase()===c.pan&&["scr","sdr","cl","dexp","iexp"].includes(L[id].g)));if(h)return h}
   const k=bkNK(c.name||"");if(!k)return"";const pref=["scr","sdr","cl","dexp","iexp"];const cand=ids.filter(id=>bkNK(L[id].n)===k||bkNK(L[id].n).replace(/\b(pvt|private|ltd|limited|llp|india)\b/g,"").trim()===k.replace(/\b(pvt|private|ltd|limited|llp|india)\b/g,"").trim());
