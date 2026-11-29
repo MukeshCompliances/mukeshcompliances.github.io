@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="2cb95ad76f2e">
+<meta name="mc-build" content="d53597c5ef1f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9517,6 +9517,8 @@ bkCertScan=async function(force){if(bkCertBusy||!bk.book||bk.cons||typeof items=
 {const _t=bkTab;bkTab=function(R){let h=_t(R);const CQ=(bk.book&&bk.book.certQ)||{},n=Object.keys(CQ).filter(b=>CQ[b]&&CQ[b].c&&!CQ[b].x).length;if(n&&bkCan()&&["tds","home"].includes(bk.tab))h=`<div class="warn" style="cursor:pointer;margin:0 0 10px" id="bkCrAsk">📄 ${esc(bt(`${n} TDS सर्टिफ़िकेट का लेजर पक्का नहीं — दबाकर चुनें`,`${n} TDS certificates need you to pick the ledger — tap to choose`))}</div>`+h;return h}}
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#bkCrAsk"))bkCertAsk()});
 
+/* one Period for the whole Accounts: the separate FY drop-down is hidden — the Period bar (From → To, Quick: full year / quarter / month / last 12 months / previous + this year) decides everything */
+(function(){const st=document.createElement("style");st.textContent="#bkFy{display:none!important}";document.head.appendChild(st)})();
 paintStatic();render();init();
 </script>
 </body>
