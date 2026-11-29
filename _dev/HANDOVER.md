@@ -416,3 +416,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   purchase (Supreme) saved with "Purchase @ 18%" + IGST Input and deleted. Fixes: bkDefLed knows branch / import / domestic parties and GST-rate
   ledgers; purchase No. mirrors the supplier's bill no. when the books number purchases that way; Alt+F1 on ledger; dashboard supplier count;
   "Can't reach the data" banner only after a real server check.
+- (38e) Period across FYs checked live (1-Oct-25 → 30-Sep-26): fixed bk57 bkV cache ignoring bk.cut (P&L / stock were zero for any Period not starting
+  1 April), TB adds Opening Stock + opening difference (Tally style, now balances), dashboard uses the Period's P&L (bkPerPL) with closing B/S figures.
+  All 510 B/S ledgers computed across years equal Tally's FY25 and FY26 openings. Book "ys" is Jan–Dec on Addenda (FAR / YTD use it) — user's setting.
