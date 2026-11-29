@@ -281,7 +281,7 @@ Object.assign(I18N.hi,{grp_fin:"वित्तीय रिपोर्ट",fil
  ent:{ind:"व्यक्ति (बिना बिज़नेस)",prop:"प्रोप्राइटरशिप",huf:"HUF",firm:"पार्टनरशिप फ़र्म",llp:"LLP",pvt:"प्राइवेट लिमिटेड",pub:"पब्लिक लिमिटेड",opc:"OPC"},
  panL:"PAN",regsH:"इनकम टैक्स / TDS / लेबर",auditL:"टैक्स ऑडिट लागू है",advL:"एडवांस टैक्स भरना है",tanL:"TAN है (TDS कटता है)",salL:"सैलरी पर TDS (Form 138 / पुराना 24Q)",nonL:"दूसरे भुगतानों पर TDS (Form 140 / पुराना 26Q)",
  pfL:"PF रजिस्ट्रेशन",esiL:"ESI रजिस्ट्रेशन",rocH:"ROC / MCA",depL:"DPT-3 (लोन / डिपॉज़िट का रिटर्न)",msmeL:"MSME-1 (MSME को 45 दिन से ज़्यादा बकाया)",adtL:"इस साल ऑडिटर नियुक्ति (ADT-1)",
- gstH:"GST रजिस्ट्रेशन",addGst:"+ GSTIN जोड़ें",gType:"प्रकार",gTypes:{regular:"रेगुलर",composition:"कंपोज़िशन"},gFreq:"रिटर्न",gFreqs:{monthly:"मासिक",qrmp:"QRMP (तिमाही)"},
+ gstH:"GST रजिस्ट्रेशन",addGst:"+ GSTIN जोड़ें",gType:"प्रकार",gTypes:{regular:"रेगुलर",composition:"कंपोज़िशन",tds:"GST TDS काटने वाला (GSTR-7)",eco:"ई-कॉमर्स ऑपरेटर (GSTR-8)",isd:"ISD (GSTR-6)",nrtp:"नॉन-रेज़िडेंट (GSTR-5)",oidar:"OIDAR (GSTR-5A)"},gFreq:"रिटर्न",gFreqs:{monthly:"मासिक",qrmp:"QRMP (तिमाही)"},
  to2:"टर्नओवर ₹2 करोड़ से ज़्यादा (GSTR-9)",to5:"टर्नओवर ₹5 करोड़ से ज़्यादा (GSTR-9C)",remove:"हटाएँ",dupGst:"ये GSTIN दो बार डाला गया है",
  needCName:"क्लाइंट का नाम ज़रूरी है।",badGstRow:"एक या ज़्यादा GSTIN सही नहीं हैं।",assignDef:"डिफ़ॉल्ट ज़िम्मेदार व्यक्ति",
  genBtn:"⚡ कंप्लायंस अपने-आप बनाएँ",genT:"कंप्लायंस अपने-आप बनाएँ",genFrom:"इस तारीख से अगले 12 महीने की ड्यू डेट वाले",genWill:"कुल {n} कंप्लायंस बनेंगे",genSkip:"{n} पहले से बने हैं, दोबारा नहीं बनेंगे",
@@ -294,7 +294,7 @@ Object.assign(I18N.en,{grp_fin:"Financial reports",fillT:"Complete records for a
  ent:{ind:"Individual (no business)",prop:"Proprietorship",huf:"HUF",firm:"Partnership firm",llp:"LLP",pvt:"Private Limited",pub:"Public Limited",opc:"OPC"},
  panL:"PAN",regsH:"Income tax / TDS / Labour",auditL:"Tax audit applicable",advL:"Pays advance tax",tanL:"Has TAN (deducts TDS)",salL:"TDS on salary (Form 138 / old 24Q)",nonL:"TDS on other payments (Form 140 / old 26Q)",
  pfL:"PF registration",esiL:"ESI registration",rocH:"ROC / MCA",depL:"DPT-3 (return of loans / deposits)",msmeL:"MSME-1 (MSME dues over 45 days)",adtL:"Auditor appointment this year (ADT-1)",
- gstH:"GST registrations",addGst:"+ Add GSTIN",gType:"Type",gTypes:{regular:"Regular",composition:"Composition"},gFreq:"Returns",gFreqs:{monthly:"Monthly",qrmp:"QRMP (quarterly)"},
+ gstH:"GST registrations",addGst:"+ Add GSTIN",gType:"Type",gTypes:{regular:"Regular",composition:"Composition",tds:"GST TDS deductor (GSTR-7)",eco:"E-commerce operator (GSTR-8)",isd:"ISD (GSTR-6)",nrtp:"Non-resident (GSTR-5)",oidar:"OIDAR (GSTR-5A)"},gFreq:"Returns",gFreqs:{monthly:"Monthly",qrmp:"QRMP (quarterly)"},
  to2:"Turnover above ₹2 crore (GSTR-9)",to5:"Turnover above ₹5 crore (GSTR-9C)",remove:"Remove",dupGst:"This GSTIN is entered twice",
  needCName:"Client name is required.",badGstRow:"One or more GSTINs are invalid.",assignDef:"Default responsible person",
  genBtn:"⚡ Auto-create compliances",genT:"Auto-create compliances",genFrom:"Due dates in the 12 months from",genWill:"{n} compliances will be created",genSkip:"{n} already exist and will be skipped",
@@ -307,7 +307,7 @@ Object.assign(I18N.zh,{grp_fin:"财务报告",fillT:"补全所有客户的记录
  ent:{ind:"个人（无经营）",prop:"个体经营",huf:"HUF（印度教联合家庭）",firm:"合伙企业",llp:"有限责任合伙（LLP）",pvt:"私人有限公司",pub:"公众有限公司",opc:"一人公司（OPC）"},
  panL:"PAN",regsH:"所得税 / TDS / 劳动",auditL:"需要税务审计",advL:"需缴纳预缴税",tanL:"有 TAN（代扣税款）",salL:"工资代扣税（Form 138 / 旧 24Q）",nonL:"其他付款代扣税（Form 140 / 旧 26Q）",
  pfL:"PF（公积金）登记",esiL:"ESI（社保）登记",rocH:"ROC / MCA（公司注册）",depL:"DPT-3（贷款 / 存款申报）",msmeL:"MSME-1（欠中小企业款项超 45 天）",adtL:"本年度任命审计师（ADT-1）",
- gstH:"GST 登记",addGst:"+ 添加 GSTIN",gType:"类型",gTypes:{regular:"一般纳税人",composition:"简易征收"},gFreq:"申报",gFreqs:{monthly:"每月",qrmp:"QRMP（按季）"},
+ gstH:"GST 登记",addGst:"+ 添加 GSTIN",gType:"类型",gTypes:{regular:"一般纳税人",composition:"简易征收",tds:"GST TDS (GSTR-7)",eco:"电商运营商 (GSTR-8)",isd:"ISD (GSTR-6)",nrtp:"非居民 (GSTR-5)",oidar:"OIDAR (GSTR-5A)"},gFreq:"申报",gFreqs:{monthly:"每月",qrmp:"QRMP（按季）"},
  to2:"营业额超过 ₹2 千万（GSTR-9）",to5:"营业额超过 ₹5 千万（GSTR-9C）",remove:"移除",dupGst:"此 GSTIN 重复填写",
  needCName:"客户名称为必填项。",badGstRow:"有 GSTIN 无效。",assignDef:"默认负责人",
  genBtn:"⚡ 自动生成合规事项",genT:"自动生成合规事项",genFrom:"自该日期起 12 个月内到期的事项",genWill:"将生成 {n} 项",genSkip:"{n} 项已存在，将跳过",
@@ -1240,12 +1240,16 @@ function generate(p,startM,to){
     if(g.type==="composition"){
       months.forEach(([y,m])=>{curPe=y+"-"+p2(m);if(QN[m])add({code:"CMP-08",name:"CMP-08",cat:"gst",freq:"quarterly",period:ql(y,m),due:ymd(y,m+1,18),gi})});
       yrs.forEach(y=>add({code:"GSTR-4",name:"GSTR-4",cat:"gst",freq:"yearly",period:fyl(y-1),due:ymd(y,6,30),gi}));
+    }else if(["tds","eco","isd","nrtp","oidar"].includes(g.type)){
+      const F={tds:["GSTR-7",10],eco:["GSTR-8",10],isd:["GSTR-6",13],nrtp:["GSTR-5",13],oidar:["GSTR-5A",20]}[g.type];
+      months.forEach(([y,m])=>{curPe=y+"-"+p2(m);add({code:F[0],name:F[0],cat:"gst",freq:"monthly",period:ml(y,m),due:ymd(y,m+1,F[1]),gi})});
+      if(g.type==="eco")yrs.forEach(y=>add({code:"GSTR-9B",name:"GSTR-9B (TCS annual)",cat:"gst",freq:"yearly",period:fyl(y-1),due:ymd(y,12,31),gi}));
     }else{
       const d3=X22.has(gi.slice(0,2))?22:24;
       months.forEach(([y,m])=>{curPe=y+"-"+p2(m);
         if(g.freq==="monthly"){add({code:"GSTR-1",name:"GSTR-1",cat:"gst",freq:"monthly",period:ml(y,m),due:ymd(y,m+1,11),gi});add({code:"GSTR-3B",name:"GSTR-3B",cat:"gst",freq:"monthly",period:ml(y,m),due:ymd(y,m+1,20),gi})}
         else if(QN[m]){add({code:"GSTR-1",name:"GSTR-1 (QRMP)",cat:"gst",freq:"quarterly",period:ql(y,m),due:ymd(y,m+1,13),gi});add({code:"GSTR-3B",name:"GSTR-3B (QRMP)",cat:"gst",freq:"quarterly",period:ql(y,m),due:ymd(y,m+1,d3),gi})}
-        else add({code:"PMT-06",name:"PMT-06 (GST payment)",cat:"gst",freq:"monthly",period:ml(y,m),due:ymd(y,m+1,25),gi});
+        else{add({code:"PMT-06",name:"PMT-06 (GST payment)",cat:"gst",freq:"monthly",period:ml(y,m),due:ymd(y,m+1,25),gi})}
       });
       if(p.prof&&p.prof.to?toGt(p,"1to2"):g.to2)yrs.forEach(y=>add({code:"GSTR-9",name:"GSTR-9",cat:"gst",freq:"yearly",period:fyl(y-1),due:ymd(y,12,31),gi}));
       if(p.prof&&p.prof.to?toGt(p,"2to5"):g.to5)yrs.forEach(y=>add({code:"GSTR-9C",name:"GSTR-9C",cat:"gst",freq:"yearly",period:fyl(y-1),due:ymd(y,12,31),gi}));
@@ -2461,7 +2465,7 @@ const stN=st=>STATES[st]||st;
 
 /* the rules: each returns {st:"yes"|"chk"|"no", cat, title, why} or null */
 function applic(p){
-  const R=[],e=p.entity,co=isCo(e),pr=bzProf(p),emp=+pr.emp||0,gs=(p.gsts||[]).filter(g=>g.gstin),reg=gs.filter(g=>g.type!=="composition");
+  const R=[],e=p.entity,co=isCo(e),pr=bzProf(p),emp=+pr.emp||0,gs=(p.gsts||[]).filter(g=>g.gstin),reg=gs.filter(g=>!g.type||g.type==="regular");
   const add=(st,cat,title,why)=>R.push({st,cat,title,why});
   const toKnown=!!bzTo(p);
   /* GST */
@@ -2603,6 +2607,7 @@ function bizGenerate(p,add,months,yrs,setPe){
   if(hasAct(p,"jobwork"))(p.gsts||[]).filter(g=>g.gstin&&g.type!=="composition").forEach(g=>yrs.forEach(y=>{
     if(toGt(p,"2to5")){add({code:"ITC-04",name:"ITC-04 (job work, Apr–Sep)",cat:"gst",freq:"yearly",period:"H1 "+fyl(y),due:ymd(y,10,25),gi:g.gstin});add({code:"ITC-04",name:"ITC-04 (job work, Oct–Mar)",cat:"gst",freq:"yearly",period:"H2 "+fyl(y-1),due:ymd(y,4,25),gi:g.gstin})}
     else add({code:"ITC-04",name:"ITC-04 (job work, yearly)",cat:"gst",freq:"yearly",period:fyl(y-1),due:ymd(y,4,25),gi:g.gstin})}));
+  if(hasAct(p,"export"))(p.gsts||[]).filter(g=>g.gstin&&g.type==="regular").forEach(g=>yrs.forEach(y=>add({code:"RFD-11",name:"LUT for exports / SEZ without IGST (RFD-11, next year)",cat:"gst",freq:"yearly",period:fyl(y),due:ymd(y,3,31),gi:g.gstin})));
   if((hasAct(p,"food")||hasAct(p,"dairy"))&&(hasAct(p,"mfg")||hasAct(p,"import")||hasAct(p,"pack")))yrs.forEach(y=>add({code:"FSSAI-D1",name:"FSSAI annual return (Form D-1)",cat:"lic",freq:"yearly",period:fyl(y-1),due:ymd(y,5,31)}));
   if(hasAct(p,"dairy"))yrs.forEach(y=>{add({code:"FSSAI-D2",name:"FSSAI half-yearly return (Form D-2, Apr–Sep)",cat:"lic",freq:"yearly",period:"H1 "+fyl(y),due:ymd(y,10,31)});add({code:"FSSAI-D2",name:"FSSAI half-yearly return (Form D-2, Oct–Mar)",cat:"lic",freq:"yearly",period:"H2 "+fyl(y-1),due:ymd(y,4,30)})});
   (pr.lic||[]).filter(l=>l.exp).forEach(l=>add({code:"LIC-"+l.type+(l.no?"-"+l.no:""),name:"Renewal – "+(I18N.en["bzL_"+l.type]||l.type)+(l.no?" ("+l.no+")":""),cat:"lic",freq:"once",period:"Expiry "+l.exp,due:l.exp}));
