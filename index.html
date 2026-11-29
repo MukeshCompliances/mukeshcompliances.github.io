@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="85740db0c85c">
+<meta name="mc-build" content="990563285946">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9213,11 +9213,13 @@ function bkSeries(t0,d){const fy=bkFyOfD(d||todayStr()),fs=fy+"-04-01",fe=(fy+1)
 {const _nn=bkNextNo;bkNextNo=function(t0){const f=(bk.book&&bk.book.info)||{};if(!f.fmt){const s=bkSeries(t0,bkFormDate());if(s&&/\D/.test(s.pre+s.suf))return s.next}return _nn.apply(this,arguments)}}
 {const _in=bkInvNo;bkInvNo=function(t0,no){return /\D/.test(String(no||""))?String(no):_in.apply(this,arguments)}}
 /* ledger use counts (cached on the data fingerprint) */
-let bkUseC=null;function bkUse(){const k=typeof bkFp==="function"?bkFp():"";if(bkUseC&&bkUseC.k===k&&bkUseC.b===bk.book)return bkUseC;const n={},it={};bkV().forEach(v=>{(v.ln||[]).forEach(x=>n[x.l]=(n[x.l]||0)+1);if(v.gst)(v.gst.items||[]).forEach(x=>{if(x.it&&x.l){const s=(v.t==="sales"||v.t==="cn")?"s":"p";it[s+x.it]=x.l}})});return bkUseC={k,b:bk.book,n,it}}
+let bkUseC=null;function bkUse(){const k=typeof bkFp==="function"?bkFp():"";if(bkUseC&&bkUseC.k===k&&bkUseC.b===bk.book)return bkUseC;const n={},it={};bkV().forEach(v=>{(v.ln||[]).forEach(x=>n[x.l]=(n[x.l]||0)+1);if(v.gst)(v.gst.items||[]).forEach(x=>{if(x.it&&x.l){const s=(v.t==="sales"||v.t==="cn")?"s":"p";it[s+x.it]=x.l;if(v.gst.party)it[s+x.it+"|"+v.gst.party]=x.l}})});return bkUseC={k,b:bk.book,n,it}}
 const bkStarterUnused=id=>{const l=bk.book&&bk.book.L&&bk.book.L[id];return !!(l&&l.tp&&bk.book.tl&&!bkUse().n[id])};
 {const _L=bkL;bkL=function(){const r=_L.apply(this,arguments);return bk.book&&bk.book.tl?r.filter(l=>!bkStarterUnused(l.id)):r}}
-function bkDefLed(t0,itId){const s=(t0==="sales"||t0==="cn")?"s":"p",U=bkUse(),L=bk.book.L||{};if(itId&&U.it[s+itId]&&L[U.it[s+itId]]&&!L[U.it[s+itId]].del)return U.it[s+itId];
-  const g=s==="s"?"sales":"purch";const c=Object.keys(L).filter(id=>L[id].g===g&&!L[id].del&&U.n[id]).sort((a,b)=>U.n[b]-U.n[a]);return c[0]||(s==="s"?"sales":"purch")}
+function bkDefLed(t0,itId,party){const s=(t0==="sales"||t0==="cn")?"s":"p",U=bkUse(),L=bk.book.L||{},ok=id=>id&&L[id]&&!L[id].del;const P=party&&L[party]||{},home=/^\d{2}[A-Z]{5}\d{4}[A-Z]/.test(P.gstin||"")&&+(P.gstin||"").slice(0,2)<=38,imp=id=>/import|overseas|foreign/i.test((L[id]||{}).n||""),exp=id=>/export|overseas|foreign/i.test((L[id]||{}).n||"");
+  const fits=id=>!(home&&(s==="p"?imp(id):exp(id)));
+  if(itId&&party&&ok(U.it[s+itId+"|"+party]))return U.it[s+itId+"|"+party];if(itId&&ok(U.it[s+itId])&&fits(U.it[s+itId]))return U.it[s+itId];
+  const g=s==="s"?"sales":"purch";const c=Object.keys(L).filter(id=>L[id].g===g&&!L[id].del&&U.n[id]&&fits(id)).sort((a,b)=>U.n[b]-U.n[a]);return c[0]||(s==="s"?"sales":"purch")}
 function bkTaxLed(out,head,rate){const L=bk.book.L||{},U=bkUse().n,hr={igst:/igst|integrated/i,cgst:/cgst|central/i,sgst:/sgst|utgst|state\s*tax/i}[head],sr=out?/out|payable|liab/i:/\binp|input|itc|receiv/i;
   const rt=String(head==="igst"?rate:rate/2).replace(/\.0+$/,"");let best=null;
   Object.keys(L).forEach(id=>{const l=L[id];if(l.del||l.tp||!hr.test(l.n)||!sr.test(l.n)||/rcm|reverse|cess|tds|tcs|refund|cash\s*ledger/i.test(l.n))return;const hasR=new RegExp("(^|\\D)"+rt.replace(".","\\.")+"(\\s*%|\\D|$)").test(l.n),anyR=/\d\s*%|@\s*\d/.test(l.n);const sc=(hasR?1e6:anyR?-1e6:0)+(U[id]||0);if(!best||sc>best.sc)best={id,sc}});
@@ -9234,8 +9236,8 @@ function bkRoundLed(){const L=bk.book.L||{},U=bkUse().n;return Object.keys(L).fi
 /* fill item ledgers and refresh stock text when the form opens, an item is picked or the date changes */
 function bkFixLeds(){const box=$("#bvItems");if(!box)return;const on=document.querySelector(".bvT[style*='background']"),t0=on?on.dataset.t:((bk._vf&&bk._vf.t)||"sales");
   box.querySelectorAll(".bvI").forEach(r=>{const li=r.querySelector(".biL");if(!li)return;const cur=bkIdOf?bkIdOf(li.value):"";const itId=bkItemOf(r.querySelector(".biIt").value);
-    if(!li.value.trim()||!cur||bkStarterUnused(cur)||(li.dataset.auto==="1"&&itId&&li.dataset.it!==itId)){const id=bkDefLed(t0,itId);if(bk.book.L[id]&&!bkStarterUnused(id)){li.value=bkLN(id);li.dataset.auto="1";li.dataset.it=itId||""}}})}
-{const _vf=bkVForm;bkVForm=function(){const r=_vf.apply(this,arguments);try{bkFixLeds();const box=$("#bvItems");if(box&&!box.dataset.b58){box.dataset.b58=1;box.addEventListener("change",e=>{if(e.target.classList.contains("biIt"))setTimeout(bkFixLeds,0)});box.addEventListener("input",e=>{if(e.target.classList.contains("biIt"))setTimeout(bkFixLeds,0)})}
+    if(!li.value.trim()||!cur||bkStarterUnused(cur)||(li.dataset.auto==="1"&&itId&&li.dataset.it!==itId)){const id=bkDefLed(t0,itId,bkIdOf(($("#bvParty")||{}).value||""));if(bk.book.L[id]&&!bkStarterUnused(id)){li.value=bkLN(id);li.dataset.auto="1";li.dataset.it=itId||""}}})}
+{const _vf=bkVForm;bkVForm=function(){const r=_vf.apply(this,arguments);try{bkFixLeds();const box=$("#bvItems"),pa=$("#bvParty");if(pa)pa.addEventListener("change",()=>{document.querySelectorAll("#bvItems .biL").forEach(li=>{if(li.dataset.auto==="1")li.dataset.it="~"});bkFixLeds()});if(box&&!box.dataset.b58){box.dataset.b58=1;box.addEventListener("change",e=>{if(e.target.classList.contains("biIt"))setTimeout(bkFixLeds,0)});box.addEventListener("input",e=>{if(e.target.classList.contains("biIt"))setTimeout(bkFixLeds,0)})}
   const ai=$("#bvAddI");if(ai)ai.addEventListener("click",()=>setTimeout(bkFixLeds,0));
   const dd=$("#bvD");if(dd)dd.addEventListener("change",()=>{const no=$("#bvNo"),inv=$("#bvInv"),on=document.querySelector(".bvT[style*='background']"),t0=on?on.dataset.t:"sales";if(no&&!(bk._vf&&bk._vf.id)){const n=bkNextNo(t0);no.value=n;if(inv&&(t0==="sales"||t0==="cn"))inv.value=bkInvNo(t0,n)}
     document.querySelectorAll("#bvItems .bvI").forEach(r=>{const inf=r.querySelector(".biInfo");if(inf)inf.innerHTML=bkItemInfo({it:bkItemOf(r.querySelector(".biIt").value),r:r.querySelector(".biR").value});const w=r.querySelector(".biBw");if(w)w.dataset.d="";if(typeof bkBatUI==="function")bkBatUI(r)})})}catch(e){console.warn(e)}return r}}
@@ -9342,10 +9344,10 @@ function bkExpDeep(R,lid){const L=bk.book.L[lid];if(!L||!["dexp","iexp","dinc","
   const law=kb?`<div style="margin-top:10px;background:var(--grey-soft);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.6"><b>📘 ${esc(bt("क़ानून और हिसाब","Law and treatment"))}</b><br>${esc(bt("Schedule III: ","Schedule III: "))}${esc(kb.h)}<br>TDS: ${esc(kb.tds)}<br>GST ITC: ${esc(kb.itc)}<br>${esc(bt("इनकम टैक्स: ","Income tax: "))}${esc(kb.it)}</div>`:"";
   return `<div style="border:1px solid var(--line);border-left:5px solid ${inc?"#1e8e3e":"#e37400"};border-radius:12px;padding:10px;margin:0 0 10px;background:var(--card)"><b>📊 ${esc(inc?bt("यह आय कैसी चल रही है","How this income behaves"):bt("यह ख़र्च कैसा चल रहा है","How this expense behaves"))}</b> <span class="m">${esc(bkDt(P.f)+" – "+bkDt(P.t))}</span>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px">${tiles}</div>${chart}${pr.length?bkMiniT([inc?bt("किससे","From"):bt("किसे / किससे","Paid to / via"),bt("रक़म","Amount"),bt("हिस्सा","Share")],pr):""}${law}</div>`}
-{const _t=bkTab;bkTab=function(R){const h=_t(R);if(bk.tab!=="led"||!bk.led||bk.ledM)return h;let c="";try{const L=bk.book.L[bk.led]||{};if(["sdr","scr"].includes(L.g)&&!bk.cons){const s=typeof bkPartyStats==="function"?bkPartyStats(R,bk.led):null;c=bkPartyDeep(R,bk.led,s)}else c=bkExpDeep(R,bk.led)}catch(e){console.warn(e)}
+{const _t=bkTab;bkTab=function(R0){const h=_t(R0);if(bk.tab!=="led"||!bk.led||bk.ledM)return h;let c="";try{let R=R0;const P=R0&&R0.per;if(P&&P.f>bkFyS()&&R0.before)R=Object.assign({},bkPerPL(R0),{V:R0.V.filter(v=>v.d>=P.f)});const L=bk.book.L[bk.led]||{};if(["sdr","scr"].includes(L.g)&&!bk.cons){const s=typeof bkPartyStats==="function"?bkPartyStats(R,bk.led):null;c=bkPartyDeep(R,bk.led,s)}else c=bkExpDeep(R,bk.led)}catch(e){console.warn(e)}
   if(!c)return h;const i=h.indexOf('<div style="overflow-x:auto">');return i>=0?h.slice(0,i)+c+h.slice(i):h+c}}
 /* ---- dashboard: business at a glance ---- */
-function bkBizHtml(R){const P=bkPer(),to=P.t<todayStr()?P.t:todayStr(),days=Math.max(1,Math.round((new Date(to)-new Date(P.f))/864e5)+1),B=R.B,sumG=gs=>r2(R.L.filter(l=>gs.includes(l.g)).reduce((s,l)=>s+(B[l.id]||0),0));
+function bkBizHtml(R){const P=Object.assign({},bkPer(),{f:bkFyS()}),to=P.t<todayStr()?P.t:todayStr(),days=Math.max(1,Math.round((new Date(to)-new Date(P.f))/864e5)+1),B=R.B,sumG=gs=>r2(R.L.filter(l=>gs.includes(l.g)).reduce((s,l)=>s+(B[l.id]||0),0));
   const sales=R.sales||0,purch=R.purch||0,dr=sumG(["sdr"]),cr=-sumG(["scr"]),cogs=r2((R.os||0)+purch-(R.cs||0)),T=bkTradeLines(R),C=bkCostMap(R);
   const ms={};T.forEach(x=>{if(x.side!=="s")return;const m=x.d.slice(0,7),o=ms[m]=ms[m]||{v:0,c:0};o.v+=x.val;o.c+=(C[x.it]||0)*x.q});const mk=Object.keys(ms).sort(),cm=mk[mk.length-1],pm=mk[mk.length-2];
   const gr=cm&&pm&&ms[pm].v?Math.round((ms[cm].v/ms[pm].v-1)*1000)/10:null,avgM=r2(sales/Math.max(1,mk.length));
