@@ -8323,6 +8323,16 @@ if(!BK_PER_TABS.includes("gst"))BK_PER_TABS.push("gst");
 {const _w=bkWire;bkWire=function(){_w();if(bk.tab==="gst")bkGstWire()}}
 {const _m=bkMenu;bkMenu=function(tabs){let h=_m(tabs);if(bk.cons&&!/data-t="gst"/.test(h))h=h.replace(/(<button class="bkTab[^"]*" data-t="tb">)/,`<button class="bkTab${bk.tab==="gst"?" on":""}" data-t="gst"><span class="bkIc">🧾</span><span class="bkLb">${esc(bt("GST रिपोर्ट","GST returns"))}</span></button>$1`);return h}}
 
+
+/* bk48: one file with this book's data (book + every year's vouchers, + GST 2B) for checking elsewhere — gzip JSON, never uploaded anywhere by the app */
+async function bkDataFile(btn){const ids=bk.cons?((bk.consInfo||{}).use||[]).map(u=>u.id):[bk.pid],out={v:1,at:new Date().toISOString(),books:{},vm:{}};if(btn){btn.disabled=true;btn.textContent=bt("बन रही है…","Making…")}
+  try{for(const id of ids){if(mode==="db"){const b=await appDb.collection("bk_books").doc(id).get();if(b.exists)out.books[id]=b.data();const q=await appDb.collection("bk_vm").where("pid","==",id).get();q.docs.forEach(x=>out.vm[x.id]=x.data())}else{const S=bkLocal();if(S.books[id])out.books[id]=S.books[id];Object.keys(S.vm||{}).forEach(k=>{if(k.startsWith(id+"_"))out.vm[k]=S.vm[k]})}}
+    let blob=new Blob([JSON.stringify(out)],{type:"application/json"}),ext=".json";if(window.CompressionStream){blob=await new Response(blob.stream().pipeThrough(new CompressionStream("gzip"))).blob();ext=".json.gz"}
+    await bkSaveBlob(blob,"books-"+String(bk.book&&bk.book.name||"data").replace(/[^\w]+/g,"_").slice(0,30)+"-"+todayStr()+ext);toast(bt(`फ़ाइल बनी: ${Object.keys(out.vm).length} महीने`,`File made: ${Object.keys(out.vm).length} month docs`))}catch(e){console.warn(e);toast(t("saveFail"))}
+  if(btn){btn.disabled=false;btn.textContent="⬇ "+bt("जाँच के लिए डेटा फ़ाइल","Data file for checking")}}
+{const _g=bkGstPage;bkGstPage=function(){return _g().replace('<button class="btn ghost" id="gXl" type="button">','<button class="btn ghost" id="gDf" type="button">⬇ '+esc(bt("जाँच के लिए डेटा फ़ाइल","Data file for checking"))+'</button><button class="btn ghost" id="gXl" type="button">')};bkGstHtml=bkGstPage}
+{const _w=bkWire;bkWire=function(){_w();const b=$("#gDf");if(b)b.onclick=()=>bkDataFile(b)}}
+
 paintStatic();render();init();
 </script>
 </body>
