@@ -9010,7 +9010,7 @@ function bkCertMatch(c){const L=bk.book.L||{},ids=Object.keys(L).filter(id=>!L[i
 let bkCertBusy=false;
 async function bkCertScan(force){if(bkCertBusy||!bk.book||bk.cons||typeof items==="undefined"||!bkCan())return;const base=bkPidParts(bk.pid).pid,done=Object.assign({},bk.book.certDone||{});
   const todo=[];items.filter(i=>i.clientId===base&&/^(F16A|F16|TDS-NON)/.test(i.code||"")).forEach(i=>(i.proofs||[]).forEach(p=>{if(/\.pdf$/i.test(p.name||"")&&(force||!done[p.id]))todo.push({i,p})}));if(!todo.length)return;
-  bkCertBusy=true;const Lp={},res={ok:0,miss:[],bad:0};try{for(const {i,p} of todo.slice(0,40)){let c=null;try{const b=await blobGet(p.id);const tx=await docText(await pdfDoc(new Uint8Array(await b.arrayBuffer())));c=bkCertParse(tx)}catch(e){res.bad++;continue}
+  bkCertBusy=true;const Lp={},res={ok:0,miss:[],bad:0};try{for(const {i,p} of todo.slice(0,40)){let c=null;try{const b=await blobGet(p.id);const tx=await docText(await pdfDoc(new Uint8Array(await b.arrayBuffer())));c=bkCertParse(tx)}catch(e){res.bad++;if(e&&/missing/.test(e.message||""))done[p.id]=1;continue}
       done[p.id]=1;if(!c.pan&&!c.name)continue;const id=bkCertMatch(c);if(!id){res.miss.push(c.name+" ("+c.pan+")");continue}const L=bk.book.L[id],up=Lp[id]=Lp[id]||{};
       if(c.pan&&!L.pan)up.pan=c.pan;if(c.addr&&!L.addr)up.addr=c.addr.slice(0,250);const key=(c.fy||String(i.period||"").replace(/.*FY\s*/,""))+" "+(c.q||"");up.tdsc=Object.assign({},L.tdsc||{},up.tdsc||{},{[key.trim()]:{b:p.id,n:p.name,c:c.cert,p:c.paid,t:c.tds,f:c.form,item:i.id}});res.ok++}
     if(Object.keys(Lp).length||Object.keys(done).length!==Object.keys(bk.book.certDone||{}).length){await bkMerge("bk_books",bk.pid,Object.assign({certDone:done},Object.keys(Lp).length?{L:Lp}:{}),true);Object.keys(Lp).forEach(id=>Object.assign(bk.book.L[id],Lp[id]));bk.book.certDone=done}}
@@ -9021,6 +9021,28 @@ function bkCertBar(id){const L=bk.book.L[id];if(!L)return"";const C=L.tdsc||{},k
   if(!ks.length)return info;return info+`<div id="bkCertBar" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><b style="font-size:13px">📄 ${esc(bt("TDS सर्टिफ़िकेट","TDS certificates"))}</b>${ks.map(k=>{const c=C[k];return `<button type="button" class="btn ghost bkCert" data-b="${esc(c.b)}" data-n="${esc(c.n||("Form "+(c.f||"16A")+" "+k+".pdf"))}" style="padding:4px 10px;font-size:12px">⬇ ${esc((c.f?"Form "+c.f+" · ":"")+k)}${c.t?" · TDS ₹"+bkN(c.t):""}</button>`}).join("")}</div>`}
 {const _t=bkTab;bkTab=function(R){const h=_t(R);if(bk.tab!=="led"||!bk.led||bk.ledM)return h;const L=bk.book.L[bk.led]||{};if(!["sdr","scr","cl","dexp","iexp"].includes(L.g))return h;const c=bkCertBar(bk.led);if(!c)return h;const i=h.indexOf('<div style="border:1px solid var(--line);border-left:5px');const j=h.indexOf('<div style="overflow-x:auto">');const k=i>=0&&(j<0||i<j)?i:j;return k>=0?h.slice(0,k)+c+h.slice(k):c+h}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".bkCert");if(!b)return;openFileView(b.dataset.b,b.dataset.n)});
+
+/* bk61: "Upload TDS certificates" — pick many Form 131 / 16A PDFs at once; each is read, filed under the party's ledger (PAN + address
+   filled where blank) and, if a Compliance F16A entry already lists that file by PAN but the file itself is missing, the entry is re-linked */
+async function bkCertUpload(files){if(!assets)throw new Error("no store");const res={ok:0,miss:[],bad:[]},Lp={};const base=bkPidParts(bk.pid).pid;
+  for(const f of files){let c;try{c=bkCertParse(await docText(await pdfDoc(new Uint8Array(await f.arrayBuffer()))))}catch(e){res.bad.push(f.name);continue}
+    if(!c.pan&&!c.name){res.bad.push(f.name);continue}const up=await assets.upload(f);const id=bkCertMatch(c);
+    /* re-link the Compliance proof of the same PAN + quarter */
+    try{const its=items.filter(i=>i.clientId===base&&/^F16A/.test(i.code||"")&&(!c.q||String(i.period||"").includes(c.q))&&(!c.fy||String(i.period||"").includes(c.fy)));
+      for(const it of its){const k=(it.proofs||[]).findIndex(p=>c.pan&&((p.name||"")+(p.orig||"")).toUpperCase().includes(c.pan));if(k<0)continue;let gone=false;try{await blobGet(it.proofs[k].id)}catch(e){gone=true}
+        if(gone){const x=JSON.parse(JSON.stringify(it));x.proofs[k]=Object.assign({},x.proofs[k],{id:up.id,relinked:new Date().toISOString()});await saveItem(x)}}}catch(e){console.warn(e)}
+    if(!id){res.miss.push((c.name||f.name)+(c.pan?" ("+c.pan+")":""));continue}const L=bk.book.L[id],u=Lp[id]=Lp[id]||{};if(c.pan&&!L.pan)u.pan=c.pan;if(c.addr&&!L.addr)u.addr=c.addr.slice(0,250);
+    const key=((c.fy||"")+" "+(c.q||"")).trim()||f.name;u.tdsc=Object.assign({},L.tdsc||{},u.tdsc||{},{[key]:{b:up.id,n:f.name,c:c.cert,p:c.paid,t:c.tds,f:c.form}});res.ok++}
+  if(Object.keys(Lp).length){await bkMerge("bk_books",bk.pid,{L:Lp},true);Object.keys(Lp).forEach(id=>Object.assign(bk.book.L[id],Lp[id]))}return res}
+function bkCertPick(){if(!bkCan()){toast(bt("सिर्फ़ देखने की अनुमति","View-only access"));return}const inp=document.createElement("input");inp.type="file";inp.multiple=true;inp.accept="application/pdf,.pdf";
+  inp.onchange=async()=>{const fs=[...inp.files];if(!fs.length)return;toast(bt(`${fs.length} सर्टिफ़िकेट पढ़ रहे हैं…`,`Reading ${fs.length} certificates…`));
+    try{const r=await bkCertUpload(fs);renderBk();openSheet(`<h3>📄 ${esc(bt("TDS सर्टिफ़िकेट","TDS certificates"))}</h3><div class="note">✔ ${r.ok} ${esc(bt("लेजर में लगे (PAN / पता भरा जहाँ ख़ाली था)","filed in ledgers (PAN / address filled where blank)"))}</div>${r.miss.length?`<div class="warn">${esc(bt("इनका लेजर नहीं मिला: ","No ledger found for: "))}${esc(r.miss.join(", "))}</div>`:""}${r.bad.length?`<div class="warn">${esc(bt("पढ़े नहीं जा सके: ","Could not read: "))}${esc(r.bad.join(", "))}</div>`:""}<div class="actions"><button class="btn" id="ccx">OK</button></div>`,{k:"cert"});$("#ccx").onclick=closeSheet}
+    catch(e){toast(t("saveFail"))}};inp.click()}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".bkCertUp");if(b){e.preventDefault();bkCertPick()}});
+/* button on the TDS page and on every party ledger's certificate bar */
+{const _t=bkTab;bkTab=function(R){let h=_t(R);const btn=`<button type="button" class="btn ghost bkCertUp" style="padding:4px 10px;font-size:12px">⬆ ${esc(bt("TDS सर्टिफ़िकेट अपलोड (PDF, एक साथ कई)","Upload TDS certificates (PDF, many at once)"))}</button>`;
+  if(bk.tab==="led"&&bk.led&&!bk.ledM&&bkCan()){const L=bk.book.L[bk.led]||{};if(["sdr","scr","cl","dexp","iexp"].includes(L.g)){if(h.includes('id="bkCertBar"'))h=h.replace(/(<div id="bkCertBar"[^>]*>)/,"$1"+btn)}}
+  if(bk.tab==="tds"&&bkCan()&&!h.includes("bkCertUp")){const k=h.indexOf('<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">');h=k>=0?h.slice(0,k)+`<div style="margin:0 0 8px">${btn}</div>`+h.slice(k):btn+h}return h}}
 
 paintStatic();render();init();
 </script>
