@@ -5497,6 +5497,9 @@ function bkTab(R){const tb=bk.tab;
       rows.push(`<tr style="background:var(--grey-soft)">${bkTd(esc(bkGN(g[0])),0,1)}${bkTd(tot>0?bkN(tot):"",1,1)}${bkTd(tot<0?bkN(-tot):"",1,1)}</tr>`);
       ls.sort((a,b)=>a.n.localeCompare(b.n)).forEach(l=>{const b=R.B[l.id]||0;if(tb==="tb"&&Math.abs(b)<0.005)return;if(b>0)dT+=b;else cT-=b;
         rows.push(`<tr class="${tb==="mst"?"bkLe":"bkLg"}" data-id="${esc(l.id)}" style="cursor:pointer">${bkTd("&nbsp;&nbsp;"+esc(l.n)+(l.gstin?" <span class='m'>"+esc(l.gstin)+"</span>":""))}${bkTd(b>0?bkN(b):"",1)}${bkTd(b<0?bkN(-b):"",1)}</tr>`)})});
+    if(tb==="tb"){/* as in Tally: opening stock (from stock items) and the opening difference make the trial balance agree */const stkL=R.G("stock").some(l=>Math.abs(R.B[l.id]||0)>=0.005),os=R.hasI&&!stkL?r2(+((R.SK||{}).ov)||0):0;
+      if(os){dT+=os;rows.push(`<tr style="background:var(--grey-soft)">${bkTd(esc(bt("ओपनिंग स्टॉक","Opening Stock")),0,1)}${bkTd(bkN(os),1,1)}${bkTd("")}</tr>`)}
+      const df=r2(dT-cT);if(Math.abs(df)>=0.01&&Math.abs(df-(R.opDiff||0))<1){if(df<0)dT+=-df;else cT+=df;rows.push(`<tr>${bkTd(esc(bt("ओपनिंग बैलेंस में फ़र्क़","Difference in opening balances")),0,1)}${bkTd(df<0?bkN(-df):"",1)}${bkTd(df>0?bkN(df):"",1)}</tr>`)}}
     if(tb==="tb")rows.push(`<tr>${bkTd(esc(bt("कुल","Total")),0,1)}${bkTd(bkN(dT),1,1)}${bkTd(bkN(cT),1,1)}</tr>`);
     return (tb==="mst"?`<div class="m" style="margin-bottom:6px">${esc(bt("लेजर बदलने के लिए उस पर दबाएँ।","Tap a ledger to edit it."))}</div>`:"")+bkTbl(rows,[bt("लेजर","Ledger"),"Dr","Cr"])+(tb==="tb"&&Math.abs(r2(dT-cT))>=0.01?`<div class="warn">${esc(bt("Dr और Cr बराबर नहीं: फ़र्क़ ","Dr and Cr do not match: difference "))}${bkN(dT-cT)}</div>`:"")}
   if(tb==="pl"){const line=(a,b,bo)=>`<tr>${bkTd(esc(a),0,bo)}${bkTd(bkN(b),1,bo)}</tr>`;const grp=(g,sign)=>R.G(g).filter(l=>Math.abs(R.B[l.id]||0)>=0.005).map(l=>`<tr class="bkLg" data-id="${esc(l.id)}" style="cursor:pointer">${bkTd("&nbsp;&nbsp;"+esc(l.n))}${bkTd(bkN(sign*(R.B[l.id]||0)),1)}</tr>`).join("");
@@ -5846,7 +5849,7 @@ function bkHomeHtml(R){const B=R.B,sumG=gs=>r2(R.L.filter(l=>gs.includes(l.g)).r
   const mx=Math.max(1,...BK_MON.map(m=>Math.max(mon[m].s,mon[m].p)));const thisM=mon[mm]||{s:0,p:0};
   const card=(n,l,tab,col,sub)=>`<button class="stat ${col||""} bkHc" data-t="${tab}" style="text-align:left"><div class="n" style="font-size:20px">₹${bkN(n).replace(/\.00$/,"")}</div><div class="l">${esc(l)}</div>${sub?`<div class="m" style="font-size:11px">${esc(sub)}</div>`:""}</button>`;
   const mName=m=>new Date(2000,+m-1,1).toLocaleString(lang==="hi"?"hi-IN":"en-IN",{month:"short"});
-  let h=`<div class="grid" style="margin-bottom:12px">${card(R.sales,bt("बिक्री (साल)","Sales (year)"),"pl","green",bt("इस महीने ","This month ")+"₹"+bkN(thisM.s))}${card(R.purch,bt("ख़रीद (साल)","Purchases (year)"),"pl","",bt("इस महीने ","This month ")+"₹"+bkN(thisM.p))}
+  let h=`<div class="grid" style="margin-bottom:12px">${card(R.sales,(bkPerCustom()?bt("बिक्री (अवधि)","Sales (period)"):bt("बिक्री (साल)","Sales (year)")),"pl","green",bt("इस महीने ","This month ")+"₹"+bkN(thisM.s))}${card(R.purch,(bkPerCustom()?bt("ख़रीद (अवधि)","Purchases (period)"):bt("ख़रीद (साल)","Purchases (year)")),"pl","",bt("इस महीने ","This month ")+"₹"+bkN(thisM.p))}
    ${card(R.np,R.np>=0?bt("शुद्ध लाभ","Net profit"):bt("शुद्ध हानि","Net loss"),"pl",R.np>=0?"green":"red",bt("सकल लाभ ","Gross profit ")+"₹"+bkN(R.gp))}${card(cb,bt("नकद + बैंक","Cash + bank"),"bs","",od?bt("OD / CC ","OD / CC ")+"₹"+bkN(od):"")}
    ${card(dr,bt("लेना है","To receive"),"out","amber")}${card(cr,bt("देना है","To pay"),"out","")}${card(gstPay,bt("GST कैश में (इस महीने, अनुमान)","GST in cash (this month, est.)"),"gst","amber")}${card(R.cs,bt("स्टॉक की क़ीमत","Stock value"),R.hasI?"stk":"pl","")}</div>`;
   h+=`<div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px"><b>${esc(bt("महीने के हिसाब से बिक्री और ख़रीद","Sales and purchases by month"))}</b><span class="m"><span style="display:inline-block;width:10px;height:10px;background:#1a7f37;border-radius:2px"></span> ${esc(bt("बिक्री","Sales"))} &nbsp;<span style="display:inline-block;width:10px;height:10px;background:#9aa5b8;border-radius:2px"></span> ${esc(bt("ख़रीद","Purchases"))}</span></div>
@@ -6400,6 +6403,7 @@ let tlVia="";
 /* ===== Period (From–To) like Tally, searchable ledger, opening stock in the opening difference, Tally-style invoice ===== */
 const BK_PER_TABS=["home","day","led","tb","pl","bs","out","stk"];
 const bkFyS=()=>bk.fy+"-04-01",bkFyE=()=>((bk.fyTo&&bk.fyTo>bk.fy?bk.fyTo:bk.fy)+1)+"-03-31";
+const bkPerCustom=()=>{const p=bkPer();return p.f!==bk.fy+"-04-01"||p.t!==(bk.fy+1)+"-03-31"};
 function bkPer(){const p=bk.per;if(p&&p.fy===bk.fy&&p.pid===bk.pid)return p;return{fy:bk.fy,pid:bk.pid,f:bkFyS(),t:bkFyE()}}
 const bkDayBefore=d=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()-1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 const bkDt=d=>{const m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];const [y,mo,da]=d.split("-");return (+da)+"-"+m[+mo-1]+"-"+y.slice(2)};
@@ -8956,7 +8960,7 @@ function bkExpDeep(R,lid){const L=bk.book.L[lid];if(!L||!["dexp","iexp","dinc","
 {const _t=bkTab;bkTab=function(R0){const h=_t(R0);if(bk.tab!=="led"||!bk.led||bk.ledM)return h;let c="";try{let R=R0;const P=R0&&R0.per;if(P&&P.f>bkFyS()&&R0.before)R=Object.assign({},bkPerPL(R0),{V:R0.V.filter(v=>v.d>=P.f)});const L=bk.book.L[bk.led]||{};if(["sdr","scr"].includes(L.g)&&!bk.cons){const s=typeof bkPartyStats==="function"?bkPartyStats(R,bk.led):null;c=bkPartyDeep(R,bk.led,s)}else c=bkExpDeep(R,bk.led)}catch(e){console.warn(e)}
   if(!c)return h;const i=h.indexOf('<div style="overflow-x:auto">');return i>=0?h.slice(0,i)+c+h.slice(i):h+c}}
 /* ---- dashboard: business at a glance ---- */
-function bkBizHtml(R){const P=Object.assign({},bkPer(),{f:bkFyS()}),to=P.t<todayStr()?P.t:todayStr(),days=Math.max(1,Math.round((new Date(to)-new Date(P.f))/864e5)+1),B=R.B,sumG=gs=>r2(R.L.filter(l=>gs.includes(l.g)).reduce((s,l)=>s+(B[l.id]||0),0));
+function bkBizHtml(R){const P=Object.assign({},bkPer(),R.Bp?{}:{f:bkFyS()}),to=P.t<todayStr()?P.t:todayStr(),days=Math.max(1,Math.round((new Date(to)-new Date(P.f))/864e5)+1),B=R.B,sumG=gs=>r2(R.L.filter(l=>gs.includes(l.g)).reduce((s,l)=>s+(B[l.id]||0),0));
   const sales=R.sales||0,purch=R.purch||0,dr=sumG(["sdr"]),cr=-sumG(["scr"]),cogs=r2((R.os||0)+purch-(R.cs||0)),T=bkTradeLines(R),C=bkCostMap(R);
   const ms={};T.forEach(x=>{if(x.side!=="s")return;const m=x.d.slice(0,7),o=ms[m]=ms[m]||{v:0,c:0};o.v+=x.val;o.c+=(C[x.it]||0)*x.q});const mk=Object.keys(ms).sort(),cm=mk[mk.length-1],pm=mk[mk.length-2];
   const gr=cm&&pm&&ms[pm].v?Math.round((ms[cm].v/ms[pm].v-1)*1000)/10:null,avgM=r2(sales/Math.max(1,mk.length));
@@ -8965,7 +8969,7 @@ function bkBizHtml(R){const P=Object.assign({},bkPer(),{f:bkFyS()}),to=P.t<today
   /* top customers, items, expenses */
   const pc={},pcost={};T.filter(x=>x.side==="s").forEach(x=>{pc[x.party]=(pc[x.party]||0)+x.val;pcost[x.party]=(pcost[x.party]||0)+(C[x.it]||0)*x.q});const tc=Object.keys(pc).sort((a,b)=>pc[b]-pc[a]),top5=r2(tc.slice(0,5).reduce((s,k)=>s+pc[k],0));
   const ic={};T.filter(x=>x.side==="s").forEach(x=>{const o=ic[x.it]=ic[x.it]||{v:0,kg:0,q:0,c:0};o.v+=x.val;o.q+=x.q;o.c+=(C[x.it]||0)*x.q;if(x.kg!=null)o.kg+=x.kg});const ti=Object.keys(ic).sort((a,b)=>ic[b].v-ic[a].v);
-  const ex=R.L.filter(l=>["dexp","iexp"].includes(l.g)&&(B[l.id]||0)>0.5).sort((a,b)=>B[b.id]-B[a.id]).slice(0,6);
+  const BP=R.Bp||B,ex=R.L.filter(l=>["dexp","iexp"].includes(l.g)&&(BP[l.id]||0)>0.5).sort((a,b)=>BP[b.id]-BP[a.id]).slice(0,6);
   /* watch-outs */
   const W=[];const tot=r2(Object.values(pc).reduce((a,b)=>a+b,0));if(tc[0]&&tot&&pc[tc[0]]/tot>0.25)W.push(bt(`सबसे बड़ा ग्राहक (${bkLN(tc[0])}) बिक्री का ${bkP5(pc[tc[0]],tot)} — एक ग्राहक पर ज़्यादा निर्भरता।`,`Largest customer (${bkLN(tc[0])}) is ${bkP5(pc[tc[0]],tot)} of sales — high dependence on one customer.`));
   const neg=((R.SK&&R.SK.list)||[]).filter(x=>x.neg);if(neg.length)W.push(bt(`${neg.length} आइटम का स्टॉक माइनस में — ख़रीद / स्टॉक जर्नल छूटा है।`,`${neg.length} items show negative stock — a purchase or stock journal is missing.`));
@@ -8989,12 +8993,13 @@ function bkBizHtml(R){const P=Object.assign({},bkPer(),{f:bkFyS()}),to=P.t<today
    +t(bt("धीमा स्टॉक","Slow-moving stock"),"₹"+bkN(slowV),slow.length+bt(" आइटम (90 दिन)"," items (90 days)"),slowV>0?"#b06000":"");
   const cu=tc.slice(0,6).map(k=>[`<span class="bkLg" data-id="${esc(k)}" style="cursor:pointer;color:var(--brand)">${esc(bkLN(k))}</span>`,"₹"+bkN(r2(pc[k])),bkP5(pc[k],tot),bkP5(pc[k]-pcost[k],pc[k])]);
   const it=ti.slice(0,6).map(k=>{const o=ic[k];return [esc((bk.book.I[k]||{}).n||k),o.kg?bkQ(Math.round(o.kg))+" kg":bkQ(r2(o.q)),"₹"+bkN(r2(o.v)),o.kg?bkRk(o.v,o.kg):"—",bkP5(o.v-o.c,o.v)]});
-  const xe=ex.map(l=>[`<span class="bkLg" data-id="${esc(l.id)}" style="cursor:pointer;color:var(--brand)">${esc(l.n)}</span>`,"₹"+bkN(B[l.id]),bkP5(B[l.id],sales,2)]);
+  const xe=ex.map(l=>[`<span class="bkLg" data-id="${esc(l.id)}" style="cursor:pointer;color:var(--brand)">${esc(l.n)}</span>`,"₹"+bkN(BP[l.id]),bkP5(BP[l.id],sales,2)]);
   const box=(ti,body)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);min-width:0"><b>${ti}</b>${body}</div>`;
   return `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:var(--card)"><b>🧭 ${esc(bt("कारोबार एक नज़र में","Business at a glance"))}</b> <span class="m">${esc(bkDt(P.f)+" – "+bkDt(to))}</span>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px">${tiles}</div>
     ${W.length?`<div style="margin-top:10px;background:#fff8e6;border:1px solid #f3d58a;border-radius:10px;padding:8px 10px;color:#5a4300">${W.map(x=>`<div style="margin:2px 0">⚠ ${esc(x)}</div>`).join("")}</div>`:""}</div>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin:0 0 12px">${box("👥 "+esc(bt("बड़े ग्राहक","Top customers")),bkMiniT([bt("ग्राहक","Customer"),bt("बिक्री","Sales"),bt("हिस्सा","Share"),"GP %"],cu))}${box("📦 "+esc(bt("ज़्यादा बिकने वाले आइटम","Top items")),bkMiniT([bt("आइटम","Item"),bt("मात्रा","Qty"),bt("बिक्री","Sales"),"₹/kg","GP %"],it))}${box("💸 "+esc(bt("बड़े ख़र्च","Largest expenses")),bkMiniT([bt("ख़र्च","Expense"),bt("रक़म","Amount"),bt("बिक्री का %","% of sales")],xe))}</div>`}
+{const _h0=bkHomeHtml;bkHomeHtml=function(R){/* a Period that does not start on 1 April: sales, purchases, profit and the lists are for the Period; cash, dues and stock are closing figures */const P=R&&R.per;if(P&&R.before&&P.f>bkFyS()){const o=bkPerPL(R);R=Object.assign({},R,{sales:o.sales,purch:o.purch,dinc:o.dinc,dexp:o.dexp,iinc:o.iinc,iexp:o.iexp,gp:o.gp,np:o.np,os:o.os,Bp:o.B,V:R.V.filter(v=>v.d>=P.f)})}return _h0(R)}}
 {const _h=bkHomeHtml;bkHomeHtml=function(R){const h=_h(R);let c="";try{if(!bk.cons)c=bkBizHtml(R)}catch(e){console.warn(e)}if(!c)return h;const k='<div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">';const i=h.indexOf(k);return i>=0?h.slice(0,i)+c+h.slice(i):h+c}}
 
 /* bk60: TDS certificates (Form 131 / 16A) uploaded in Compliance → deductee PAN and address go into the party's ledger (matched by PAN,
