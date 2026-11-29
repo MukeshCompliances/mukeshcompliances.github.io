@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="02be27bc1e96">
+<meta name="mc-build" content="115845c8b0e3">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9442,6 +9442,64 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 {const _t=bkTab;bkTab=function(R){let h=_t(R);const btn=`<button type="button" class="btn ghost bkCertUp" style="padding:4px 10px;font-size:12px">⬆ ${esc(bt("TDS सर्टिफ़िकेट अपलोड (PDF, एक साथ कई)","Upload TDS certificates (PDF, many at once)"))}</button>`;
   if(bk.tab==="led"&&bk.led&&!bk.ledM&&bkCan()){const L=bk.book.L[bk.led]||{};if(["sdr","scr","cl","dexp","iexp"].includes(L.g)){if(h.includes('id="bkCertBar"'))h=h.replace(/(<div id="bkCertBar"[^>]*>)/,"$1"+btn)}}
   if(bk.tab==="tds"&&bkCan()&&!h.includes("bkCertUp")){const k=h.indexOf('<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">');h=k>=0?h.slice(0,k)+`<div style="margin:0 0 8px">${btn}</div>`+h.slice(k):btn+h}return h}}
+
+/* bk62: certificate ↔ ledger matching that understands proprietors (PAN name ≠ business name). Sure = same PAN on the ledger (or GSTIN),
+   or a match the user confirmed before (remembered by PAN). Otherwise the app proposes ledgers — TDS of that quarter in the books equal
+   to the certificate's TDS, then name / contact-person words — and asks the user to pick before anything is saved. */
+function bkQRange(fy,q){const y=+String(fy||"").slice(0,4)||bk.fy;const m={Q1:["04-01","06-30",0],Q2:["07-01","09-30",0],Q3:["10-01","12-31",0],Q4:["01-01","03-31",1]}[q||""];return m?[(y+m[2])+"-"+m[0],(y+m[2])+"-"+m[1]]:[y+"-04-01",(y+1)+"-03-31"]}
+function bkTdsByParty(f,t){const k=f+"|"+t+"|"+(typeof bkFp==="function"?bkFp():"");if(bk._tbp&&bk._tbp.k===k)return bk._tbp.v;const TL=bkTdsLeds(),L=bk.book.L||{},S={};
+  bkV().forEach(v=>{if(v.d<f||v.d>t)return;const tds=-(v.ln||[]).filter(x=>TL[x.l]&&TL[x.l].k==="pay"&&(+x.a||0)<0).reduce((s,x)=>s+(+x.a||0),0);if(tds<0.5)return;
+    const p=(v.ln||[]).filter(x=>(+x.a||0)<0&&["scr","cl","sdr","unsec"].includes((L[x.l]||{}).g)&&!TL[x.l]).sort((a,b)=>a.a-b.a)[0];if(p)S[p.l]=r2((S[p.l]||0)+tds)});bk._tbp={k,v:S};return S}
+const bkCrWords=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\b(m s|ms|pvt|private|ltd|limited|llp|india|and|the|co|company|enterprises?|traders?|services?|s o|d o|w o)\b/g," ").split(/\s+/).filter(w=>w.length>2);
+function bkCertCands(c){const L=bk.book.L||{},pm=(bk.book.panMap||{})[c.pan],out=[];if(pm&&L[pm]&&!L[pm].del)return{sure:pm,why:bt("पहले आपने चुना था","you confirmed this before"),cands:[]};
+  const ids=Object.keys(L).filter(id=>!L[id].del&&["scr","sdr","cl","dexp","iexp","unsec"].includes(L[id].g));
+  const byPan=c.pan&&ids.find(id=>(L[id].pan||"").toUpperCase()===c.pan||(L[id].gstin||"").slice(2,12).toUpperCase()===c.pan);if(byPan)return{sure:byPan,why:"PAN",cands:[]};
+  const [f,t]=bkQRange(c.fy,c.q),T=bkTdsByParty(f,t),cw=bkCrWords(c.name);
+  ids.forEach(id=>{const l=L[id];let sc=0;const why=[];const tds=T[id]||0;if(c.tds&&tds&&Math.abs(tds-c.tds)<=1){sc+=60;why.push(bt("इस तिमाही का TDS बराबर ₹","same TDS this quarter ₹")+bkN(tds))}else if(c.tds&&tds&&Math.abs(tds-c.tds)/c.tds<0.1){sc+=25;why.push(bt("TDS लगभग बराबर ₹","TDS close ₹")+bkN(tds))}
+    const lw=bkCrWords(l.n+" "+(l.cont||"")+" "+(l.bank||"")),hit=cw.filter(w=>lw.includes(w)).length;if(hit){sc+=hit/Math.max(1,cw.length)*45;why.push(bt("नाम मिलता है","name matches"))}
+    if(l.pan&&c.pan&&l.pan!==c.pan)sc-=80;if(sc>=20)out.push({id,sc,why:why.join(" · ")})});
+  out.sort((a,b)=>b.sc-a.sc);return{sure:"",cands:out.slice(0,6)}}
+bkCertMatch=function(c){const r=bkCertCands(c);return r.sure||""};
+/* review sheet: rows the app is not sure about */
+function bkCertReview(rows,done){const L=bk.book.L;const opts=Object.keys(L).filter(id=>!L[id].del&&["scr","sdr","cl","dexp","iexp","unsec"].includes(L[id].g)).sort((a,b)=>L[a].n.localeCompare(L[b].n));
+  openSheet(`<h3>📄 ${esc(bt("इन सर्टिफ़िकेट का लेजर चुनें","Pick the ledger for these certificates"))}</h3><div class="m" style="margin-bottom:8px">${esc(bt("PAN का नाम और कारोबार का नाम अलग हो सकता है (प्रोप्राइटर)। सही लेजर चुनें — PAN उस लेजर में भर जाएगा और अगली बार अपने-आप मिलेगा।","The PAN holder's name can differ from the business name (proprietor). Pick the right ledger — its PAN is filled in and next time it is matched by itself."))}</div><datalist id="bkCrDl">${opts.map(id=>`<option value="${esc(L[id].n)}">`).join("")}</datalist>
+   ${rows.map((r,k)=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px"><b>${esc(r.c.name||"—")}</b> <span class="m">PAN ${esc(r.c.pan||"—")} · ${esc(((r.c.fy||"")+" "+(r.c.q||"")).trim())} · TDS ₹${bkN(r.c.tds||0)} ${esc(bt("पर ₹","on ₹"))}${bkN(r.c.paid||0)}</span>
+     ${r.cands.length?`<div style="margin:6px 0">${r.cands.map((x,i)=>`<label class="chk" style="display:block;margin:3px 0"><input type="radio" name="crR${k}" value="${esc(x.id)}"${i===0&&x.sc>=60?" checked":""}> ${esc(L[x.id].n)} <span class="m">(${esc(bkGN(L[x.id].g))}${x.why?" · "+esc(x.why):""})</span></label>`).join("")}</div>`:`<div class="m" style="margin:6px 0">${esc(bt("कोई मिलता-जुलता लेजर नहीं मिला।","No similar ledger found."))}</div>`}
+     <label class="chk" style="display:block;margin:3px 0"><input type="radio" name="crR${k}" value="_other"> ${esc(bt("दूसरा लेजर:","Another ledger:"))}</label><input class="crO" data-k="${k}" list="bkCrDl" placeholder="${esc(bt("लेजर का नाम लिखें","Type the ledger name"))}" style="margin-top:2px">
+     <label class="chk" style="display:block;margin:3px 0"><input type="radio" name="crR${k}" value="_skip"${r.cands.length&&r.cands[0].sc>=60?"":" checked"}> ${esc(bt("अभी छोड़ें","Skip for now"))}</label></div>`).join("")}
+   <div class="err" id="crErr"></div><div class="actions"><button class="btn" id="crOk">${esc(bt("सेव","Save"))}</button><button class="btn ghost" id="crX">${esc(bt("बाद में","Later"))}</button></div>`,{k:"cert"});
+  document.querySelectorAll(".crO").forEach(i=>i.oninput=()=>{const r=document.querySelector(`input[name="crR${i.dataset.k}"][value="_other"]`);if(r)r.checked=true});
+  $("#crX").onclick=()=>{closeSheet();done&&done(null)};
+  $("#crOk").onclick=async()=>{const pick=[];for(let k=0;k<rows.length;k++){const v=(document.querySelector(`input[name="crR${k}"]:checked`)||{}).value||"_skip";if(v==="_skip")continue;let id=v;if(v==="_other"){id=bkIdOf(document.querySelector(`.crO[data-k="${k}"]`).value);if(!id){$("#crErr").textContent=bt("लेजर नहीं मिला: ","Ledger not found: ")+(rows[k].c.name||"");return}}pick.push({r:rows[k],id})}
+    $("#crOk").disabled=true;try{await bkCertSave(pick);closeSheet();toast(bt(`${pick.length} सर्टिफ़िकेट लेजर में लगे`,`${pick.length} certificates filed`));renderBk();done&&done(pick)}catch(e){$("#crOk").disabled=false;$("#crErr").textContent=t("saveFail")}}}
+async function bkCertSave(pick){const Lp={},pm={},q=Object.assign({},bk.book.certQ||{});pick.forEach(({r,id})=>{const L=bk.book.L[id],u=Lp[id]=Lp[id]||{};const c=r.c;if(c.pan&&!L.pan&&!(L.gstin||"").length)u.pan=c.pan;else if(c.pan&&!L.pan)u.pan=c.pan;
+    if(c.addr&&!L.addr)u.addr=c.addr.slice(0,250);if(c.pan){pm[c.pan]=id;if(L.pan&&L.pan!==c.pan)u.pan2=c.pan}const key=((c.fy||"")+" "+(c.q||"")).trim()||r.name;u.tdsc=Object.assign({},L.tdsc||{},u.tdsc||{},{[key]:{b:r.b,n:r.name,c:c.cert,p:c.paid,t:c.tds,f:c.form,who:c.name}});q[r.b]={x:1}});
+  const body={L:Lp,panMap:pm,certQ:q};await bkMerge("bk_books",bk.pid,body,true);Object.keys(Lp).forEach(id=>Object.assign(bk.book.L[id],Lp[id]));bk.book.panMap=Object.assign({},bk.book.panMap||{},pm);
+  bk.book.certQ=q}
+/* upload: read all, file the sure ones, ask about the rest */
+bkCertUpload=async function(files){if(!assets)throw new Error("no store");const res={ok:0,ask:[],bad:[]},sure=[];const base=bkPidParts(bk.pid).pid;
+  for(const f of files){let c;try{c=bkCertParse(await docText(await pdfDoc(new Uint8Array(await f.arrayBuffer()))))}catch(e){res.bad.push(f.name);continue}if(!c.pan&&!c.name){res.bad.push(f.name);continue}
+    const up=await assets.upload(f);const row={c,b:up.id,name:f.name};
+    try{const its=items.filter(i=>i.clientId===base&&/^F16A/.test(i.code||"")&&(!c.q||String(i.period||"").includes(c.q))&&(!c.fy||String(i.period||"").includes(c.fy)));
+      for(const it of its){const k=(it.proofs||[]).findIndex(p=>c.pan&&((p.name||"")+(p.orig||"")).toUpperCase().includes(c.pan));if(k<0)continue;let gone=false;try{await blobGet(it.proofs[k].id)}catch(e){gone=true}
+        if(gone){const x=JSON.parse(JSON.stringify(it));x.proofs[k]=Object.assign({},x.proofs[k],{id:up.id,relinked:new Date().toISOString()});await saveItem(x)}}}catch(e){console.warn(e)}
+    const m=bkCertCands(c);if(m.sure)sure.push({r:row,id:m.sure});else res.ask.push(Object.assign(row,{cands:m.cands}))}
+  if(sure.length)await bkCertSave(sure);res.ok=sure.length;
+  if(res.ask.length){const q=Object.assign({},bk.book.certQ||{});res.ask.forEach(r=>q[r.b]={c:r.c,name:r.name});await bkMerge("bk_books",bk.pid,{certQ:q},true);bk.book.certQ=q}return res};
+function bkCertAsk(){const Q=bk.book.certQ||{};const rows=Object.keys(Q).filter(b=>Q[b]&&Q[b].c&&!Q[b].x).map(b=>({b,c:Q[b].c,name:Q[b].name,cands:bkCertCands(Q[b].c).cands}));if(rows.length)bkCertReview(rows);return rows.length}
+bkCertPick=function(){if(!bkCan()){toast(bt("सिर्फ़ देखने की अनुमति","View-only access"));return}const inp=document.createElement("input");inp.type="file";inp.multiple=true;inp.accept="application/pdf,.pdf";
+  inp.onchange=async()=>{const fs=[...inp.files];if(!fs.length)return;toast(bt(`${fs.length} सर्टिफ़िकेट पढ़ रहे हैं…`,`Reading ${fs.length} certificates…`));
+    try{const r=await bkCertUpload(fs);renderBk();if(r.bad.length)toast(bt("पढ़े नहीं जा सके: ","Could not read: ")+r.bad.join(", "));
+      if(r.ask.length)bkCertAsk();else toast(bt(`✔ ${r.ok} सर्टिफ़िकेट लेजर में लगे`,`✔ ${r.ok} certificates filed in ledgers`))}catch(e){toast(t("saveFail"))}};inp.click()};
+/* automatic scan of Compliance uploads: sure ones filed, the rest wait for the user */
+bkCertScan=async function(force){if(bkCertBusy||!bk.book||bk.cons||typeof items==="undefined"||!bkCan())return;const base=bkPidParts(bk.pid).pid,done=Object.assign({},bk.book.certDone||{});
+  const todo=[];items.filter(i=>i.clientId===base&&/^(F16A|F16|TDS-NON)/.test(i.code||"")).forEach(i=>(i.proofs||[]).forEach(p=>{if(/\.pdf$/i.test(p.name||"")&&(force||!done[p.id]))todo.push({i,p})}));if(!todo.length)return;
+  bkCertBusy=true;const sure=[],q=Object.assign({},bk.book.certQ||{});try{for(const {p} of todo.slice(0,40)){let c;try{c=bkCertParse(await docText(await pdfDoc(new Uint8Array(await (await blobGet(p.id)).arrayBuffer()))))}catch(e){if(e&&/missing/.test(e.message||""))done[p.id]=1;continue}
+      done[p.id]=1;if(!c.pan&&!c.name)continue;const m=bkCertCands(c),row={c,b:p.id,name:p.name};if(m.sure)sure.push({r:row,id:m.sure});else if(!(q[p.id]&&q[p.id].x))q[p.id]={c,name:p.name}}
+    await bkMerge("bk_books",bk.pid,{certDone:done,certQ:q},true);bk.book.certDone=done;bk.book.certQ=q;if(sure.length)await bkCertSave(sure)}finally{bkCertBusy=false}if(sure.length||Object.keys(q).some(k=>!q[k].x))renderBk()};
+/* reminder on the TDS page and dashboard while some certificates wait */
+{const _t=bkTab;bkTab=function(R){let h=_t(R);const CQ=(bk.book&&bk.book.certQ)||{},n=Object.keys(CQ).filter(b=>CQ[b]&&CQ[b].c&&!CQ[b].x).length;if(n&&bkCan()&&["tds","home"].includes(bk.tab))h=`<div class="warn" style="cursor:pointer;margin:0 0 10px" id="bkCrAsk">📄 ${esc(bt(`${n} TDS सर्टिफ़िकेट का लेजर पक्का नहीं — दबाकर चुनें`,`${n} TDS certificates need you to pick the ledger — tap to choose`))}</div>`+h;return h}}
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#bkCrAsk"))bkCertAsk()});
 
 paintStatic();render();init();
 </script>
