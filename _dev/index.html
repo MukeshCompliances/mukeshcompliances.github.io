@@ -8626,7 +8626,7 @@ function bkCusData(C){const L=bk.book.L||{},RO=bkGstRoles(),re=/customs|\bbcd\b|
    agreement), s.16 interest at 3× RBI bank rate compounded monthly (not deductible, s.23), income-tax s.43B(h) disallowance at year end (micro & small,
    not traders), MSME-1 half-yearly working (dues over 45 days), Schedule III split of trade payables; linked with compliance MSME-1 tasks. */
 const BK_MSME=[["","—","—"],["mi","माइक्रो","Micro"],["sm","स्मॉल","Small"],["me","मीडियम","Medium"],["tr","ट्रेडर (Udyam, कवर नहीं)","Trader (Udyam, not covered)"],["no","MSME नहीं","Not MSME"]];
-function bkMsmeMap(){const H=(bk._home&&bk._home.pid===bkHome()&&bk._home.d)||{};return(H.msme&&H.msme.map)||{}}
+function bkMsmeMap(){const d=bk._home&&bk._home.d;if(bkMsmeMap.c&&bkMsmeMap.c.d===d&&bkMsmeMap.c.m===(d&&d.msme&&d.msme.map))return bkMsmeMap.c.v;const H=(bk._home&&bk._home.pid===bkHome()&&d)||{},v=(H.msme&&H.msme.map)||{};bkMsmeMap.c={d,m:d&&d.msme&&d.msme.map,v};return v}
 function bkMsmeOf(id){const L=bk.book.L||{},l=L[id];if(!l)return null;const m=bkMsmeMap()[bkNK(l.n)];if(m)return m;if(l.msme)return{t:l.msme,u:l.udyam||""};return null}
 const bkAddDays=(d,n)=>{const x=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 const bkDaysBetween=(a,b)=>Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5);
