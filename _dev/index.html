@@ -9061,7 +9061,7 @@ function bkCertCands(c,BK){BK=BK||[{pid:bk.pid,book:bk.book,tag:""}];
   const out=[],cw=bkCrWords(c.name);BK.forEach(B=>{const L=B.book.L||{},cur=B.pid===bk.pid;const [f,t]=bkQRange(c.fy,c.q),T=cur?bkTdsByParty(f,t):{};
     Object.keys(L).filter(id=>!L[id].del&&["scr","sdr","cl","dexp","iexp","unsec"].includes(L[id].g)).forEach(id=>{const l=L[id];let sc=0;const why=[];const tds=T[id]||0;
       if(c.tds&&tds&&Math.abs(tds-c.tds)<=1){sc+=60;why.push(bt("इस तिमाही का TDS बराबर ₹","same TDS this quarter ₹")+bkN(tds))}else if(c.tds&&tds&&Math.abs(tds-c.tds)/c.tds<0.1){sc+=25;why.push(bt("TDS लगभग बराबर ₹","TDS close ₹")+bkN(tds))}
-      const lw=bkCrWords(l.n+" "+(l.cont||"")+" "+(l.bank||"")),hit=cw.filter(w=>lw.includes(w)).length;if(hit){sc+=hit/Math.max(1,cw.length)*45;why.push(bt("नाम मिलता है","name matches"))}
+      const lw=bkCrWords(l.n+" "+(l.cont||"")+" "+(l.bank||"")),hit=cw.reduce((s,w)=>s+(lw.some(x=>x===w||(w.length>=5&&x.length>=5&&x.slice(0,5)===w.slice(0,5)))?(/^(kumar|singh|sharma|gupta|devi|lal|chand|prasad|verma|jain|agarwal|shah|patel)$/.test(w)?0.4:1):0),0);if(hit){sc+=hit/Math.max(1,cw.length)*45;why.push(bt("नाम मिलता है","name matches"))}
       if(l.pan&&c.pan&&l.pan!==c.pan)sc-=80;if(sc>=20)out.push({id,pid:B.pid,n:l.n,g:l.g,tag:B.tag,sc,why:why.join(" · ")})})});
   out.sort((a,b)=>b.sc-a.sc);return{sure:"",cands:out.slice(0,6)}}
 bkCertMatch=function(c){const r=bkCertCands(c);return r.sure||""};
