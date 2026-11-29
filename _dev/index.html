@@ -5875,7 +5875,7 @@ function bkItemInfo(it){const id=it&&it.it&&bk.book&&bk.book.I&&bk.book.I[it.it]
 {const _a=bkItemAuto;bkItemAuto=function(row,tg,t0){_a(row,tg,t0);const inf=row.querySelector(".biInfo");if(inf)inf.innerHTML=bkItemInfo({it:bkItemOf(row.querySelector(".biIt").value),r:row.querySelector(".biR").value})}}
 function bkPartyInfo(){const el=$("#bvPInfo"),inp=$("#bvParty");if(!el||!inp)return;const id=bkIdOf(inp.value),P=id&&bk.book.L[id];
   if(!inp.value.trim()){el.textContent="";return}if(!P){el.innerHTML=`<span style="color:var(--red)">${esc(bt("यह नाम सूची में नहीं — '＋' से बनाएँ","Not in the list — create it with '＋'"))}</span>`;return}
-  const st=P.st||(P.gstin||"").slice(0,2),inter=!!st&&st!==bk.book.st;el.innerHTML=`${P.gstin?"GSTIN <b>"+esc(P.gstin)+"</b> · ":esc(bt("बिना GSTIN · ","No GSTIN · "))}${st?esc(st+" "+(STATES[st]||""))+" · ":""}<b>${inter?"IGST":"CGST + SGST"}</b>${(()=>{try{const id=bkIdOf(inp.value),b=(bkReport().B||{})[id];return b!=null?` · ${esc(bt("अभी का बैलेंस","Current balance"))} <b>${bkDC(b)}</b>`:""}catch(e){return""}})()}`}
+  const st=P.st||(P.gstin||"").slice(0,2),inter=!!st&&st!==bk.book.st;el.innerHTML=`${P.gstin?"GSTIN <b>"+esc(P.gstin)+"</b> · ":esc(bt("बिना GSTIN · ","No GSTIN · "))}${st?esc(st+" "+(STATES[st]||""))+" · ":""}<b>${inter?"IGST":"CGST + SGST"}</b>${(()=>{try{const id=bkIdOf(inp.value),b=id?bkBalAt(id,bkFormDate()):null;return b!=null?` · ${esc(bt("अभी का बैलेंस","Current balance"))} <b>${bkDC(b)}</b>`:""}catch(e){return""}})()}`}
 function bkFmtBox(t0){const box=$("#bvFmt");if(!box)return;if(box.style.display!=="none"){box.style.display="none";return}const f=bk.book.info||{};
   box.style.cssText="display:block;background:var(--grey-soft);border-radius:10px;padding:10px;margin:4px 0 8px;font-size:13px";
   box.innerHTML=`<label>${esc(bt("फ़ॉर्मेट","Format"))}</label><input id="bfF" value="${esc(f.fmt||((f.pre||"")+"{N}"))}"><div class="m">${esc(bt("{FY} = साल (26-27), {N} = नंबर, {N3} = 001 जैसा, {YYYY} = 2026","{FY} = year (26-27), {N} = number, {N3} = like 001, {YYYY} = 2026"))}</div>
@@ -9131,8 +9131,10 @@ document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#bk
 (function(){const st=document.createElement("style");st.textContent="#bkFy{display:none!important}";document.head.appendChild(st)})();
 /* voucher form: current balance under the item's sales / purchase ledger, as Tally shows it */
 document.addEventListener("input",e=>{const li=e.target&&e.target.classList&&e.target.classList.contains("biL")?e.target:null;if(!li)return;bkLedBalTip(li)});
-function bkLedBalTip(li){try{const id=bkIdOf(li.value);let t=li.parentElement.querySelector(".biLB");if(!t){t=document.createElement("div");t.className="m biLB";t.style.cssText="font-size:11px;grid-column:1/-1;margin-top:-2px";li.insertAdjacentElement("afterend",t)}const b=id?(bkReport().B||{})[id]:null;t.textContent=b!=null?bt("अभी का बैलेंस ","Current balance ")+bkDC(b):""}catch(e){}}
+function bkLedBalTip(li){try{const id=bkIdOf(li.value);let t=li.parentElement.querySelector(".biLB");if(!t){t=document.createElement("div");t.className="m biLB";t.style.cssText="font-size:11px;grid-column:1/-1;margin-top:-2px";li.insertAdjacentElement("afterend",t)}const b=id?bkBalAt(id,bkFormDate()):null;t.textContent=b!=null?bt("अभी का बैलेंस ","Current balance ")+bkDC(b):""}catch(e){}}
 {const _vf=bkVForm;bkVForm=function(){const r=_vf.apply(this,arguments);setTimeout(()=>document.querySelectorAll("#bvItems .biL").forEach(bkLedBalTip),50);return r}}
+/* a ledger's balance on a date, within that date's financial year (Tally's "Current balance") */
+function bkBalAt(id,d){const fy=bkFyOfD(d),fs=fy+"-04-01",L=(bk.book.L||{})[id];if(!L)return null;let b=+((L.op||{})[fy])||0;const fe=(fy+1)+"-03-31";/* as Tally: all entries of that year */bkV().forEach(v=>{if(v.d<fs||v.d>fe)return;(v.ln||[]).forEach(x=>{if(x.l===id)b+=+x.a||0})});return r2(b)}
 paintStatic();render();init();
 </script>
 </body>
