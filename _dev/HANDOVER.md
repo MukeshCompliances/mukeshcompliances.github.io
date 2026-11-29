@@ -412,3 +412,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   bkCertScan on book open (Compliance F16A proofs), "⬆ Upload TDS certificates" (TDS page + ledger) re-links missing artifact-era proofs. Shim: __blobPutId.
 - (38c) bk62: certificate matching across all GSTIN books of the PAN (bkCertBooks via bkConsMembers): panMap (confirmed PAN → ledger) → ledger PAN / GSTIN-PAN →
   else candidates (same TDS in that quarter, name / contact words) shown in a pick sheet; unsure ones wait in book.certQ (banner on TDS page + dashboard).
+- (38d) Practical test on live HR book: sales bill saved (AC/2026-27/113, CGST/SGST Tally ledgers, batch 260813, stock 5→0, print OK) and deleted;
+  purchase (a supplier) saved with "Purchase @ 18%" + IGST Input and deleted. Fixes: bkDefLed knows branch / import / domestic parties and GST-rate
+  ledgers; purchase No. mirrors the supplier's bill no. when the books number purchases that way; Alt+F1 on ledger; dashboard supplier count;
+  "Can't reach the data" banner only after a real server check.
