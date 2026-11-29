@@ -8992,6 +8992,36 @@ function bkBizHtml(R){const P=Object.assign({},bkPer(),{f:bkFyS()}),to=P.t<today
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:0 0 12px">${box("👥 "+esc(bt("बड़े ग्राहक","Top customers")),bkMiniT([bt("ग्राहक","Customer"),bt("बिक्री","Sales"),bt("हिस्सा","Share"),"GP %"],cu))}${box("📦 "+esc(bt("ज़्यादा बिकने वाले आइटम","Top items")),bkMiniT([bt("आइटम","Item"),bt("मात्रा","Qty"),bt("बिक्री","Sales"),"₹/kg","GP %"],it))}${box("💸 "+esc(bt("बड़े ख़र्च","Largest expenses")),bkMiniT([bt("ख़र्च","Expense"),bt("रक़म","Amount"),bt("बिक्री का %","% of sales")],xe))}</div>`}
 {const _h=bkHomeHtml;bkHomeHtml=function(R){const h=_h(R);let c="";try{if(!bk.cons)c=bkBizHtml(R)}catch(e){console.warn(e)}if(!c)return h;const k='<div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px">';const i=h.indexOf(k);return i>=0?h.slice(0,i)+c+h.slice(i):h+c}}
 
+/* bk60: TDS certificates (Form 131 / 16A) uploaded in Compliance → deductee PAN and address go into the party's ledger (matched by PAN,
+   else by name), and each certificate can be opened / downloaded from that ledger. Runs by itself for every new certificate upload. */
+function bkCertParse(txt){const t=String(txt||"").replace(/\s+/g," ");const o={};o.cert=(/Certificate\s*No\.?\s*:?\s*([A-Z0-9]{8,})/i.exec(t)||[])[1]||"";
+  const i=t.search(/Details of the deductee/i),s=i>=0?t.slice(i):t;
+  o.pan=((/Permanent Account Number\s*([A-Z]{5}\d{4}[A-Z])/.exec(s))||(/PAN of (?:the )?Deductee\s*:?\s*([A-Z]{5}\d{4}[A-Z])/i.exec(t))||[])[1]||"";
+  const cut=x=>x.replace(/\(refer Note \d\)/gi," ").replace(/\b(9|10|11)\.\s*$/,"").replace(/\s+/g," ").trim();
+  let m=/\bName\s+(?:\(refer Note 1\)\s*)?(.+?)\s+(?:\(refer Note 1\)\s*)?10\.\s*Address/i.exec(s);o.name=m?cut(m[1]):"";
+  m=/\bAddress\s+(?:\(refer Note 2\)\s*)?(.+?)\s+11\.\s*Permanent/i.exec(s);o.addr=m?cut(m[1]):"";
+  if(!o.name){m=/Name and address of the deductee\s+(.+?)\s+PAN of/i.exec(t);if(m){const p=m[1].split(/,\s*/);o.name=p.shift().trim();o.addr=p.join(", ").trim()}}
+  const ty=(/Tax year\s*(\d{4}-\d{2})/i.exec(t)||/Assessment Year\s*(\d{4}-\d{2})/i.exec(t)||[])[1]||"";o.fy=ty;
+  const qd=/Quarter of tax year\s*From\s*To\s*(\d{2})\/(\w{3})\/(\d{4})/i.exec(t)||/(\d{2})\/(\w{3})\/(\d{4})\s+(?:\d{2}\/\w{3}\/\d{4})/.exec(s);if(qd){const mi=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(qd[2].toLowerCase());o.q=mi>=3&&mi<6?"Q1":mi>=6&&mi<9?"Q2":mi>=9?"Q3":"Q4"}
+  const tot=[...t.matchAll(/Total\s*₹\s*([\d,]+\.\d\d)/g)].map(x=>+x[1].replace(/,/g,""));o.paid=tot[0]||0;o.tds=tot[1]||0;o.form=/FORM NO\.?\s*131/i.test(t)?"131":/16A/i.test(t)?"16A":"";return o}
+function bkCertMatch(c){const L=bk.book.L||{},ids=Object.keys(L).filter(id=>!L[id].del);if(c.pan){const h=ids.find(id=>(L[id].pan||"").toUpperCase()===c.pan||((L[id].gstin||"").slice(2,12).toUpperCase()===c.pan&&["scr","sdr","cl","dexp","iexp"].includes(L[id].g)));if(h)return h}
+  const k=bkNK(c.name||"");if(!k)return"";const pref=["scr","sdr","cl","dexp","iexp"];const cand=ids.filter(id=>bkNK(L[id].n)===k||bkNK(L[id].n).replace(/\b(pvt|private|ltd|limited|llp|india)\b/g,"").trim()===k.replace(/\b(pvt|private|ltd|limited|llp|india)\b/g,"").trim());
+  cand.sort((a,b)=>pref.indexOf(L[a].g)-pref.indexOf(L[b].g));return cand.find(id=>pref.includes(L[id].g))||cand[0]||""}
+let bkCertBusy=false;
+async function bkCertScan(force){if(bkCertBusy||!bk.book||bk.cons||typeof items==="undefined"||!bkCan())return;const base=bkPidParts(bk.pid).pid,done=Object.assign({},bk.book.certDone||{});
+  const todo=[];items.filter(i=>i.clientId===base&&/^(F16A|F16|TDS-NON)/.test(i.code||"")).forEach(i=>(i.proofs||[]).forEach(p=>{if(/\.pdf$/i.test(p.name||"")&&(force||!done[p.id]))todo.push({i,p})}));if(!todo.length)return;
+  bkCertBusy=true;const Lp={},res={ok:0,miss:[],bad:0};try{for(const {i,p} of todo.slice(0,40)){let c=null;try{const b=await blobGet(p.id);const tx=await docText(await pdfDoc(new Uint8Array(await b.arrayBuffer())));c=bkCertParse(tx)}catch(e){res.bad++;continue}
+      done[p.id]=1;if(!c.pan&&!c.name)continue;const id=bkCertMatch(c);if(!id){res.miss.push(c.name+" ("+c.pan+")");continue}const L=bk.book.L[id],up=Lp[id]=Lp[id]||{};
+      if(c.pan&&!L.pan)up.pan=c.pan;if(c.addr&&!L.addr)up.addr=c.addr.slice(0,250);const key=(c.fy||String(i.period||"").replace(/.*FY\s*/,""))+" "+(c.q||"");up.tdsc=Object.assign({},L.tdsc||{},up.tdsc||{},{[key.trim()]:{b:p.id,n:p.name,c:c.cert,p:c.paid,t:c.tds,f:c.form,item:i.id}});res.ok++}
+    if(Object.keys(Lp).length||Object.keys(done).length!==Object.keys(bk.book.certDone||{}).length){await bkMerge("bk_books",bk.pid,Object.assign({certDone:done},Object.keys(Lp).length?{L:Lp}:{}),true);Object.keys(Lp).forEach(id=>Object.assign(bk.book.L[id],Lp[id]));bk.book.certDone=done}}
+  finally{bkCertBusy=false}bk._certRes=res;if(res.ok&&bk.tab==="led")renderBk();return res}
+{const _ob=bkOpen;bkOpen=function(){const r=_ob.apply(this,arguments);setTimeout(()=>{bkCertScan().catch(e=>console.warn(e))},12000);return r}}
+/* party ledger: PAN / address line and the TDS certificates */
+function bkCertBar(id){const L=bk.book.L[id];if(!L)return"";const C=L.tdsc||{},ks=Object.keys(C).sort();const info=(L.pan||L.addr)?`<div class="m" style="margin:0 0 6px">${L.pan?"PAN <b>"+esc(L.pan)+"</b>":""}${L.pan&&L.addr?" · ":""}${L.addr?esc(L.addr):""}</div>`:"";
+  if(!ks.length)return info;return info+`<div id="bkCertBar" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px"><b style="font-size:13px">📄 ${esc(bt("TDS सर्टिफ़िकेट","TDS certificates"))}</b>${ks.map(k=>{const c=C[k];return `<button type="button" class="btn ghost bkCert" data-b="${esc(c.b)}" data-n="${esc(c.n||("Form "+(c.f||"16A")+" "+k+".pdf"))}" style="padding:4px 10px;font-size:12px">⬇ ${esc((c.f?"Form "+c.f+" · ":"")+k)}${c.t?" · TDS ₹"+bkN(c.t):""}</button>`}).join("")}</div>`}
+{const _t=bkTab;bkTab=function(R){const h=_t(R);if(bk.tab!=="led"||!bk.led||bk.ledM)return h;const L=bk.book.L[bk.led]||{};if(!["sdr","scr","cl","dexp","iexp"].includes(L.g))return h;const c=bkCertBar(bk.led);if(!c)return h;const i=h.indexOf('<div style="border:1px solid var(--line);border-left:5px');const j=h.indexOf('<div style="overflow-x:auto">');const k=i>=0&&(j<0||i<j)?i:j;return k>=0?h.slice(0,k)+c+h.slice(k):c+h}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".bkCert");if(!b)return;openFileView(b.dataset.b,b.dataset.n)});
+
 paintStatic();render();init();
 </script>
 </body>
