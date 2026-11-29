@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="990563285946">
+<meta name="mc-build" content="904e67293d44">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9269,10 +9269,10 @@ const bkTile=(k,v,sub,clr)=>`<div style="background:var(--grey-soft);border-radi
 const bkMiniT=(head,rows)=>`<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr>${head.map((h,i)=>`<th style="text-align:${i?"right":"left"};padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap">${esc(h)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td style="text-align:${i?"right":"left"};padding:4px 6px;border-bottom:1px solid var(--line)">${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
 function bkCostMap(R){const M={};((R.SK&&R.SK.list)||[]).forEach(x=>M[x.id]=+x.avg||0);return M}
 /* sales / purchase lines of the period, per party and item */
-function bkTradeLines(R){if(R._tl)return R._tl;const out=[];R.V.forEach(v=>{if(!v.gst||!["sales","cn","purch","dn"].includes(v.t))return;const sg=v.t==="cn"||v.t==="dn"?-1:1,side=(v.t==="sales"||v.t==="cn")?"s":"p";
-  (v.gst.items||[]).forEach(it=>{if(!it.it)return;out.push({v,d:v.d,side,party:v.gst.party,it:it.it,q:sg*Math.abs(+it.q||0),val:sg*Math.abs(+it.v||0),p:+it.p||0,kg:bkKg(it.it,it.q)==null?null:sg*bkKg(it.it,it.q)})})});return R._tl=out}
+function bkTradeLines(R,br){const ck=br?"_tlb":"_tl";if(R[ck])return R[ck];const out=[];R.V.forEach(v=>{if(!v.gst||!["sales","cn","purch","dn"].includes(v.t))return;if(!br&&bkIsBrV(v))return;const sg=v.t==="cn"||v.t==="dn"?-1:1,side=(v.t==="sales"||v.t==="cn")?"s":"p";
+  (v.gst.items||[]).forEach(it=>{if(!it.it)return;out.push({v,d:v.d,side,party:v.gst.party,it:it.it,q:sg*Math.abs(+it.q||0),val:sg*Math.abs(+it.v||0),p:+it.p||0,kg:bkKg(it.it,it.q)==null?null:sg*bkKg(it.it,it.q)})})});return R[ck]=out}
 /* ---- party: business with this customer / supplier ---- */
-function bkPartyDeep(R,lid,s){const cust=(bk.book.L[lid]||{}).g!=="scr",side=cust?"s":"p",T=bkTradeLines(R),mine=T.filter(x=>x.side===side&&x.party===lid);if(!mine.length)return"";const C=bkCostMap(R);
+function bkPartyDeep(R,lid,s){const cust=(bk.book.L[lid]||{}).g!=="scr",side=cust?"s":"p",T=bkTradeLines(R,true),mine=T.filter(x=>x.side===side&&x.party===lid);if(!mine.length)return"";const C=bkCostMap(R);
   let q=0,kg=0,val=0,cost=0;const its={};mine.forEach(x=>{const c=(C[x.it]||0)*x.q;val+=x.val;cost+=c;if(x.kg!=null)kg+=x.kg;const o=its[x.it]=its[x.it]||{q:0,kg:0,val:0,cost:0,last:null,lastD:""};o.q+=x.q;o.val+=x.val;o.cost+=c;if(x.kg!=null)o.kg+=x.kg;if(x.d>=o.lastD&&x.p){o.lastD=x.d;o.last=x.p}});
   val=r2(val);cost=r2(cost);kg=Math.round(kg*1000)/1000;const gp=r2(val-cost);const all=T.filter(x=>x.side===side);const tot=r2(all.reduce((a,x)=>a+x.val,0));
   const per={};all.forEach(x=>per[x.party]=(per[x.party]||0)+x.val);const rank=Object.values(per).filter(v=>v>val).length+1,nP=Object.keys(per).length;
@@ -9376,7 +9376,7 @@ function bkBizHtml(R){const P=Object.assign({},bkPer(),{f:bkFyS()}),to=P.t<today
    +t(bt("कैश साइकिल","Cash cycle"),ccc==null?"—":ccc+bt(" दिन"," days"),bt("स्टॉक + उधारी − देनदारी","stock + debtors − creditors"))
    +t(bt("ब्रेक-ईवन बिक्री / महीना","Break-even sales / month"),be==null?"—":"₹"+bkN(be),be&&avgM?bkP5(avgM,be,0)+bt(" पर चल रहे"," of break-even achieved"):"",be&&avgM<be?"var(--red)":"")
    +t(bt("टॉप 5 ग्राहक","Top 5 customers"),bkP5(top5,tot),bt("बिक्री का हिस्सा","of sales"),tot&&top5/tot>0.6?"#b06000":"")
-   +t(bt("ग्राहक / सप्लायर","Customers / suppliers"),tc.length+" / "+new Set(T.filter(x=>x.side==="p").map(x=>x.party)).size,bt("इस अवधि में","in this period"))
+   +t(bt("ग्राहक / सप्लायर","Customers / suppliers"),tc.length+" / "+new Set(R.V.filter(v=>v.t==="purch"&&!bkIsBrV(v)).map(v=>(v.ln||[]).filter(x=>(bk.book.L[x.l]||{}).g==="scr").map(x=>x.l)).flat()).size,bt("इस अवधि में","in this period"))
    +t(bt("धीमा स्टॉक","Slow-moving stock"),"₹"+bkN(slowV),slow.length+bt(" आइटम (90 दिन)"," items (90 days)"),slowV>0?"#b06000":"");
   const cu=tc.slice(0,6).map(k=>[`<span class="bkLg" data-id="${esc(k)}" style="cursor:pointer;color:var(--brand)">${esc(bkLN(k))}</span>`,"₹"+bkN(r2(pc[k])),bkP5(pc[k],tot),bkP5(pc[k]-pcost[k],pc[k])]);
   const it=ti.slice(0,6).map(k=>{const o=ic[k];return [esc((bk.book.I[k]||{}).n||k),o.kg?bkQ(Math.round(o.kg))+" kg":bkQ(r2(o.q)),"₹"+bkN(r2(o.v)),o.kg?bkRk(o.v,o.kg):"—",bkP5(o.v-o.c,o.v)]});
