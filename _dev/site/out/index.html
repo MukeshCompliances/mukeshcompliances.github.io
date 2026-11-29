@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="d53597c5ef1f">
+<meta name="mc-build" content="373cf33a7423">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6161,10 +6161,10 @@ async function bkSyncStockLedger(ov){const its={};bkItems().forEach(x=>its[x.id]
 function bkInfoForm(){const f=(bk.book&&bk.book.info)||{};const fld=(id,lab,v,ta)=>`<label>${esc(lab)}</label>${ta?`<textarea id="${id}" rows="2" maxlength="300">${esc(v||"")}</textarea>`:`<input id="${id}" maxlength="80" value="${esc(v||"")}">`}`;
   openSheet(`<h3>🏢 ${esc(bt("बिल की जानकारी","Bill details"))}</h3><div class="m">${esc(bk.book.name||"")} · GSTIN ${esc(bk.book.gstin||"—")}</div>
    ${fld("bfN",bt("बिल पर नाम","Name on bills"),f.name||bk.book.name)}${fld("bfA",bt("पता","Address"),f.addr,1)}<div class="row2"><div>${fld("bfP",bt("फ़ोन","Phone"),f.ph)}</div><div>${fld("bfE",bt("ईमेल","Email"),f.em)}</div></div>
-   ${fld("bfB",bt("बैंक का नाम","Bank name"),f.bank)}<div class="row2"><div>${fld("bfAc",bt("खाता नंबर","Account no."),f.ac)}</div><div>${fld("bfI","IFSC",f.ifsc)}</div></div>
+   ${fld("bfU",bt("उद्यम (MSME) नंबर","UDYAM no. (MSME)"),f.udyam)}${fld("bfB",bt("बैंक का नाम","Bank name"),f.bank)}<div class="row2"><div>${fld("bfAc",bt("खाता नंबर","Account no."),f.ac)}</div><div>${fld("bfI","IFSC",f.ifsc)}</div></div>
    ${fld("bfPre",bt("बिल नंबर से पहले (जैसे INV/26-27/)","Invoice no. prefix (e.g. INV/26-27/)"),f.pre)}${fld("bfT",bt("शर्तें (बिल के नीचे)","Terms (bottom of the bill)"),f.terms,1)}
    <div class="actions"><button class="btn" id="bfGo">${esc(bt("सेव","Save"))}</button><button class="btn ghost" id="bfX">${esc(t("cancel")||"Cancel")}</button></div><div class="err" id="bfEr"></div>`);
-  $("#bfX").onclick=closeSheet;$("#bfGo").onclick=async()=>{const v=id=>($("#"+id).value||"").trim();const info={name:v("bfN"),addr:v("bfA"),ph:v("bfP"),em:v("bfE"),bank:v("bfB"),ac:v("bfAc"),ifsc:v("bfI").toUpperCase(),pre:v("bfPre"),terms:v("bfT")};
+  $("#bfX").onclick=closeSheet;$("#bfGo").onclick=async()=>{const v=id=>($("#"+id).value||"").trim();const info={udyam:v("bfU"),name:v("bfN"),addr:v("bfA"),ph:v("bfP"),em:v("bfE"),bank:v("bfB"),ac:v("bfAc"),ifsc:v("bfI").toUpperCase(),pre:v("bfPre"),terms:v("bfT")};
     $("#bfGo").disabled=true;try{await bkMerge("bk_books",bk.pid,{info},true);closeSheet();toast(bt("सेव हो गया","Saved"))}catch(e){$("#bfGo").disabled=false;$("#bfEr").textContent=t("saveFail")}}}
 /* amount in words, Indian style */
 function bkWords(n){const a=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"],b=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
@@ -6274,7 +6274,7 @@ function bkItemInfo(it){const id=it&&it.it&&bk.book&&bk.book.I&&bk.book.I[it.it]
 {const _a=bkItemAuto;bkItemAuto=function(row,tg,t0){_a(row,tg,t0);const inf=row.querySelector(".biInfo");if(inf)inf.innerHTML=bkItemInfo({it:bkItemOf(row.querySelector(".biIt").value),r:row.querySelector(".biR").value})}}
 function bkPartyInfo(){const el=$("#bvPInfo"),inp=$("#bvParty");if(!el||!inp)return;const id=bkIdOf(inp.value),P=id&&bk.book.L[id];
   if(!inp.value.trim()){el.textContent="";return}if(!P){el.innerHTML=`<span style="color:var(--red)">${esc(bt("यह नाम सूची में नहीं — '＋' से बनाएँ","Not in the list — create it with '＋'"))}</span>`;return}
-  const st=P.st||(P.gstin||"").slice(0,2),inter=!!st&&st!==bk.book.st;el.innerHTML=`${P.gstin?"GSTIN <b>"+esc(P.gstin)+"</b> · ":esc(bt("बिना GSTIN · ","No GSTIN · "))}${st?esc(st+" "+(STATES[st]||""))+" · ":""}<b>${inter?"IGST":"CGST + SGST"}</b>`}
+  const st=P.st||(P.gstin||"").slice(0,2),inter=!!st&&st!==bk.book.st;el.innerHTML=`${P.gstin?"GSTIN <b>"+esc(P.gstin)+"</b> · ":esc(bt("बिना GSTIN · ","No GSTIN · "))}${st?esc(st+" "+(STATES[st]||""))+" · ":""}<b>${inter?"IGST":"CGST + SGST"}</b>${(()=>{try{const id=bkIdOf(inp.value),b=(bkReport().B||{})[id];return b!=null?` · ${esc(bt("अभी का बैलेंस","Current balance"))} <b>${bkDC(b)}</b>`:""}catch(e){return""}})()}`}
 function bkFmtBox(t0){const box=$("#bvFmt");if(!box)return;if(box.style.display!=="none"){box.style.display="none";return}const f=bk.book.info||{};
   box.style.cssText="display:block;background:var(--grey-soft);border-radius:10px;padding:10px;margin:4px 0 8px;font-size:13px";
   box.innerHTML=`<label>${esc(bt("फ़ॉर्मेट","Format"))}</label><input id="bfF" value="${esc(f.fmt||((f.pre||"")+"{N}"))}"><div class="m">${esc(bt("{FY} = साल (26-27), {N} = नंबर, {N3} = 001 जैसा, {YYYY} = 2026","{FY} = year (26-27), {N} = number, {N3} = like 001, {YYYY} = 2026"))}</div>
@@ -6843,10 +6843,13 @@ function bkXForm(x){x=x||{};const any=BK_X.some(k=>x[k[0]])||x.ship;
 function bkXGrab(){if(!$("#bxBox"))return{};const x={};BK_X.forEach(k=>{const e=$("#bx_"+k[0]),v=e&&e.value.trim();if(v)x[k[0]]=v});const s=$("#bx_ship");if(s&&s.value.trim())x.ship=s.value.trim();return{x}}
 const bkInr=n=>"INR "+bkWords(n).replace(/^Rupees /,"");
 function bkInvoiceHtml(v){const B=bk.book,f=B.info||{},g=v.gst||{},P=B.L[g.party]||{},I=B.I||{},inter=!!g.inter,X=g.x||{},e=s=>esc(s==null?"":String(s));
-  const items=(g.items||[]).map((it,k)=>{const x=it.it&&I[it.it];return{k:k+1,desc:x?x.n:bkLN(it.l),hsn:x&&x.hsn||"",q:+it.q||0,u:x&&x.u||"",p:+it.p||0,v:+it.v||0,r:+it.r||0,tx:r2((+it.v||0)*(+it.r||0)/100)}});
+  const items=(g.items||[]).map((it,k)=>{const x=it.it&&I[it.it];const bts=[...new Set((v.bat||[]).filter(b=>b.it===it.it&&b.b).map(b=>b.b))];return{bt:bts.join(", "),k:k+1,desc:x?x.n:bkLN(it.l),hsn:x&&x.hsn||"",q:+it.q||0,u:x&&x.u||"",p:+it.p||0,v:+it.v||0,r:+it.r||0,tx:r2((+it.v||0)*(+it.r||0)/100)}});
   const tv=r2(items.reduce((s,x)=>s+x.v,0)),tx=r2(items.reduce((s,x)=>s+x.tx,0)),tot=Math.abs(((v.ln||[]).find(x=>x.l===g.party)||{}).a||r2(tv+tx)),ro=r2(tot-tv-tx);
   const rates=[...new Set(items.map(x=>x.r))].filter(r=>r>0).sort((a,b)=>a-b),taxRows=[];
   rates.forEach(r=>{const t=r2(items.filter(x=>x.r===r).reduce((s,x)=>s+x.tx,0));if(inter)taxRows.push(["IGST "+(v.t==="purch"||v.t==="dn"?"Input":"Output")+" @"+r+"%",r,t]);else{const h=r2(t/2);taxRows.push(["CGST "+(v.t==="purch"||v.t==="dn"?"Input":"Output")+" @"+(r/2)+"%",r/2,h],["SGST "+(v.t==="purch"||v.t==="dn"?"Input":"Output")+" @"+(r/2)+"%",r/2,r2(t-h)])}});
+  /* as in Tally: the tax lines carry the voucher's own GST ledger names (e.g. "IGST OUTPUT@18%") */
+  {const TL=(v.ln||[]).map(x=>B.L[x.l]).filter(l=>l&&!l.tp&&/gst/i.test(l.n||"")&&!/rcm|reverse/i.test(l.n||""));const pick=(h,r)=>{const c=TL.filter(l=>new RegExp(h,"i").test(l.n));return (c.find(l=>new RegExp("(^|\\D)"+String(r).replace(".","\\.")+"(\\s*%|\\D|$)").test(l.n))||(c.length===1?c[0]:null)||{}).n};
+   taxRows.forEach(t=>{const h=/^IGST/.test(t[0])?"igst|integrated":/^CGST/.test(t[0])?"cgst|central":"sgst|utgst|state";const n=pick(h,t[1]);if(n)t[0]=n})}
   const units=[...new Set(items.filter(x=>x.q).map(x=>x.u))],tq=units.length===1?r2(items.reduce((s,x)=>s+x.q,0)):0;
   const hs={};items.forEach(x=>{const k=(x.hsn||"-")+"|"+x.r;(hs[k]=hs[k]||{h:x.hsn||"",r:x.r,v:0,t:0});hs[k].v=r2(hs[k].v+x.v);hs[k].t=r2(hs[k].t+x.tx)});const HS=Object.values(hs);
   const ps=g.ps||P.st||"",bs=B.st||"",pan=(B.gstin||"").slice(2,12),title=v.t==="cn"?"Credit Note":v.t==="dn"?"Debit Note":"Tax Invoice";
@@ -6860,16 +6863,16 @@ function bkInvoiceHtml(v){const B=bk.book,f=B.info||{},g=v.gst||{},P=B.L[g.party
   return `<div style="font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;max-width:780px;margin:0 auto;padding:10px;font-size:11px;line-height:1.3">
   <div style="display:flex;align-items:baseline;margin-bottom:3px"><div style="flex:1"></div><div style="font-size:14px;font-weight:700;flex:1;text-align:center">${title}</div><div style="flex:1;text-align:right;font-style:italic;${sm}">(ORIGINAL FOR RECIPIENT)</div></div>
   ${X.irn?`<div style="${sm};margin-bottom:4px">IRN&nbsp;&nbsp;&nbsp;&nbsp;: <b>${e(X.irn)}</b><br>Ack No.&nbsp;: <b>${e(X.ack||"")}</b><br>Ack Date : <b>${e(dd(X.ackD))}</b></div>`:""}
-  <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr><td style="${c};width:50%" rowspan="4">${party("",f.name||B.name,[f.addr,f.ph?"Ph: "+f.ph:"",f.em?"E-Mail: "+f.em:""].filter(Boolean).join("\n"),B.gstin,bs)}</td>${box("Invoice No.",g.inv||v.no)}${box("Dated",dd(v.d))}</tr>
+  <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr><td style="${c};width:50%" rowspan="4">${party("",f.name||B.name,[f.addr,f.udyam?"UDYAM : "+f.udyam:"",f.ph?"Ph: "+f.ph:"",f.em?"E-Mail: "+f.em:""].filter(Boolean).join("\n"),B.gstin,bs)}</td>${box("Invoice No.",g.inv||v.no)}${box("Dated",dd(v.d))}</tr>
    <tr>${box("Delivery Note",X.del)}${box("Mode/Terms of Payment",X.pay)}</tr><tr>${box("Reference No. & Date.",X.ref)}${box("Other References",X.oref)}</tr><tr>${box("e-Way Bill No.",X.ewb)}${box("Vehicle No.",X.veh)}</tr>
    <tr><td style="${c}" rowspan="3">${ship}</td>${box("Buyer's Order No.",X.ord)}${box("Dated",dd(X.ordD))}</tr><tr>${box("Dispatch Doc No.",X.dd)}${box("Delivery Note Date",dd(X.ddD))}</tr><tr>${box("Dispatched through",X.via)}${box("Destination",X.dest)}</tr>
    <tr><td style="${c}">${party("Buyer (Bill to)",P.n,P.addr,P.gstin,ps)}${ps&&ps!==bs?`<div>Place of Supply : ${e(STATES[ps]||ps)}</div>`:""}</td><td style="${c}" colspan="2"><div style="${sm}">Terms of Delivery</div><div style="white-space:pre-line">${e(X.tod||"")}</div></td></tr></table>
   <table style="width:100%;border-collapse:collapse;border-top:0"><tr style="${sm}"><th style="${c};width:4%">Sl<br>No.</th><th style="${c}">Description of Goods</th><th style="${c};width:10%">HSN/SAC</th><th style="${c};width:12%">Quantity</th><th style="${c};width:10%">Rate</th><th style="${c};width:5%">per</th><th style="${c};width:15%">Amount</th></tr>
-   <tr><td style="${c};border-bottom:0">${items.map(x=>`<div style="height:16px">${x.k}</div>`).join("")}</td><td style="${c};border-bottom:0">${items.map(x=>`<div style="height:16px;font-weight:700;overflow:hidden">${e(x.desc)}</div>`).join("")}<div style="height:14px"></div>${taxRows.map(t=>`<div style="height:16px;text-align:right;font-weight:700;font-style:italic">${e(t[0])}</div>`).join("")}${ro?`<div style="height:16px;text-align:right;font-style:italic">Round Off</div>`:""}<div style="height:${Math.max(30,180-items.length*16-taxRows.length*16)}px"></div></td>
-    <td style="${c};border-bottom:0">${items.map(x=>`<div style="height:16px">${e(x.hsn)}</div>`).join("")}</td><td style="${c};${R};border-bottom:0;font-weight:700">${items.map(x=>`<div style="height:16px">${x.q?e(bkQ(x.q))+" "+e(x.u):""}</div>`).join("")}</td>
-    <td style="${c};${R};border-bottom:0">${items.map(x=>`<div style="height:16px">${x.p?bkN(x.p):""}</div>`).join("")}<div style="height:14px"></div>${taxRows.map(t=>`<div style="height:16px">${t[1]}</div>`).join("")}</td>
-    <td style="${c};border-bottom:0">${items.map(x=>`<div style="height:16px">${x.p?e(x.u):""}</div>`).join("")}<div style="height:14px"></div>${taxRows.map(()=>`<div style="height:16px">%</div>`).join("")}</td>
-    <td style="${c};${R};border-bottom:0">${items.map(x=>`<div style="height:16px;font-weight:700">${bkN(x.v)}</div>`).join("")}<div style="height:14px"></div>${taxRows.map(t=>`<div style="height:16px;font-weight:700">${bkN(t[2])}</div>`).join("")}${ro?`<div style="height:16px">${ro<0?"(-)":""}${bkN(Math.abs(ro))}</div>`:""}</td></tr>
+   <tr><td style="${c};border-bottom:0">${items.map(x=>`<div style="height:16px">${x.k}</div>${x.bt?`<div style="height:13px"></div>`:""}`).join("")}</td><td style="${c};border-bottom:0">${items.map(x=>`<div style="height:16px;font-weight:700;overflow:hidden">${e(x.desc)}</div>${x.bt?`<div style="height:13px;font-size:10px;font-style:italic;padding-left:10px">Batch : <b>${e(x.bt)}</b></div>`:""}`).join("")}<div style="height:14px"></div>${taxRows.map(t=>`<div style="height:16px;text-align:right;font-weight:700;font-style:italic">${e(t[0])}</div>`).join("")}${ro?`<div style="height:16px;text-align:right;font-style:italic">Round Off</div>`:""}<div style="height:${Math.max(30,180-items.length*16-taxRows.length*16)}px"></div></td>
+    <td style="${c};border-bottom:0">${items.map(x=>`<div style="height:16px">${e(x.hsn)}</div>${x.bt?`<div style="height:13px"></div>`:""}`).join("")}</td><td style="${c};${R};border-bottom:0;font-weight:700">${items.map(x=>`<div style="height:16px">${x.q?e(bkQ(x.q))+" "+e(x.u):""}</div>${x.bt?`<div style="height:13px"></div>`:""}`).join("")}</td>
+    <td style="${c};${R};border-bottom:0">${items.map(x=>`<div style="height:16px">${x.p?bkN(x.p):""}</div>${x.bt?`<div style="height:13px"></div>`:""}`).join("")}<div style="height:14px"></div>${taxRows.map(t=>`<div style="height:16px">${t[1]}</div>`).join("")}</td>
+    <td style="${c};border-bottom:0">${items.map(x=>`<div style="height:16px">${x.p?e(x.u):""}</div>${x.bt?`<div style="height:13px"></div>`:""}`).join("")}<div style="height:14px"></div>${taxRows.map(()=>`<div style="height:16px">%</div>`).join("")}</td>
+    <td style="${c};${R};border-bottom:0">${items.map(x=>`<div style="height:16px;font-weight:700">${bkN(x.v)}</div>${x.bt?`<div style="height:13px"></div>`:""}`).join("")}<div style="height:14px"></div>${taxRows.map(t=>`<div style="height:16px;font-weight:700">${bkN(t[2])}</div>`).join("")}${ro?`<div style="height:16px">${ro<0?"(-)":""}${bkN(Math.abs(ro))}</div>`:""}</td></tr>
    <tr><td style="${c}"></td><td style="${c};${R}">Total</td><td style="${c}"></td><td style="${c};${R};font-weight:700">${tq?e(bkQ(tq))+" "+e(units[0]):""}</td><td style="${c}"></td><td style="${c}"></td><td style="${c};${R};font-weight:700;font-size:13px">₹ ${bkN(tot)}</td></tr>
    <tr><td style="${c}" colspan="7"><div style="display:flex;justify-content:space-between"><span style="${sm}">Amount Chargeable (in words)</span><i style="${sm}">E. & O.E</i></div><div style="font-weight:700;font-size:12px">${e(bkInr(tot))}</div></td></tr></table>
   ${tx?`<table style="width:100%;border-collapse:collapse;${sm}"><tr><th style="${c}" rowspan="2">HSN/SAC</th><th style="${c}" rowspan="2">Taxable<br>Value</th>${hsCols}<th style="${c}" rowspan="2">Total<br>Tax Amount</th></tr><tr>${(inter?[1]:[1,2]).map(()=>`<th style="${c}">Rate</th><th style="${c}">Amount</th>`).join("")}</tr>
@@ -8082,7 +8085,13 @@ function bkMisAutoPost(){const body=$("#bkBody");if(!body||bk.tab!=="mis")return
    full bill numbers, "SO 074", "sales order no 085/084", "079 to 081", "MH051", buyer PO / vehicle no. from the bill, or the party named in the narration;
    a freight entry for several bills is split by the bills' kg. Tally's dispatch details come in with the bills. */
 function bkTlDisp(v){const g=n=>{const e=v.getElementsByTagName(n)[0];return e?e.textContent.trim():""};const x={};const via=g("BASICSHIPPEDBY"),dd=g("BASICSHIPDOCUMENTNO"),dest=g("BASICFINALDESTINATION"),veh=g("VEHICLENUMBER"),ord=g("BASICPURCHASEORDERNO"),od=g("BASICORDERDATE");
-  if(via)x.via=via.slice(0,60);if(dd)x.dd=dd.slice(0,40);if(dest)x.dest=dest.slice(0,80);if(veh)x.veh=veh.slice(0,20);if(ord)x.ord=ord.slice(0,40);if(/^\d{8}$/.test(od))x.ordD=od.slice(0,4)+"-"+od.slice(4,6)+"-"+od.slice(6,8);return x}
+  if(via)x.via=via.slice(0,60);if(dd)x.dd=dd.slice(0,40);if(dest)x.dest=dest.slice(0,80);if(veh)x.veh=veh.slice(0,20);if(ord)x.ord=ord.slice(0,40);if(/^\d{8}$/.test(od))x.ordD=od.slice(0,4)+"-"+od.slice(4,6)+"-"+od.slice(6,8);
+  const d8=s=>/^\d{8}$/.test(s)?s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8):"";const pay=g("BASICDUEDATEOFPYMT");if(pay)x.pay=pay.slice(0,60);const ref=g("BASICORDERREF")||g("REFERENCE");if(ref&&ref!==g("VOUCHERNUMBER"))x.ref=ref.slice(0,60);
+  const irn=g("IRN")||g("IRNNUMBER");if(irn)x.irn=irn.slice(0,80);const ack=g("IRNACKNO");if(ack)x.ack=ack.slice(0,30);const ackD=d8(g("IRNACKDATE"));if(ackD)x.ackD=ackD;const qr=g("IRNQRCODE")||g("SIGNEDQRCODE");if(qr)x.qr=qr.slice(0,1500);
+  const ewb=(v.getElementsByTagName("EWAYBILLDETAILS.LIST")[0]||{getElementsByTagName:()=>[]}).getElementsByTagName("BILLNUMBER")[0];if(ewb&&ewb.textContent.trim())x.ewb=ewb.textContent.trim().slice(0,20);
+  const lines=tag=>{const l=v.getElementsByTagName(tag)[0];return l?[...l.getElementsByTagName("BASICBUYERADDRESS").length?l.getElementsByTagName("BASICBUYERADDRESS"):l.children].map(e=>e.textContent.trim()).filter(Boolean):[]};
+  const cn=g("CONSIGNEEMAILINGNAME"),ca=lines("BASICBUYERADDRESS.LIST"),cg=g("CONSIGNEEGSTIN"),cs=g("CONSIGNEESTATENAME"),cp=g("CONSIGNEEPINCODE");
+  if(cn||ca.length){const ship=[cn,...ca,cp?"PIN "+cp:"",cg?"GSTIN/UIN : "+cg:"",cs?"State Name : "+cs:""].filter(Boolean).join("\n");if(ship)x.ship=ship.slice(0,400)}return x}
 const bkNum=s=>{const m=/(\d+)\s*$/.exec(String(s||""));return m?+m[1]:null},bkNrm=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 function bkFrIndex(){const k=bk.pid+"|"+bk.fy+"|"+(bk.fyTo||0);if(bk._frIx&&bk._frIx.k===k&&bk._frIx.vm===bk.vm&&bk._frIx.book===bk.book)return bk._frIx;const L=bk.book.L||{},bills=bkV().filter(v=>["sales","purch","cn","dn"].includes(v.t));
   const byInv={},byNum={},byVeh={},byOrd={},byParty={};bills.forEach(v=>{const inv=String((v.gst&&v.gst.inv)||v.no||"").trim();if(inv)byInv[inv.toLowerCase()]=v;const n=bkNum(inv);if(n!=null){const mh=/\/MH\//i.test(inv)?"MH":"";(byNum[mh+n]=byNum[mh+n]||[]).push(v)}
@@ -9519,6 +9528,10 @@ document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#bk
 
 /* one Period for the whole Accounts: the separate FY drop-down is hidden — the Period bar (From → To, Quick: full year / quarter / month / last 12 months / previous + this year) decides everything */
 (function(){const st=document.createElement("style");st.textContent="#bkFy{display:none!important}";document.head.appendChild(st)})();
+/* voucher form: current balance under the item's sales / purchase ledger, as Tally shows it */
+document.addEventListener("input",e=>{const li=e.target&&e.target.classList&&e.target.classList.contains("biL")?e.target:null;if(!li)return;bkLedBalTip(li)});
+function bkLedBalTip(li){try{const id=bkIdOf(li.value);let t=li.parentElement.querySelector(".biLB");if(!t){t=document.createElement("div");t.className="m biLB";t.style.cssText="font-size:11px;grid-column:1/-1;margin-top:-2px";li.insertAdjacentElement("afterend",t)}const b=id?(bkReport().B||{})[id]:null;t.textContent=b!=null?bt("अभी का बैलेंस ","Current balance ")+bkDC(b):""}catch(e){}}
+{const _vf=bkVForm;bkVForm=function(){const r=_vf.apply(this,arguments);setTimeout(()=>document.querySelectorAll("#bvItems .biL").forEach(bkLedBalTip),50);return r}}
 paintStatic();render();init();
 </script>
 </body>
