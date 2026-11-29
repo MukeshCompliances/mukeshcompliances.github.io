@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="986d42c71546">
+<meta name="mc-build" content="266edcfb7f1b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -8509,6 +8509,8 @@ function bkGstVx(v,RO){const L=bk.book.L||{},T={out:{i:0,c:0,s:0,x:0},in:{i:0,c:
   if(!settle&&!["purch","dn","sales","cn"].includes(v.t)&&ng.some(g=>["dexp","iexp","fa","purch"].includes(g))){["i","c","s","x"].forEach(h=>{if(T.in[h]<0){T.rev[h]=r2(-T.in[h]);T.in[h]=0}})}
   return{T,settle,any}}
 const bkGSum=o=>r2(o.i+o.c+o.s+(o.x||0));
+/* a branch ledger without a GSTIN in Tally: take the GSTIN of our own unit in that state */
+function bkBrGin(P,C){const st=String(P.st||"");if(!st)return"";let us=[];try{us=bkUnits(bkPidParts(C.pid).pid)}catch(e){}if(C.use&&C.use.length)us=us.concat(C.use.map(u=>({gstin:u.g})));const u=us.find(x=>x.gstin&&x.gstin.slice(0,2)===st&&x.gstin.toUpperCase()!==C.gstin);return u?u.gstin.toUpperCase():""}
 function bkGstCtx(){/* which GSTIN and which vouchers */const P=bkPer(),cons=!!bk.cons,info=bk.consInfo||{},use=(info.use||[]).filter(u=>u.g);
   let mem=null,gstin=(bk.book.gstin||"").toUpperCase();if(cons){mem=use.find(u=>u.id===bk.gin)||use[0]||null;gstin=mem?mem.g.toUpperCase():""}
   const own=gstin.slice(0,2)||bk.book.st||"";const V=bkV().filter(v=>v.d>=P.f&&v.d<=P.t&&(!cons||!mem||v.id.startsWith(mem.id+":")));return{P,cons,use,mem,gstin,own,V,pid:mem?mem.id:bk.pid}}
@@ -8518,18 +8520,18 @@ function bkGstDocs(C){const L=bk.book.L||{},I=bk.book.I||{},RO=bkGstRoles(),out=
   C.V.forEach(v=>{const X=bkGstVx(v,RO);if(X.settle){setl++;return}const T=X.T;add(liabL,T.out);add(rcm,T.rout);add(itc.imp,T.imp);add(itc.rin,T.rin);add(itc.in,T.in);
     if(bkGSum(T.rev)){const blk=/17\s*\(\s*5\s*\)|blocked|ineligible|rule\s*4[23]|common\s*credit/i.test(v.nar||"")||(v.ln||[]).some(x=>/17\(5\)|blocked|ineligible/i.test((L[x.l]||{}).n||""));add(blk?itc.rev1:itc.rev,T.rev)}
     if(bkGSum(T.rout)){const nm=(v.nar||"")+" "+(v.ln||[]).map(x=>(L[x.l]||{}).n||"").join(" "),rt=/freight|gta|transport|cartage|carriage|lorry|truck/i.test(nm)?5:18;rcmTv=r2(rcmTv+bkGSum(T.rout)/rt*100)}
-    const g=v.gst||{},pid=g.party||bkVPartyOf(v),P=L[pid]||{},gin=String(g.pg||P.gstin||"").toUpperCase(),own=C.own;
+    const g=v.gst||{},pid=g.party||bkVPartyOf(v),P=L[pid]||{},own=C.own,brV=bkIsBrV(v);let gin=String(g.pg||P.gstin||"").toUpperCase(),brGin=false;if(!gin&&brV){gin=bkBrGin(P,C);brGin=!!gin}
     const baseLn=(v.ln||[]).filter(x=>{const gg=(L[x.l]||{}).g;return !RO[x.l]&&["sales","dinc","purch","dexp","iexp","fa","iinc"].includes(gg)});
     const items=(g.items&&g.items.length?g.items:baseLn.map(x=>({l:x.l,v:Math.abs(+x.a||0),r:null}))).map(it=>Object.assign({},it,{v:Math.abs(+it.v||0)}));const tv=r2(items.reduce((s,x)=>s+x.v,0));if(!tv&&!X.any)return;
     if(v.t==="sales"||v.t==="cn"||(v.t==="dn"&&P.g==="sdr")){const tx=T.out,sg=v.t==="cn"?-1:1,tax={i:Math.abs(tx.i),c:Math.abs(tx.c),s:Math.abs(tx.s),x:Math.abs(tx.x)},tt=bkGSum(tax);
-      const pos=g.ps||P.st||gin.slice(0,2)||own,nm=(P.n||"")+" "+items.map(x=>(L[x.l]||{}).n||"").join(" "),exp=!gin&&(pos==="96"||pos==="97"&&/export|overseas|foreign/i.test(nm)||/export|overseas/i.test(nm)),sez=/\bsez\b|special\s*economic/i.test(nm);
+      const pos=gin.slice(0,2)||(P.st&&STATES[P.st]?P.st:"")||g.ps||own,nm=(P.n||"")+" "+items.map(x=>(L[x.l]||{}).n||"").join(" "),exp=!gin&&(pos==="96"||pos==="97"&&/export|overseas|foreign/i.test(nm)||/export|overseas/i.test(nm)),sez=/\bsez\b|special\s*economic/i.test(nm);
       const rateOf=tv&&tt?bkGRate(tt/tv*100):0,rs=items.map(it=>it.r==null||it.r===""?rateOf:+it.r),wt=items.reduce((s,it,k)=>s+it.v*rs[k],0);
       const lines={};items.forEach((it,k)=>{const r=rs[k],sh=wt?it.v*r/wt:(tv?it.v/tv:0),o=lines[r]=lines[r]||{r,tv:0,i:0,c:0,s:0,x:0};o.tv=r2(o.tv+it.v);["i","c","s","x"].forEach(h=>o[h]=r2(o[h]+tax[h]*sh))});
       const val=Math.abs(((v.ln||[]).find(x=>x.l===pid)||{}).a||0)||r2(tv+tt);
-      out.push({v,id:v.id,t:v.t,sg,no:String(g.inv||v.no||""),d:v.d,gin,pid,party:P.n||"",pos,inter:pos!==own||tax.i>0,val:r2(val),tv,tax,lines:Object.values(lines),exp,sez,nil:!tt&&!exp,items,x:g.x||{},br:bkIsBrV(v)})}
+      out.push({v,id:v.id,t:v.t,sg,no:String(g.inv||v.no||""),d:v.d,gin,brGin,pid,party:P.n||"",pos,inter:pos!==own||tax.i>0,val:r2(val),tv,tax,lines:Object.values(lines),exp,sez,nil:!tt&&!exp,items,x:g.x||{},br:bkIsBrV(v)})}
     else if(v.t==="purch"||v.t==="dn"||bkGSum(T.in)||bkGSum(T.imp)){const tx={i:r2(T.in.i+T.imp.i),c:T.in.c,s:T.in.s,x:r2(T.in.x+T.imp.x)},sg=v.t==="dn"?-1:1,ab={i:Math.abs(tx.i),c:Math.abs(tx.c),s:Math.abs(tx.s),x:Math.abs(tx.x)};
       if(v.t==="purch"&&!bkGSum(ab)&&!bkGSum(T.rin)&&!bkGSum(T.rout)){const st=(gin.slice(0,2)||P.st||own);if(st!==own)exIn.inter=r2(exIn.inter+tv);else exIn.intra=r2(exIn.intra+tv)}
-      inw.push({v,id:v.id,t:v.t,sg,no:String(g.inv||v.ref||v.no||""),d:v.d,gin,pid,party:P.n||"",tv,tax:ab,imp:bkGSum(T.imp)>0,rcm:bkGSum(T.rin)>0||bkGSum(T.rout)>0,br:bkIsBrV(v)})}
+      inw.push({v,id:v.id,t:v.t,sg,no:String(g.inv||v.ref||v.no||""),d:v.d,gin,brGin,pid,party:P.n||"",tv,tax:ab,imp:bkGSum(T.imp)>0,rcm:bkGSum(T.rin)>0||bkGSum(T.rout)>0,br:bkIsBrV(v)})}
     else if(bkGSum(T.out))adj.push({v,tax:T.out})});
   return{out,inw,adj,liabL,rcm,rcmTv:r2(rcmTv),itc,exIn,setl}}
 /* GSTR-1 tables */
@@ -8593,10 +8595,11 @@ function bkGstChecks(D,C,H){const out=[],L=bk.book.L||{},I=bk.book.I||{},big=(H.
   const fy=bkFyOfD(C.P.f),seen={},dup=[];(bk.cons?bkV().filter(v=>!C.mem||v.id.startsWith(C.mem.id+":")):bkV()).forEach(v=>{if(bkFyOfD(v.d)!==fy||!(v.t==="sales"||v.t==="cn"))return;const k=v.t+"|"+bkInvK((v.gst&&v.gst.inv)||v.no);if(seen[k])dup.push([(v.gst&&v.gst.inv)||v.no,v.d,bt("पहले: ","first: ")+bkDt(seen[k])]);else seen[k]=v.d});
   add("err","dup",bt("एक ही साल में बिल नंबर दोबारा","Same invoice number twice in the financial year"),"Rule 46(b) — unique for a financial year",dup);
   const need=big?6:4;add(big?"err":"warn","hsn",bt(`HSN ग़ायब या ${need} अंक से कम`,`HSN missing or under ${need} digits`),"Notification 78/2020-CT; Table 12 (phase-3)",D.out.flatMap(o=>o.items.filter(it=>{const h=(it.it&&I[it.it]&&I[it.it].hsn)||((L[it.l]||{}).hsn)||bk.book.hsnDef||"";return !h||h.length<(o.gin?need:4)}).map(it=>[o.no,o.d,(it.it&&I[it.it]?I[it.it].n:(L[it.l]||{}).n)||"?"])));
-  add("warn","ewb",bt("₹50,000 से ज़्यादा के माल के बिल पर गाड़ी / ई-वे बिल नहीं दिखा","Goods invoice over ₹50,000 without vehicle / e-way bill details"),"Rule 138",D.out.filter(o=>o.t==="sales"&&o.val>50000&&o.items.some(it=>it.it)&&!(o.x&&(o.x.veh||o.x.ewb))).map(o=>[o.no,o.d,o.party+" · ₹"+bkN(o.val)]));
+  add("info","ewb",bt("₹50,000 से ज़्यादा के माल के बिल — Tally में गाड़ी / ई-वे बिल नंबर नहीं भरा (ई-वे बिल बना हो तो ठीक)","Goods invoice over ₹50,000 — no vehicle / e-way bill no in Tally (fine if the e-way bill was made)"),"Rule 138",D.out.filter(o=>o.t==="sales"&&o.val>50000&&o.items.some(it=>it.it)&&!(o.x&&(o.x.veh||o.x.ewb))).map(o=>[o.no,o.d,o.party+" · ₹"+bkN(o.val)]));
   add("err","pos",bt("सप्लाई की जगह (POS) ग़ायब","Place of supply missing"),"IGST Act s.10/12",D.out.filter(o=>!o.pos||!STATES[o.pos]&&o.pos!=="96"&&o.pos!=="97").map(o=>[o.no,o.d,o.party]));
   /* inward */
   const pfy=bkFyOfD(C.P.t),lim=d=>{const f=bkFyOfD(d);return (f+1)+"-11-30"};add("err","164",bt("ITC की समय-सीमा निकल गई (अगले साल 30 नवंबर के बाद)","ITC time limit passed (after 30 Nov of the next year)"),"CGST s.16(4)",D.inw.filter(b=>b.tt||bkGSum(b.tax)).filter(b=>C.P.t>lim(b.d)).map(b=>[b.no,b.d,b.party+" · ITC ₹"+bkN(bkGSum(b.tax))]));
+  add("warn","brg",bt("ब्रांच लेजर में GSTIN नहीं — दूसरी यूनिट का GSTIN लगाया; Tally में लेजर पर GSTIN भरें","Branch ledger has no GSTIN — the other unit's GSTIN was used; fill the GSTIN on the ledger in Tally"),"Rule 46 / GSTR-1 B2B",D.out.concat(D.inw).filter(o=>o.brGin).map(o=>[o.no,o.d,o.party+" → "+o.gin]));
   add("warn","ginw",bt("ख़रीद पर ITC लिया पर सप्लायर का GSTIN ग़लत / नहीं","ITC taken but the supplier's GSTIN is missing / invalid"),"CGST s.16(2)(aa); Rule 36",D.inw.filter(b=>!b.imp&&!b.rcm&&bkGSum(b.tax)>0.5&&!bkGstinOk(b.gin)).map(b=>[b.no,b.d,b.party+" · "+(b.gin||"—")]));
   add("info","b2cl",bt("बिना GSTIN दूसरे राज्य में ₹1 लाख से बड़ा बिल — B2CL (टेबल 5)","Unregistered inter-state invoice over ₹1 lakh — B2CL (Table 5)"),"Notification 12/2024-CT",D.out.filter(o=>o.t==="sales"&&!o.gin&&o.inter&&o.val>100000&&!o.exp).map(o=>[o.no,o.d,o.party+" · ₹"+bkN(o.val)]));
   if(H._r37&&H._r37.length)add("err","r37",bt("180 दिन से बिना भुगतान के ख़रीद बिल — ITC वापस करें (ब्याज सहित), भुगतान पर दोबारा लें","Purchase bills unpaid for 180 days — reverse the ITC (with interest), re-claim on payment"),"Rule 37 / s.16(2) 2nd proviso",H._r37.map(x=>[x.no,x.d,x.party+` · ${bt("बकाया","due")} ₹${bkN(x.due)} · ITC ₹${bkN(x.itc)}`]));
