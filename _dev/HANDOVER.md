@@ -421,3 +421,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   All 510 B/S ledgers computed across years equal Tally's FY25 and FY26 openings. Book "ys" is Jan–Dec on ABC (FAR / YTD use it) — user's setting.
 - (38f) One Period bar everywhere in Accounts: no "As on" mode (TB / BS / dashboard show From → To with a note that balances are at the To date),
   voucher registers + masters added to BK_PER_TABS (old FY month drop-down #bkRp removed), FY drop-down #bkFy hidden (bkSetSpan still sets it).
+- (38g) Compared with TallyPrime (EDU, ABC Group Co, AC/2026-27/104): invoice print now shows company address + UDYAM (bill details form has
+  UDYAM), batch under each item, tax lines with the voucher's own GST ledger names; Tally import reads payment terms, reference, consignee
+  (ship-to), IRN / Ack / e-Way bill when present (tags best-effort, not yet verified against an XML export — EDU export failed). Voucher form
+  shows current balance of party and item ledger. Pending (next session): e-invoice QR on print, voucher types (GST Invoice etc.), full Tally
+  print-config list, other voucher types' print.
