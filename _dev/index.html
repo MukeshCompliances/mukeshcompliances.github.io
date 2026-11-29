@@ -6275,7 +6275,7 @@ async function bkConsLoad(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
     ${(I.notStarted||[]).length?"<br>⚠ "+esc(bt("इन GSTIN की किताबें अभी शुरू नहीं हुईं: ","Books not started yet for: "))+esc(I.notStarted.map(x=>x.split("~")[1]||x).join(", ")):""}
     ${(I.skipped||[]).length?"<br>⚠ "+esc(bt("दूसरे PAN की किताबें शामिल नहीं: ","Books of another PAN left out: "))+esc(I.skipped.join(", ")):""}
     <br><span class="m">${esc(bt("GST रिटर्न हर GSTIN के अपने हिसाब में देखें। शाखाओं के बीच भेजे बिना बिके माल का मुनाफ़ा (स्टॉक में) यहाँ अलग से नहीं घटाया गया।","See GST returns in each GSTIN's own books. Profit on goods sent between branches and still in stock is not taken out here."))}</span></div>`;
-  return head+(bk.tab==="gst"?`<div class="empty">${esc(bt("GST रिपोर्ट हर GSTIN की अलग होती है — ऊपर किसी GSTIN पर दबाएँ।","GST returns are per GSTIN — tap a GSTIN above."))}</div>`:_t(R))}}
+  return head+(bk.tab==="gst"&&typeof bkGstPage!=="function"?`<div class="empty">${esc(bt("GST रिपोर्ट हर GSTIN की अलग होती है — ऊपर किसी GSTIN पर दबाएँ।","GST returns are per GSTIN — tap a GSTIN above."))}</div>`:_t(R))}}
 {const _w=bkWire;bkWire=function(){_w();const el=$("#bk");if(!el)return;el.querySelectorAll(".bkGoM").forEach(a=>a.onclick=e=>{e.preventDefault();bkOpen(a.dataset.id,bk.fy)})}}
 
 /* ===== 📒 Accounts part 9: businesses and states kept apart; internal branch transfers shown, never dropped =====
@@ -6367,7 +6367,7 @@ function bkPlHtml(R){const line=(a,b,bo,c)=>`<tr${c?` style="background:${c}"`:"
     ${(I.notStarted||[]).length?"<br>⚠ "+esc(bt("इनकी किताबें अभी शुरू नहीं हुईं: ","Books not started yet for: "))+esc(I.notStarted.map(x=>x.split("~").pop()).join(", ")):""}</div>`;
   const raw=()=>{bk.cons=false;bk.consRO=true;try{return _t(R)}finally{bk.cons=true;bk.consRO=false}};
   if(I.gst)return head+(["gst","day","reg"].includes(bk.tab)?raw():`<div class="empty">${esc(bt("यह view सिर्फ़ GST के लिए है — बाईं ओर \"GST रिपोर्ट\" दबाएँ। हिसाब हर बिज़नेस की अपनी किताबों में देखें।","This view is for GST only — press \"GST returns\". See accounts in each business's own books."))}</div>`);
-  if(bk.tab==="gst")return head+`<div class="empty">${esc(bt("GST रिपोर्ट हर GSTIN की अलग होती है — ऊपर किसी GSTIN पर दबाएँ।","GST returns are per GSTIN — tap a GSTIN above."))}</div>`;
+  if(bk.tab==="gst")return head+bkGstPage();
   return head+(bk.tab==="pl"?bkPlHtml(R):raw())}}
 /* GST view keeps the GST tab in the menu */
 {const _m=bkMenu;bkMenu=function(tabs){if(bk.cons&&bk.consGst){bk.cons=false;bk.consRO=true;let h;try{h=_m(tabs)}finally{bk.cons=true;bk.consRO=false}return h.replace(/<div class="bkSec">[^<]*<\/div><div class="bkVg">[\s\S]*?<\/div>(?=<div class="bkSec">)/,"").replace(/<button class="bkMk" data-k="(led|item|info|tally)">[\s\S]*?<\/button>/g,"")}return _m(tabs)}}
