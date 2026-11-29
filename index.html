@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="b7258cb759bb">
+<meta name="mc-build" content="a2aed57d0d77">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -8866,9 +8866,9 @@ function bkXV(){return bk.cons?bkV():((bk._faV&&bk._faV.pid===bk.pid&&bk._faV.vm
 function bkXCtx(){const V=bkXV();if(!V)return null;const L=bk.book.L||{},key=V.length+"|"+(bk.per&&bk.per.t)+"|"+(bk.per&&bk.per.f);if(bk._xC&&bk._xC.V===V&&bk._xC.key===key)return bk._xC;
   /* cumulative line sums per ledger per date-sorted list */const X={V,L,key,cache:{}};bk._xC=X;return X}
 function bkXBal(X,id,d){const fy=bkFyOfD(d),fs=fy+"-04-01",k=id+"|"+d;if(X.cache[k]!=null)return X.cache[k];let b=+(((X.L[id]||{}).op||{})[fy]||0);X.V.forEach(v=>{if(v.d<fs||v.d>d)return;(v.ln||[]).forEach(x=>{if(x.l===id)b+=+x.a||0})});return X.cache[k]=r2(b)}
-function bkXAll(X,d){/* every ledger's balance at d in one pass */const k="ALL|"+d;if(X.cache[k])return X.cache[k];const fy=bkFyOfD(d),fs=fy+"-04-01",B={};Object.keys(X.L).forEach(id=>{if(!X.L[id].del)B[id]=+(((X.L[id].op)||{})[fy]||0)});X.V.forEach(v=>{if(v.d<fs||v.d>d)return;(v.ln||[]).forEach(x=>{if(B[x.l]!=null)B[x.l]+=+x.a||0})});Object.keys(B).forEach(id=>B[id]=r2(B[id]));return X.cache[k]=B}
+function bkXAll(X,d){/* every ledger's balance at d in one pass; 31 March = Tally's opening of the next year */const k="ALL|"+d;if(X.cache[k])return X.cache[k];if(d.slice(5)==="03-31"){const ny=+d.slice(0,4),B0={};let has=false;Object.keys(X.L).forEach(id=>{if(X.L[id].del)return;const o=(X.L[id].op||{})[ny];if(o!=null)has=true;B0[id]=r2(+o||0)});if(has)return X.cache[k]=B0}const fy=bkFyOfD(d),fs=fy+"-04-01",B={};Object.keys(X.L).forEach(id=>{if(!X.L[id].del)B[id]=+(((X.L[id].op)||{})[fy]||0)});X.V.forEach(v=>{if(v.d<fs||v.d>d)return;(v.ln||[]).forEach(x=>{if(B[x.l]!=null)B[x.l]+=+x.a||0})});Object.keys(B).forEach(id=>B[id]=r2(B[id]));return X.cache[k]=B}
 function bkXMove(X,f,t){const k="MV|"+f+"|"+t;if(X.cache[k])return X.cache[k];const M={};X.V.forEach(v=>{if(v.d<f||v.d>t)return;(v.ln||[]).forEach(x=>{M[x.l]=r2((M[x.l]||0)+(+x.a||0))})});return X.cache[k]=M}
-function bkXStock(X,d){const k="SK|"+d;if(X.cache[k]!=null)return X.cache[k];const fy=bkFyOfD(d),fs=fy+"-04-01",old=bk.fy;let v=0;try{bk.fy=fy;const SK=bkStock(X.V.filter(x=>x.d>=fs&&x.d<=d));v=SK.list.length?SK.cv:r2((bk.book.cs||{})[fy]||0)}catch(e){}finally{bk.fy=old}return X.cache[k]=r2(v)}
+function bkXStock(X,d){const k="SK|"+d;if(X.cache[k]!=null)return X.cache[k];if(d.slice(5)==="03-31"){const ny=+d.slice(0,4),I=bk.book.I||{};const its=Object.values(I).filter(x=>!x.del&&x.op&&x.op[ny]);if(its.length)return X.cache[k]=r2(its.reduce((s,x)=>s+(+x.op[ny].v||0),0))}const fy=bkFyOfD(d),fs=fy+"-04-01",old=bk.fy;let v=0;try{bk.fy=fy;const SK=bkStock(X.V.filter(x=>x.d>=fs&&x.d<=d));v=SK.list.length?SK.cv:r2((bk.book.cs||{})[fy]||0)}catch(e){}finally{bk.fy=old}return X.cache[k]=r2(v)}
 const bkXPrev=d=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()-1);return x.toISOString().slice(0,10)};
 /* P&L heads */
 function bkXHead(l){const n=l.n||"";if(l.g==="sales")return"rev";if(l.g==="dinc")return"rev";if(l.g==="iinc")return"oi";if(l.g==="purch")return"pur";
@@ -8877,11 +8877,14 @@ function bkXHead(l){const n=l.n||"";if(l.g==="sales")return"rev";if(l.g==="dinc"
 function bkXPL(X,f,t){const M=bkXMove(X,f,t),L=X.L,H={rev:0,oi:0,pur:0,emp:0,fin:0,dep:0,oth:0,tax:0},det={};Object.keys(M).forEach(id=>{const l=L[id];if(!l||!["sales","dinc","iinc","purch","dexp","iexp"].includes(l.g))return;const h=bkXHead(l),a=["sales","dinc","iinc"].includes(l.g)?-M[id]:M[id];H[h]=r2(H[h]+a);(det[h]=det[h]||[]).push([l.n,a])});
   const os=bkXStock(X,bkXPrev(f)),cs=bkXStock(X,t),chg=r2(os-cs),exp=r2(H.pur+chg+H.emp+H.fin+H.dep+H.oth),inc=r2(H.rev+H.oi),pbt=r2(inc-exp),pat=r2(pbt-H.tax);return{H,det,os,cs,chg,exp,inc,pbt,pat}}
 /* Balance sheet at d */
+const BKX_GST=l=>l&&["dt","ca","la"].includes(l.g)&&!/\btds\b|\btcs\b|income\s*tax/i.test(l.n)&&(/\bgst\b|igst|cgst|sgst|utgst|gst\s*(paid|itc|input|advance)|input\s*tax|cess/i.test(l.n));
 function bkXBS(X,d){const B=bkXAll(X,d),L=X.L,S={sc:0,rs:0,ltb:0,dtl:0,oltl:0,ltp:0,stb:0,tp:0,ocl:0,stp:0,ppe:0,cwip:0,nci:0,dta:0,ltla:0,inv:0,tr:0,cce:0,stla:0,oca:0,sus:0},det={},add=(k,n,a)=>{S[k]=r2(S[k]+a);(det[k]=det[k]||[]).push([n,a])};
-  const fy=bkFyOfD(d),fs=fy+"-04-01",pl=bkXPL(X,fs,d);let plL=0;
+  const ye=d.slice(5)==="03-31"&&Object.values(X.L).some(l=>l.op&&l.op[+d.slice(0,4)]!=null),fy=bkFyOfD(d),fs=fy+"-04-01",pl=ye?{pat:0,H:{}}:bkXPL(X,fs,d);let plL=0,gstN=0;
   Object.keys(B).forEach(id=>{const l=L[id],b=B[id];if(!l||Math.abs(b)<0.005)return;const n=l.n,g=l.g;
     if(["sales","dinc","iinc","purch","dexp","iexp","stock"].includes(g))return;/* P&L ledgers go through profit; stock via valuation */
-    if(g==="cap"){if(/profit\s*&?\s*loss|p\s*&\s*l/i.test(n)){plL+=-b;return}add(/share|equity|capital/i.test(n)?"sc":"sc",n,-b);return}
+    if(/^profit\s*&?\s*loss|^p\s*&\s*l\b/i.test(n)){plL+=-b;return}
+    if(BKX_GST(l)){gstN+=b;return}
+    if(g==="cap"){add(/share|equity|capital/i.test(n)?"sc":"sc",n,-b);return}
     if(g==="res"){add("rs",n,-b);return}
     if(g==="sec"||g==="unsec"){if(b>0){add("stla",n,b);return}add(/\bcc\b|cash\s*credit|\bod\b|overdraft|working\s*capital|packing\s*credit|wcdl/i.test(n)?"stb":"ltb",n,-b);return}
     if(g==="bod"){if(b>0)add("cce",n,b);else add("stb",n,-b);return}
@@ -8895,6 +8898,7 @@ function bkXBS(X,d){const B=bkXAll(X,d),L=X.L,S={sc:0,rs:0,ltb:0,dtl:0,oltl:0,lt
     if(g==="prov"){add(b<=0?"stp":"stla",n,Math.abs(b));return}
     if(g==="sus"){add("sus",n,b);return}
     if(b>=0)add(g==="misc"?"oca":"stla",n,b);else add("ocl",n,-b)});
+  if(Math.abs(gstN)>0.005){if(gstN>0)add("stla",bt("GST के बचे क्रेडिट (इनपुट − आउटपुट, नेट)","Balances with GST authorities (input − output, net)"),r2(gstN));else add("ocl",bt("GST देय (आउटपुट − इनपुट, नेट)","GST payable (output − input, net)"),r2(-gstN))}
   const curP=r2(pl.pat);add("rs",bt("लाभ-हानि का बचा (पिछले साल तक)","Surplus in P&L (b/f)"),r2(plL));add("rs",bt("इस साल का लाभ","Profit for the year to date"),curP);S.inv=bkXStock(X,d);det.inv=[[bt("क्लोज़िंग स्टॉक (वैल्यूएशन)","Closing stock (valuation)"),S.inv]];
   const EL=r2(S.sc+S.rs+S.ltb+S.dtl+S.oltl+S.ltp+S.stb+S.tp+S.ocl+S.stp),AS=r2(S.ppe+S.cwip+S.nci+S.dta+S.ltla+S.inv+S.tr+S.cce+S.stla+S.oca+S.sus);return{S,det,EL,AS,diff:r2(AS-EL),pl}}
 const BK_BSL=[["E",bt("इक्विटी और देनदारियाँ","EQUITY AND LIABILITIES")],["h",bt("1. शेयरधारकों की पूँजी","1. Shareholders' funds")],["sc",bt("(a) शेयर पूँजी","(a) Share capital")],["rs",bt("(b) रिज़र्व और सरप्लस","(b) Reserves and surplus")],["h",bt("2. नॉन-करंट देनदारियाँ","2. Non-current liabilities")],["ltb",bt("(a) लंबे लोन","(a) Long-term borrowings")],["dtl",bt("(b) डेफ़र्ड टैक्स देनदारी","(b) Deferred tax liabilities (net)")],["oltl",bt("(c) अन्य लंबी देनदारियाँ","(c) Other long-term liabilities")],["ltp",bt("(d) लंबे प्रावधान","(d) Long-term provisions")],["h",bt("3. करंट देनदारियाँ","3. Current liabilities")],["stb",bt("(a) छोटे लोन (CC/OD)","(a) Short-term borrowings")],["tp",bt("(b) ट्रेड पेएबल्स","(b) Trade payables")],["ocl",bt("(c) अन्य करंट देनदारियाँ (GST/TDS देय, एडवांस)","(c) Other current liabilities")],["stp",bt("(d) छोटे प्रावधान","(d) Short-term provisions")],["TE",bt("कुल","TOTAL")],
@@ -8908,6 +8912,7 @@ function bkXCF(X,f,t){const pl=bkXPL(X,f,t),M=bkXMove(X,f,t),L=X.L,isCash=id=>["
     if(/income\s*tax|advance\s*tax|tds\s*receiv|tds\s*recover|tcs\s*receiv|self\s*assessment/i.test(l.n)&&["ca","la","dt"].includes(g)&&a>0){add("taxp",l.n,c);return}
     const k=g==="sdr"?"wTR":g==="scr"?"wTP":["cl","dt","prov"].includes(g)?"wOCL":"wOCA";add(k,l.n,c)});
   /* acc-dep movement other than depreciation (disposals) goes to investing */let accMv=0;Object.keys(M).forEach(id=>{const l=L[id];if(l&&l.g==="fa"&&bkFaAccRe.test(l.n))accMv+=-M[id]});const accOther=r2(accMv-dep);if(Math.abs(accOther)>0.5)add("fasale",bt("जमा डेप्रि. (बिक्री / राइट-ऑफ़)","Acc. dep. on disposals"),-accOther);
+  if(pl.H.tax)add("taxp",bt("टैक्स ख़र्च (P&L)","Tax expense (P&L)"),-pl.H.tax);
   const invCh=r2(pl.os-pl.cs);const A=r2(op0+dep+fin-intInc+invCh+(line.wTR||0)+(line.wTP||0)+(line.wOCL||0)+(line.wOCA||0)+(line.taxp||0)),B=r2((line.capex||0)+(line.fasale||0)+(line.invst||0)+intInc),C=r2((line.borr||0)+(line.eq||0)-fin);
   const cashAt=d=>{const all=bkXAll(X,d);return r2(Object.keys(all).filter(isCash).reduce((s,id)=>s+all[id],0))},o=cashAt(bkXPrev(f)),c=cashAt(t);return{pl,dep:r2(dep),fin:r2(fin),intInc:r2(intInc),invCh,line,A,B,C,net:r2(A+B+C),o,c,diff:r2(o+A+B+C-c)}}
 /* ageing (FIFO, every year) */
