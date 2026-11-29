@@ -371,6 +371,9 @@ const assets={upload:async blob=>{if(blob.size>MAXB)throw Object.assign(new Erro
   for(let i=0;i<n;i++)await ref.collection("p").doc(String(i)).set({d:b64.slice(i*CH,(i+1)*CH)});
   await ref.set({type:blob.type||"application/octet-stream",size:blob.size,n,name:blob.name||"",by:uid,at:iso()});
   return{id:ref.id,url:""}}};
+/* put a file back under a known id (used once to bring old proofs over from the artifact era) — never overwrites */
+window.__blobPutId=async(id,b64,meta)=>{if(!/^[A-Za-z0-9]{10,40}$/.test(id))throw new Error("bad id");const ref=fs.collection(F("blobs")).doc(id);const m=await ref.get();if(m.exists)return "exists";const n=Math.ceil(b64.length/CH)||1;
+  for(let i=0;i<n;i++)await ref.collection("p").doc(String(i)).set({d:b64.slice(i*CH,(i+1)*CH)});const pad=(b64.match(/=+$/)||[""])[0].length;await ref.set({type:(meta&&meta.type)||"application/pdf",size:Math.floor(b64.length*3/4)-pad,n,name:(meta&&meta.name)||"",by:uid,at:iso()});return "ok"};
 const cache=new Map();
 window.__blobGet=async id=>{if(cache.has(id))return cache.get(id);const ref=fs.collection(F("blobs")).doc(id);const m=await ref.get();if(!m.exists)throw new Error("missing");const meta=m.data();let b64="";
   for(let i=0;i<meta.n;i++){const p=await ref.collection("p").doc(String(i)).get();b64+=p.data().d}
