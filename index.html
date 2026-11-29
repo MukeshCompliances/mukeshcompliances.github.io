@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="4754b7f83b1e">
+<meta name="mc-build" content="07788ab4a2a4">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9195,7 +9195,7 @@ function bkFp(){const vm=bk.vm||{};let s=(bk.pid||"")+"|"+bk.fy+"|"+(bk.fyTo||""
 {let fpC=null;const fp=()=>{if(fpC&&fpC.vm===bk.vm&&fpC.b===bk.book&&fpC.t===bkFp.tick)return fpC.v;const v=bkFp();fpC={vm:bk.vm,b:bk.book,v,t:bkFp.tick};return v};bkFp.tick=0;
   {const _rb=renderBk;renderBk=function(){bkFp.tick++;return _rb.apply(this,arguments)}}
   const cache=(fn,extra,max)=>{const C=new Map();return function(...a){const k=fp()+"#"+(extra?extra(...a):"");const h=C.get(k);if(h&&h.b===bk.book)return h.v;const v=fn.apply(this,a);C.set(k,{v,b:bk.book});if(C.size>(max||6))C.delete(C.keys().next().value);return v}};
-  const _v=bkV;const cV=cache(_v,null,3);bkV=function(){return cV.apply(this,arguments).slice()};
+  const _v=bkV;const cV=cache(_v,()=>bk.cut||"",6);bkV=function(){return cV.apply(this,arguments).slice()};
   bkReport=cache(bkReport,()=>JSON.stringify(bk.per||{}),8);
   const _s=bkStock;bkStock=cache(_s,V=>{V=V||[];return bk.fy+":"+V.length+":"+(V[0]?V[0].id:"")+":"+(V.length?V[V.length-1].id:"")},10);
   ["bkGstRoles","bkTdsLeds","bkFrSet"].forEach(n=>{if(typeof window[n]==="function"){const f=window[n];window[n]=cache(f,()=>JSON.stringify(((bk._home&&bk._home.d)||{}).gst&&bk._home.d.gst.map||"")+JSON.stringify(((bk._home&&bk._home.d)||{}).tds||"")+JSON.stringify((bk.book||{}).fr||""),4)}})}
