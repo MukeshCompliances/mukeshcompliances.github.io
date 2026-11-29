@@ -410,3 +410,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - Schedule III BS / P&L lines open into their ledgers (▸/▾ + "Show all ledgers"). Compliance task lists removed from Accounts TDS / GST pages.
 - (38b) TDS certificates: bkCertParse (Form 131 / 16A text, footer "PAN of Deductee"), bkCertMatch (PAN, else name), L[id].tdsc map, bar on party ledger,
   bkCertScan on book open (Compliance F16A proofs), "⬆ Upload TDS certificates" (TDS page + ledger) re-links missing artifact-era proofs. Shim: __blobPutId.
+- (38c) bk62: certificate matching across all GSTIN books of the PAN (bkCertBooks via bkConsMembers): panMap (confirmed PAN → ledger) → ledger PAN / GSTIN-PAN →
+  else candidates (same TDS in that quarter, name / contact words) shown in a pick sheet; unsure ones wait in book.certQ (banner on TDS page + dashboard).
