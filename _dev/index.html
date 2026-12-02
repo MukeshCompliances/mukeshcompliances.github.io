@@ -6430,15 +6430,14 @@ function bkPerPL(R){const b=R.before;if(!b)return R;const B={};R.L.forEach(l=>{B
   const isAt=false,atNote=["bs","out","home"].includes(bk.tab)||(bk.tab==="tb"&&!bk.tbX);
   body.insertAdjacentHTML("beforebegin",`<div class="bkPer"><span class="bkPerL">📅 ${esc(isAt?bt("तक (As on)","As on"):bt("अवधि","Period"))}</span>${isAt?"":`<input type="date" id="bkPf" value="${P.f}"><span>→</span>`}<input type="date" id="bkPt" value="${P.t}"><button type="button" class="btn" id="bkPgo" style="display:none;padding:4px 12px;font-size:13px;margin:0">✔ ${esc(bt("लागू करें (Enter)","Apply (Enter)"))}</button><select id="bkPq"><option value="">${esc(bt("जल्दी चुनें…","Quick…"))}</option>${opt}</select><b class="bkPerT">${esc(bkDt(P.f)+" to "+bkDt(P.t))}</b>${atNote?`<span class="m" style="flex-basis:100%;font-size:12px">${esc(bt("यह अवधि पूरे सिस्टम पर लागू है। बैलेंस वाली रिपोर्ट (बैलेंस शीट, ट्रायल बैलेंस, बकाया) "+bkDt(P.t)+" के बंद होने पर।","This Period applies to the whole system. Balance reports (Balance Sheet, Trial Balance, dues) show the position at close of "+bkDt(P.t)+"."))}</span>`:""}</div>`);
   const set=(f,t)=>{if(!f)f=fs;if(!t)t=fe;if(f>t){const x=f;f=t;t=x}bkSetSpan(f,t)};
-  const pf=$("#bkPf"),pt=$("#bkPt"),pq=$("#bkPq");/* typing a date: nothing is applied while the cursor is still in the From / To boxes (each keystroke used to redraw the screen and throw the
-     cursor out); it applies on Enter, on leaving both boxes, or 2 s after the last change */
-  {const bar=pt.closest(".bkPer"),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&+v.slice(0,4)>=1990&&+v.slice(0,4)<=2099;let tm=null;
-   const apply=()=>{clearTimeout(tm);const f=pf?pf.value:P.f,t=pt.value;if(!ok(f)||!ok(t))return;if(f===P.f&&t===P.t)return;set(f,t)};
-   const go=$("#bkPgo");if(go)go.onmousedown=e=>{e.preventDefault();apply()};[pf,pt].filter(Boolean).forEach(el=>{el.oninput=()=>{if(go)go.style.display=""};el.onchange=()=>{if(go)go.style.display="";clearTimeout(tm);tm=setTimeout(()=>{if(!bar.contains(document.activeElement))apply()},2000)};
-     el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();apply()}};el.onblur=e=>{if(e.relatedTarget&&(e.relatedTarget===pf||e.relatedTarget===pt))return;setTimeout(()=>{if(!bar.contains(document.activeElement)||document.activeElement===pq)apply()},50)}})}pq.onchange=()=>{if(!pq.value)return;const [f,t]=pq.value.split("|");set(isAt?P.f:f,t)};
+  const pf=$("#bkPf"),pt=$("#bkPt"),pq=$("#bkPq");/* dates are typed Tally-style in a text box (see bkDateText); a finished date fires "change" here. Moving from From to To does
+     not redraw yet; Enter, the Apply button or leaving the boxes applies both */
+  {const bar=pt.closest(".bkPer"),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&+v.slice(0,4)>=1990&&+v.slice(0,4)<=2099;
+   const apply=()=>{const f=pf?pf.value:P.f,t=pt.value;if(!ok(f)||!ok(t))return;if(f===P.f&&t===P.t)return;set(f,t)};const go=$("#bkPgo");if(go)go.onmousedown=e=>{e.preventDefault();apply()};
+   [pf,pt].filter(Boolean).forEach(el=>{el.onchange=()=>{if(go)go.style.display="";const force=el.__force;el.__force=false;setTimeout(()=>{const a=document.activeElement;if(!force&&a&&bar.contains(a)&&a.classList.contains("bkDT"))return;apply()},60)}})}pq.onchange=()=>{if(!pq.value)return;const [f,t]=pq.value.split("|");set(isAt?P.f:f,t)};
   const lq=$("#bkLsQ");if(lq){const pick=()=>{const n=lq.value.trim().toLowerCase();if(!n)return;const L=bkL(),x=L.find(l=>l.n.toLowerCase()===n);if(x&&x.id!==bk.led){bk.led=x.id;renderBk()}};lq.oninput=()=>{if(bkL().some(l=>l.n.toLowerCase()===lq.value.trim().toLowerCase()))pick()};lq.onchange=pick;lq.onfocus=()=>lq.select()}}}
 (function(){const st=document.createElement("style");st.textContent=`.bkPer{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:0 0 10px;font-size:13px}
-.bkPer input,.bkPer select{width:auto;padding:5px 8px;font-size:13px;margin:0}.bkPerL{font-weight:700}.bkPerT{margin-left:auto;color:var(--brand)}@media(max-width:600px){.bkPerT{margin-left:0;flex-basis:100%}}`;document.head.appendChild(st)})();
+.bkPer input,.bkPer select{width:auto;padding:5px 8px;font-size:13px;margin:0}.bkPer .bkDT{width:112px!important;flex:0 0 auto!important;min-width:0!important}.bkPer .bkDW{flex:0 0 auto}.bkPerL{font-weight:700}.bkPerT{margin-left:auto;color:var(--brand)}@media(max-width:600px){.bkPerT{margin-left:0;flex-basis:100%}}`;document.head.appendChild(st)})();
 
 /* extra invoice details printed in the Tally layout */
 const BK_X=[["del","Delivery Note"],["pay","Mode/Terms of Payment"],["ref","Reference No. & Date."],["oref","Other References"],["ord","Buyer's Order No."],["ordD","Dated",1],["dd","Dispatch Doc No."],["ddD","Delivery Note Date",1],["via","Dispatched through"],["dest","Destination"],["veh","Vehicle No."],["ewb","e-Way Bill No."],["tod","Terms of Delivery"],["irn","IRN"],["ack","Ack No."],["ackD","Ack Date",1]];
@@ -9140,6 +9139,42 @@ function bkLedBalTip(li){try{const id=bkIdOf(li.value);let t=li.parentElement.qu
 {const _vf=bkVForm;bkVForm=function(){const r=_vf.apply(this,arguments);setTimeout(()=>document.querySelectorAll("#bvItems .biL").forEach(bkLedBalTip),50);return r}}
 /* a ledger's balance on a date, within that date's financial year (Tally's "Current balance") */
 function bkBalAt(id,d){const fy=bkFyOfD(d),fs=fy+"-04-01",L=(bk.book.L||{})[id];if(!L)return null;let b=+((L.op||{})[fy])||0;const fe=(fy+1)+"-03-31";/* as Tally: all entries of that year */bkV().forEach(v=>{if(v.d<fs||v.d>fe)return;(v.ln||[]).forEach(x=>{if(x.l===id)b+=+x.a||0})});return r2(b)}
+/* ---- Tally-style date typing for every date box: type 1-4-25, 01/04/2025, 1.4, 010425 or 01042025 and press Enter / Tab; 📅 opens the calendar.
+   The real <input type=date> stays (hidden) and keeps the yyyy-mm-dd value every screen already reads. ---- */
+function bkParseD(s,ref){s=String(s||"").trim().toLowerCase();if(!s)return"";const MN=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];let d,m,y,k;
+  if((k=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s))){y=+k[1];m=+k[2];d=+k[3]}
+  else if((k=/^(\d{1,2})[\s\-\/\.]+([a-z]{3})[a-z]*(?:[\s\-\/\.,]+(\d{2,4}))?$/.exec(s))){d=+k[1];m=MN.indexOf(k[2])+1;y=k[3]}
+  else if((k=/^(\d{1,2})[\s\-\/\.]+(\d{1,2})(?:[\s\-\/\.]+(\d{2,4}))?$/.exec(s))){d=+k[1];m=+k[2];y=k[3]}
+  else if((k=/^(\d{2})(\d{2})(\d{4}|\d{2})?$/.exec(s))){d=+k[1];m=+k[2];y=k[3]}
+  else if((k=/^(\d{1,2})$/.exec(s))){const r=ref||todayStr();d=+k[1];m=+r.slice(5,7);y=r.slice(0,4)}
+  else return null;
+  if(!m||m>12||!d)return null;
+  if(y==null||y===""){const r=ref||todayStr(),ry=+r.slice(0,4),rm=+r.slice(5,7),fy=rm>=4?ry:ry-1;y=m>=4?fy:fy+1}else{y=+y;if(y<100)y+=2000}
+  if(y<1990||y>2099)return null;const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1||dt.getDate()!==d)return null;
+  return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+const bkDmy=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")?v.slice(8,10)+"-"+v.slice(5,7)+"-"+v.slice(0,4):"";
+function bkDateText(el){if(el.__dt||el.type!=="date"||el.closest(".noDT"))return;el.__dt=1;const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
+  const w=document.createElement("span");w.className="bkDW";const blockish=el.parentElement&&(el.parentElement.classList.contains("filters")?false:getComputedStyle(el).width==="100%"||el.style.width==="100%");
+  w.style.cssText="display:inline-flex;align-items:center;gap:2px;position:relative;max-width:100%;"+(blockish?"width:100%;":"");
+  const t=document.createElement("input");t.type="text";t.className="bkDT";t.inputMode="numeric";t.autocomplete="off";t.placeholder="dd-mm-yyyy";t.value=bkDmy(desc.get.call(el));
+  t.style.cssText=el.style.cssText+";flex:1;min-width:104px;margin:0";t.title=bt("जैसे 1-4-25, 01/04/2025, 1.4 या 010425 लिखें, फिर Enter","Type e.g. 1-4-25, 01/04/2025, 1.4 or 010425, then Enter");
+  if(el.disabled)t.disabled=true;if(el.readOnly)t.readOnly=true;
+  const pk=document.createElement("button");pk.type="button";pk.textContent="📅";pk.tabIndex=-1;pk.title=bt("कैलेंडर","Calendar");pk.style.cssText="border:0;background:none;cursor:pointer;padding:0 2px;font-size:15px;line-height:1;margin:0;width:auto";if(el.disabled)pk.disabled=true;
+  el.parentNode.insertBefore(w,el);w.appendChild(t);w.appendChild(pk);w.appendChild(el);
+  Object.assign(el.style,{position:"absolute",right:"0",bottom:"0",opacity:"0",pointerEvents:"none",width:"1px",height:"1px",padding:"0",border:"0",margin:"0"});el.tabIndex=-1;
+  Object.defineProperty(el,"value",{configurable:true,get(){return desc.get.call(el)},set(v){desc.set.call(el,v);if(document.activeElement!==t)t.value=bkDmy(desc.get.call(el))}});
+  const fire=()=>{el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))};
+  const commit=force=>{const raw=t.value.trim();if(!raw){if(desc.get.call(el)){desc.set.call(el,"");el.__force=!!force;fire()}return true}
+    const other=$("#bkPt")&&$("#bkPt")!==el?$("#bkPt").value:"",ref=desc.get.call(el)||other||todayStr();const iso=bkParseD(raw,ref);
+    if(!iso){t.style.outline="2px solid #d93025";return false}t.style.outline="";t.value=bkDmy(iso);if(iso!==desc.get.call(el)||force){desc.set.call(el,iso);el.__force=!!force;fire()}return true};
+  t.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();commit(true)}else if(e.key==="Escape"){t.value=bkDmy(desc.get.call(el));t.style.outline=""}});
+  t.addEventListener("blur",()=>commit(false));let sel=false;t.addEventListener("focus",()=>{try{t.select()}catch(e){}sel=true});t.addEventListener("mouseup",e=>{if(sel){e.preventDefault();sel=false}});t.addEventListener("keydown",()=>{sel=false},true);
+  pk.addEventListener("click",()=>{el.style.pointerEvents="auto";try{el.showPicker()}catch(e){Object.assign(el.style,{position:"static",opacity:"1",width:"",height:""});el.focus()}});
+  el.addEventListener("change",()=>{el.style.pointerEvents="none";if(document.activeElement!==t)t.value=bkDmy(desc.get.call(el))})}
+(function(){const scan=root=>{if(root.querySelectorAll)root.querySelectorAll('input[type="date"]').forEach(bkDateText)};
+  const mo=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input[type="date"]'))bkDateText(n);else scan(n)}))});
+  const start=()=>{scan(document.body);mo.observe(document.body,{childList:true,subtree:true})};if(document.body)start();else document.addEventListener("DOMContentLoaded",start)})();
+
 paintStatic();render();init();
 </script>
 </body>
