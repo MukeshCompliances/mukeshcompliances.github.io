@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="b6107258e79a">
+<meta name="mc-build" content="70d862d6bfcc">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6827,9 +6827,14 @@ function bkPerPL(R){const b=R.before;if(!b)return R;const B={};R.L.forEach(l=>{B
   const q=[[fs,fe,bt("पूरा साल","Full year")],[fs,bk.fy+"-06-30","Q1"],[bk.fy+"-07-01",bk.fy+"-09-30","Q2"],[bk.fy+"-10-01",bk.fy+"-12-31","Q3"],[(bk.fy+1)+"-01-01",fe,"Q4"]];
   const opt=[...q,...ms].map(x=>`<option value="${x[0]}|${x[1]}"${P.f===x[0]&&P.t===x[1]?" selected":""}>${esc(x[2])}</option>`).join("");
   const isAt=false,atNote=["bs","out","home"].includes(bk.tab)||(bk.tab==="tb"&&!bk.tbX);
-  body.insertAdjacentHTML("beforebegin",`<div class="bkPer"><span class="bkPerL">📅 ${esc(isAt?bt("तक (As on)","As on"):bt("अवधि","Period"))}</span>${isAt?"":`<input type="date" id="bkPf" value="${P.f}"><span>→</span>`}<input type="date" id="bkPt" value="${P.t}"><select id="bkPq"><option value="">${esc(bt("जल्दी चुनें…","Quick…"))}</option>${opt}</select><b class="bkPerT">${esc(bkDt(P.f)+" to "+bkDt(P.t))}</b>${atNote?`<span class="m" style="flex-basis:100%;font-size:12px">${esc(bt("यह अवधि पूरे सिस्टम पर लागू है। बैलेंस वाली रिपोर्ट (बैलेंस शीट, ट्रायल बैलेंस, बकाया) "+bkDt(P.t)+" के बंद होने पर।","This Period applies to the whole system. Balance reports (Balance Sheet, Trial Balance, dues) show the position at close of "+bkDt(P.t)+"."))}</span>`:""}</div>`);
+  body.insertAdjacentHTML("beforebegin",`<div class="bkPer"><span class="bkPerL">📅 ${esc(isAt?bt("तक (As on)","As on"):bt("अवधि","Period"))}</span>${isAt?"":`<input type="date" id="bkPf" value="${P.f}"><span>→</span>`}<input type="date" id="bkPt" value="${P.t}"><button type="button" class="btn" id="bkPgo" style="display:none;padding:4px 12px;font-size:13px;margin:0">✔ ${esc(bt("लागू करें (Enter)","Apply (Enter)"))}</button><select id="bkPq"><option value="">${esc(bt("जल्दी चुनें…","Quick…"))}</option>${opt}</select><b class="bkPerT">${esc(bkDt(P.f)+" to "+bkDt(P.t))}</b>${atNote?`<span class="m" style="flex-basis:100%;font-size:12px">${esc(bt("यह अवधि पूरे सिस्टम पर लागू है। बैलेंस वाली रिपोर्ट (बैलेंस शीट, ट्रायल बैलेंस, बकाया) "+bkDt(P.t)+" के बंद होने पर।","This Period applies to the whole system. Balance reports (Balance Sheet, Trial Balance, dues) show the position at close of "+bkDt(P.t)+"."))}</span>`:""}</div>`);
   const set=(f,t)=>{if(!f)f=fs;if(!t)t=fe;if(f>t){const x=f;f=t;t=x}bkSetSpan(f,t)};
-  const pf=$("#bkPf"),pt=$("#bkPt"),pq=$("#bkPq");if(pf)pf.onchange=()=>set(pf.value,P.t);pt.onchange=()=>set(P.f,pt.value);pq.onchange=()=>{if(!pq.value)return;const [f,t]=pq.value.split("|");set(isAt?P.f:f,t)};
+  const pf=$("#bkPf"),pt=$("#bkPt"),pq=$("#bkPq");/* typing a date: nothing is applied while the cursor is still in the From / To boxes (each keystroke used to redraw the screen and throw the
+     cursor out); it applies on Enter, on leaving both boxes, or 2 s after the last change */
+  {const bar=pt.closest(".bkPer"),ok=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&+v.slice(0,4)>=1990&&+v.slice(0,4)<=2099;let tm=null;
+   const apply=()=>{clearTimeout(tm);const f=pf?pf.value:P.f,t=pt.value;if(!ok(f)||!ok(t))return;if(f===P.f&&t===P.t)return;set(f,t)};
+   const go=$("#bkPgo");if(go)go.onmousedown=e=>{e.preventDefault();apply()};[pf,pt].filter(Boolean).forEach(el=>{el.oninput=()=>{if(go)go.style.display=""};el.onchange=()=>{if(go)go.style.display="";clearTimeout(tm);tm=setTimeout(()=>{if(!bar.contains(document.activeElement))apply()},2000)};
+     el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();apply()}};el.onblur=e=>{if(e.relatedTarget&&(e.relatedTarget===pf||e.relatedTarget===pt))return;setTimeout(()=>{if(!bar.contains(document.activeElement)||document.activeElement===pq)apply()},50)}})}pq.onchange=()=>{if(!pq.value)return;const [f,t]=pq.value.split("|");set(isAt?P.f:f,t)};
   const lq=$("#bkLsQ");if(lq){const pick=()=>{const n=lq.value.trim().toLowerCase();if(!n)return;const L=bkL(),x=L.find(l=>l.n.toLowerCase()===n);if(x&&x.id!==bk.led){bk.led=x.id;renderBk()}};lq.oninput=()=>{if(bkL().some(l=>l.n.toLowerCase()===lq.value.trim().toLowerCase()))pick()};lq.onchange=pick;lq.onfocus=()=>lq.select()}}}
 (function(){const st=document.createElement("style");st.textContent=`.bkPer{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:0 0 10px;font-size:13px}
 .bkPer input,.bkPer select{width:auto;padding:5px 8px;font-size:13px;margin:0}.bkPerL{font-weight:700}.bkPerT{margin-left:auto;color:var(--brand)}@media(max-width:600px){.bkPerT{margin-left:0;flex-basis:100%}}`;document.head.appendChild(st)})();
