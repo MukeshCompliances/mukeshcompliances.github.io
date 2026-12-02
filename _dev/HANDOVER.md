@@ -426,3 +426,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   (ship-to), IRN / Ack / e-Way bill when present (tags best-effort, not yet verified against an XML export — EDU export failed). Voucher form
   shows current balance of party and item ledger. Pending (next session): e-invoice QR on print, voucher types (GST Invoice etc.), full Tally
   print-config list, other voucher types' print.
+- (39) 02-Dec-2026 Date typing: every <input type=date> (both parts) gets a Tally-style text box (bkDateText via MutationObserver; native input
+  kept hidden with the ISO value, its .value setter mirrors into the text). Accepts 1-4-25, 01/04/2025, 1.4 (year from FY), 010425, 01042025,
+  "5 apr 26", "15"; Enter / Tab / blur commits and fires input+change; 📅 opens showPicker(). Period bar: From→Tab→To no longer redraws midway;
+  Enter / Apply / leaving applies both. Tested headless (Playwright, local mode).
