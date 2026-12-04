@@ -433,3 +433,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (40) 04-Dec-2026 Stock item screen: item picker (type-to-search datalist + ◀ ▶ previous / next, n / total), filter "Inwards only /
   Outwards only" (bk.itmF; hides the other side's columns, and in the voucher list the other side's rows), monthly rows only for the Period's
   months with the opening carried to the Period start (was showing every month from FY start). Tested headless with sample data.
+- (40b) Stock Summary gets the same tools: "Find item" (rows narrow while typing, Enter opens the first, Esc clears) and the shared
+  Inwards only / Outwards only switch (bk.itmF, same as the item screen). Item screen now reads SK.mv (bkStock movements carry v / val / inv),
+  so it shows exactly what the Summary counted (PBC-003 showed 17 kg in the Summary but 0 on the item screen).
