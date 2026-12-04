@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="25f8ad5fe169">
+<meta name="mc-build" content="9f7cb7ab7218">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -7736,10 +7736,11 @@ function bkItmHtml(R){const id=bk.item,S=R.SK.list.find(x=>x.id===id);if(!S)retu
   if(!bk.itmM){const ms=[];let d=new Date(bkFyS()+"T00:00:00");while(true){const m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(m>P.t.slice(0,7))break;ms.push(m);d.setMonth(d.getMonth()+1)}
     /* as in Tally: outwards at the bill (sale) value; closing value at running average cost */
     let cq=S.oq,cv=+S.ov||0,ra=S.oq>0?cv/S.oq:avg;const rows=[`<tr>${bkTd("<i>"+esc(bt("ओपनिंग बैलेंस","Opening Balance"))+"</i>")}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd("<b>"+q(S.oq)+"</b>",1)}${bkTd("<b>"+bkN(S.ov)+"</b>",1)}</tr>`];let ti=0,tiv=0,to=0,tov=0;
-    ms.forEach(m=>{const a=mv.filter(x=>x.v.d.slice(0,7)===m);let iq=0,iv=0,oq=0,ov=0;
+    /* months of the selected Period only; months before it just carry the balance forward into the opening */const pf=P.f.slice(0,7);
+    ms.forEach(m=>{if(m===pf&&m!==ms[0])rows[0]=`<tr>${bkTd("<i>"+esc(bt("ओपनिंग बैलेंस","Opening Balance"))+" ("+esc(bkDt(P.f))+")</i>")}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd("<b>"+q(Math.round(cq*1000)/1000)+"</b>",1)}${bkTd("<b>"+bkN(r2(Math.max(0,cv)))+"</b>",1)}</tr>`;const a=mv.filter(x=>x.v.d.slice(0,7)===m);let iq=0,iv=0,oq=0,ov=0;
       a.forEach(x=>{if(x.q>0){const val=x.inv?x.val:x.q*ra;iq+=x.q;iv+=val;cq+=x.q;cv+=val;if(cq>0)ra=cv/cq}else{const o=-x.q;oq+=o;ov+=x.val||o*ra;cq-=o;cv-=o*ra;if(cq<=0)cv=0}});
-      cq=Math.round(cq*1000)/1000;ti+=iq;tiv+=iv;to+=oq;tov+=ov;const shown=a.length||m<=todayStr().slice(0,7);{const me=m+"-31",VV=R.V.filter(v=>v.d<=me),bv=cq>0?bkBatchClose(VV,Object.assign({},S,{cq})):null;if(bv!=null){cv=bv;ra=cv/cq}}
-      rows.push(`<tr class="bkIm" data-m="${m}" style="cursor:pointer">${bkTd(esc(bkML(m)))}${bkTd(iq?q(iq):"",1)}${bkTd(iq?bkN(r2(iv)):"",1)}${bkTd(oq?q(oq):"",1)}${bkTd(oq?bkN(r2(ov)):"",1)}${bkTd(shown||m===ms[0]?(cq<0?"<span style='color:var(--red)'>":"")+q(cq)+(cq<0?"</span>":""):"",1)}${bkTd(bkN(r2(Math.max(0,cv))),1)}</tr>`)});
+      cq=Math.round(cq*1000)/1000;const inP=m>=pf;if(inP){ti+=iq;tiv+=iv;to+=oq;tov+=ov}const shown=a.length||m<=todayStr().slice(0,7);{const me=m+"-31",VV=R.V.filter(v=>v.d<=me),bv=cq>0?bkBatchClose(VV,Object.assign({},S,{cq})):null;if(bv!=null){cv=bv;ra=cv/cq}}
+      if(inP)rows.push(`<tr class="bkIm" data-m="${m}" style="cursor:pointer">${bkTd(esc(bkML(m)))}${bkTd(iq?q(iq):"",1)}${bkTd(iq?bkN(r2(iv)):"",1)}${bkTd(oq?q(oq):"",1)}${bkTd(oq?bkN(r2(ov)):"",1)}${bkTd(shown||m===ms[0]?(cq<0?"<span style='color:var(--red)'>":"")+q(cq)+(cq<0?"</span>":""):"",1)}${bkTd(bkN(r2(Math.max(0,cv))),1)}</tr>`)});
     rows.push(`<tr style="font-weight:700">${bkTd(esc(bt("कुल","Grand Total")))}${bkTd(q(ti),1)}${bkTd(bkN(r2(tiv)),1)}${bkTd(q(to),1)}${bkTd(bkN(r2(tov)),1)}${bkTd(q(cq),1)}${bkTd(bkN(r2(Math.max(0,cv))),1)}</tr>`);
     return h+bkTbl(rows,[bt("महीना","Particulars"),bt("आया मात्रा","Inwards qty"),bt("आया ₹","Inwards value"),bt("गया मात्रा","Outwards qty"),bt("गया ₹ (बिल)","Outwards value"),bt("क्लोज़िंग मात्रा","Closing qty"),bt("क्लोज़िंग ₹","Closing value")])+`<div class="m" style="margin-top:6px">${esc(bt("जैसे Tally में: बाहर गया माल बिल की कीमत पर; क्लोज़िंग बैच-वार (हर बैच अपनी ख़रीद लागत पर), बैच न हों तो औसत लागत पर।","As in Tally: outwards at bill value; closing batch by batch (each batch at its own cost), or at average cost when there are no batches."))}</div>`}
   const m=bk.itmM;let cq=S.oq+mv.filter(x=>x.v.d.slice(0,7)<m).reduce((s,x)=>s+x.q,0);cq=Math.round(cq*1000)/1000;const rows=[`<tr>${bkTd(esc(bt("ओपनिंग बैलेंस","Opening Balance")))}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd(q(cq),1)}</tr>`];
@@ -9574,6 +9575,23 @@ function bkDateText(el){if(el.__dt||el.type!=="date"||el.closest(".noDT"))return
   const mo=new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;if(n.matches&&n.matches('input[type="date"]'))bkDateText(n);else scan(n)}))});
   const start=()=>{scan(document.body);mo.observe(document.body,{childList:true,subtree:true})};if(document.body)start();else document.addEventListener("DOMContentLoaded",start)})();
 
+/* item screen: choose another item right here (type to search, ◀ ▶ for previous / next), and show Inwards only / Outwards only like Tally's F-filters */
+{const _ih=bkItmHtml;bkItmHtml=function(R){let h=_ih(R);const list=(R.SK.list||[]).slice().sort((a,b)=>a.n.localeCompare(b.n)),i=list.findIndex(x=>x.id===bk.item),f=bk.itmF||"";
+  const bar=`<div class="noPrint" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><button type="button" class="btn ghost" id="itmPrev" style="padding:4px 10px;margin:0"${i>0?"":" disabled"} title="${esc(bt("पिछला आइटम","Previous item"))}">◀</button>
+   <input id="itmSel" list="itmDl" placeholder="${esc(bt("आइटम चुनें — नाम लिखें","Choose item — type its name"))}" style="flex:1;min-width:220px;max-width:420px;padding:5px 8px;margin:0" autocomplete="off"><datalist id="itmDl">${list.map(x=>`<option value="${esc(x.n)}">`).join("")}</datalist>
+   <button type="button" class="btn ghost" id="itmNext" style="padding:4px 10px;margin:0"${i>=0&&i<list.length-1?"":" disabled"} title="${esc(bt("अगला आइटम","Next item"))}">▶</button>
+   <select id="itmF" style="width:auto;padding:5px 8px;margin:0"><option value=""${f?"":" selected"}>${esc(bt("आया + गया (सब)","Inwards + Outwards"))}</option><option value="in"${f==="in"?" selected":""}>${esc(bt("सिर्फ़ आया (Inwards)","Inwards only"))}</option><option value="out"${f==="out"?" selected":""}>${esc(bt("सिर्फ़ गया (Outwards)","Outwards only"))}</option></select>
+   <span class="m">${i>=0?(i+1)+" / "+list.length:""}</span></div>`;
+  const k=h.indexOf("<h3");return k>=0?h.slice(0,k)+bar+h.slice(k):bar+h}}
+{const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);if(bk.tab!=="itm"||!bk.book)return;const body=$("#bkBody");if(!body)return;
+  const R=bkReport(),list=(R.SK.list||[]).slice().sort((a,b)=>a.n.localeCompare(b.n)),go=id=>{if(!id)return;bk.item=id;bk.itmM=null;renderBk()},i=list.findIndex(x=>x.id===bk.item);
+  const s=$("#itmSel");if(s){const pick=()=>{const v=s.value.trim().toLowerCase();if(!v)return;const x=list.find(y=>y.n.toLowerCase()===v)||list.filter(y=>y.n.toLowerCase().includes(v));const one=Array.isArray(x)?(x.length===1?x[0]:null):x;if(one)go(one.id)};s.onchange=pick;s.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();pick()}else e.stopPropagation()}}
+  const p=$("#itmPrev"),n=$("#itmNext");if(p)p.onclick=()=>go(list[i-1]&&list[i-1].id);if(n)n.onclick=()=>go(list[i+1]&&list[i+1].id);
+  const f=$("#itmF");if(f)f.onchange=()=>{bk.itmF=f.value;renderBk()};
+  /* hide the other side's columns, and in the voucher list the other side's rows */
+  const F=bk.itmF||"";if(!F)return;body.querySelectorAll("table").forEach(tb=>{const hr=tb.querySelector("tr");if(!hr)return;const hs=[...hr.children].map(c=>c.textContent.trim());
+    const isIn=t=>/^(Inwards|आया)/i.test(t),isOut=t=>/^(Outwards|गया)/i.test(t);const hide=hs.map(t=>F==="in"?isOut(t):isIn(t));if(!hide.some(Boolean))return;const keep=hs.findIndex(t=>F==="in"?isIn(t):isOut(t));
+    [...tb.querySelectorAll("tr")].forEach((tr,ri)=>{[...tr.children].forEach((td,ci)=>{if(hide[ci])td.style.display="none"});if(ri&&tr.classList.contains("bkV")&&keep>=0){const cell=tr.children[keep];if(cell&&!cell.textContent.trim())tr.style.display="none"}})})}}
 paintStatic();render();init();
 </script>
 </body>

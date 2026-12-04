@@ -430,3 +430,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   kept hidden with the ISO value, its .value setter mirrors into the text). Accepts 1-4-25, 01/04/2025, 1.4 (year from FY), 010425, 01042025,
   "5 apr 26", "15"; Enter / Tab / blur commits and fires input+change; 📅 opens showPicker(). Period bar: From→Tab→To no longer redraws midway;
   Enter / Apply / leaving applies both. Tested headless (Playwright, local mode).
+- (40) 04-Dec-2026 Stock item screen: item picker (type-to-search datalist + ◀ ▶ previous / next, n / total), filter "Inwards only /
+  Outwards only" (bk.itmF; hides the other side's columns, and in the voucher list the other side's rows), monthly rows only for the Period's
+  months with the opening carried to the Period start (was showing every month from FY start). Tested headless with sample data.
