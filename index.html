@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="491c708107a8">
+<meta name="mc-build" content="a190ac201aa0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -7776,7 +7776,7 @@ function bkStkGroupHtml(R,rows,q){const par=bkSGTree(),I=bk.book.I||{};const has
   const sumX=(n,f)=>n.items.reduce((s,r)=>s+f(r),0)+Object.values(n.kids).reduce((s,c)=>s+sumX(c,f),0);
   const out=[];bk.sgOpen=bk.sgOpen||{};
   const walk=(n,depth,path)=>{Object.values(n.kids).sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{const p=path+"/"+c.name,open=bk.sgOpen[p]!==false;const kg=sumX(c,r=>BK_WT[r.x.u]?r.x.cq*BK_WT[r.x.u]:0),cv=sumX(c,r=>r.x.cv);
-      out.push(`<tr class="bkSg" data-p="${esc(p)}" style="cursor:pointer;font-weight:700;background:${depth?"transparent":"var(--grey-soft)"}">${bkTd(`<span style="padding-left:${depth*14}px">${open?"▾":"▸"} ${esc(c.name)}</span>`)}${bkTd(bkN(sum(c,"ov")),1)}${bkTd(bkN(sum(c,"iv")),1)}${bkTd(bkN(sum(c,"sv")),1)}${bkTd(kg?bkQ(Math.round(kg*100)/100)+" kg":"",1)}${bkTd(bkN(r2(cv)),1)}</tr>`);
+      out.push(`<tr class="bkSg" data-p="${esc(p)}" style="cursor:pointer;font-weight:700;background:${depth?"transparent":"var(--grey-soft)"}">${bkTd(`<span style="padding-left:${depth*14}px">${open?"▾":"▸"} ${esc(c.name)}</span>`)}${(()=>{const K=k=>{const t=sumX(c,r=>BK_WT[r.x.u]?(+r[k]||0)*BK_WT[r.x.u]:0);return t?bkQ(Math.round(t*100)/100)+" kg<br>":""};return bkTd(K("oq")+"<span>"+bkN(sum(c,"ov"))+"</span>",1)+bkTd(K("iq")+bkN(sum(c,"iv")),1)+bkTd(K("sq")+bkN(sum(c,"sv")),1)})()}${bkTd(kg?bkQ(Math.round(kg*100)/100)+" kg":"",1)}${bkTd(bkN(r2(cv)),1)}</tr>`);
       if(open){walk(c,depth+1,p);c.items.forEach(r=>out.push(q(r,depth+1)))}});};
   walk(tree,0,"");tree.items.forEach(r=>out.push(q(r,0)));return out}
 {const _sh=bkStkHtml;bkStkHtml=function(R){const h=_sh(R);if(!(bk.book.SGL||[]).length)return h;
@@ -9603,8 +9603,38 @@ function bkStkFilter(){const body=$("#bkBody");if(!body||bk.tab!=="stk")return;c
     [...tb.querySelectorAll("tr")].forEach((tr,ri)=>{[...tr.children].forEach((td,ci)=>{td.style.display=(F==="in"&&ci===oi)||(F==="out"&&ci===ii)?"none":""});if(!tr.classList.contains("bkIe"))return;
       const name=(tr.children[0]||{}).textContent.trim().toLowerCase(),cell=tr.children[F==="in"?ii:oi],has=!F||cell&&/[1-9]/.test((cell.textContent.split(/\s/)[0]||""));tr.dataset.fh=(q&&!name.includes(q))||!has?"1":"";if(tr.dataset.fh)tr.style.display="none";else if(q||F)tr.style.display=""})})}
 {const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);if(bk.tab!=="stk"||!bk.book)return;const s=$("#stkFind"),f=$("#stkF");
-  if(s){s.oninput=()=>{bk.stkQ=s.value;bkStkFilter()};s.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();const vis=[...document.querySelectorAll("#bkBody tr.bkIe")].filter(r=>r.style.display!=="none");if(vis.length)vis[0].click()}else if(e.key==="Escape"){s.value="";bk.stkQ="";bkStkFilter()}}}
+  if(s){s.oninput=()=>{bk.stkQ=s.value;if(s.value.trim()&&Object.values(bk.sgOpen||{}).some(v=>v===false)){bk.sgOpen={};const pos=s.selectionStart;renderBk();const n=$("#stkFind");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}return}bkStkFilter()};s.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();const vis=[...document.querySelectorAll("#bkBody tr.bkIe")].filter(r=>r.style.display!=="none");if(vis.length)vis[0].click()}else if(e.key==="Escape"){s.value="";bk.stkQ="";bkStkFilter()}}}
   if(f)f.onchange=()=>{bk.itmF=f.value;renderBk()};if((bk.stkQ||"")||bk.itmF){if(bk.stkQ){bk.sgOpen=bk.sgOpen||{}}bkStkFilter()}}}
+/* Stock Summary "Inwards only" / "Outwards only": not just a hidden column — a proper view with quantity and value at every level (item and
+   stock group), rate, bills vs. other movements, the main party, and for outwards the sale value and gross profit */
+function bkStkIO(R,F){const P=R.per||bkPer(),S=R.SK,B=R.before&&R.before.SK,bo={},I=bk.book.I||{},L=bk.book.L||{};if(B)B.list.forEach(x=>bo[x.id]=x);
+  const bill={};R.V.forEach(v=>{if(v.del||v.d<P.f||v.d>P.t||!v.gst)return;const sg=v.t==="cn"||v.t==="dn"?-1:1,side=v.t==="sales"||v.t==="cn"?"s":v.t==="purch"||v.t==="dn"?"p":"";if(!side)return;
+    (v.gst.items||[]).forEach(it=>{if(!it.it||!+it.q)return;const o=bill[it.it]=bill[it.it]||{sq:0,sv:0,pq:0,pv:0,sp:{},pp:{}};const q=sg*Math.abs(+it.q),val=sg*Math.abs(+it.v||0),pt=v.gst.party||"";
+      if(side==="s"){o.sq+=q;o.sv+=val;o.sp[pt]=(o.sp[pt]||0)+val}else{o.pq+=q;o.pv+=val;o.pp[pt]=(o.pp[pt]||0)+val}})});
+  const rows=S.list.map(x=>{const b=bo[x.id],oq=b?b.cq:x.oq,ov=b?b.cv:x.ov,iq=b?r2(x.iq-b.iq):x.iq,iv=b?r2(x.iv-b.iv):x.iv,sq=b?r2(x.sq-b.sq):x.sq,o=bill[x.id]||{sq:0,sv:0,pq:0,pv:0,sp:{},pp:{}};
+    const top=m=>{const k=Object.keys(m).filter(Boolean).sort((a,b)=>m[b]-m[a]);return k.length?bkLN(k[0])+(k.length>1?" +"+(k.length-1):""):""};
+    return{x,oq,ov,iq,iv,sq,sv:r2(sq*x.avg),bq:r2(o.sq),bv:r2(o.sv),pq:r2(o.pq),pv:r2(o.pv),gp:r2(o.sv-o.sq*x.avg),sp:top(o.sp),pp:top(o.pp)}}).filter(r=>F==="in"?Math.abs(r.iq)>0.0005:Math.abs(r.sq)>0.0005);
+  const kg=(r,q)=>{const w=BK_WT[(r.x.u||"").toUpperCase()]||BK_WT[r.x.u];return w?q*w:null},Q=(q,u)=>bkQ(Math.round(q*1000)/1000)+(u?" "+esc(u):""),rate=(v,q)=>q?bkN(r2(v/q)):"";
+  const par=typeof bkSGTree==="function"?bkSGTree():{},chain=g=>{const a=[];let k=0;while(g&&k<15){a.unshift(g);g=par[g];if(g==="Primary")g="";k++}return a};
+  const tree={kids:{},items:[]};rows.forEach(r=>{let n=tree;chain((I[r.x.id]||{}).sg||"").forEach(g=>{n=n.kids[g]=n.kids[g]||{kids:{},items:[],name:g}});n.items.push(r)});
+  const all=n=>n.items.concat(...Object.values(n.kids).map(all));
+  const sumF=(rs,f)=>rs.reduce((s,r)=>s+(f(r)||0),0),kgs=(rs,k)=>{let t=0,ok=true;rs.forEach(r=>{const v=kg(r,r[k]);if(v==null){if(Math.abs(r[k])>0.0005)ok=false}else t+=v});return ok?t:null};
+  const td=(x,al,b)=>bkTd(x,al,b);const H=F==="in"?[bt("आइटम / स्टॉक ग्रुप","Particulars"),bt("ओपनिंग मात्रा","Opening qty"),bt("आया मात्रा","Inwards qty"),bt("आया ₹","Inwards value"),bt("औसत रेट","Avg rate"),bt("ख़रीद बिल से","From purchase bills"),bt("मुख्य सप्लायर","Main supplier"),bt("क्लोज़िंग मात्रा","Closing qty"),bt("क्लोज़िंग ₹","Closing value")]
+    :[bt("आइटम / स्टॉक ग्रुप","Particulars"),bt("ओपनिंग मात्रा","Opening qty"),bt("गया मात्रा","Outwards qty"),bt("गया ₹ (लागत पर)","Outwards at cost"),bt("बिक्री ₹ (बिल)","Sales value (bills)"),bt("औसत बिक्री रेट","Avg sale rate"),bt("सकल लाभ","Gross profit"),bt("मुख्य ग्राहक","Main customer"),bt("क्लोज़िंग मात्रा","Closing qty")];
+  const grpRow=(n,depth,p)=>{const rs=all(n),u=" kg",ko=kgs(rs,"oq"),ki=kgs(rs,"iq"),ks=kgs(rs,"sq"),kc=(()=>{let t=0,ok=true;rs.forEach(r=>{const v=kg(r,r.x.cq);if(v==null)ok=false;else t+=v});return ok?t:null})(),qq=v=>v==null?"":bkQ(Math.round(v*100)/100)+u;
+    const iv=sumF(rs,r=>r.iv),sv=sumF(rs,r=>r.sv),bv=sumF(rs,r=>r.bv),bq=kgs(rs,"bq"),gp=sumF(rs,r=>r.gp),pv=sumF(rs,r=>r.pv);const open=(bk.sgOpen||{})[p]!==false;
+    const cells=F==="in"?[qq(ko),"<b>"+qq(ki)+"</b>","<b>"+bkN(r2(iv))+"</b>",ki?rate(iv,ki)+"/kg":"",bkN(r2(pv)),"",qq(kc),bkN(r2(sumF(rs,r=>r.x.cv)))]:[qq(ko),"<b>"+qq(ks)+"</b>","<b>"+bkN(r2(sv))+"</b>",bkN(r2(bv)),bq?rate(bv,bq)+"/kg":"",`<span style="color:${gp<0?"var(--red)":"inherit"}">${bkN(r2(gp))}</span>${bv?"<br><span class='m'>"+(gp/bv*100).toFixed(1)+"%</span>":""}`,"",qq(kc)];
+    return `<tr class="bkSg" data-p="${esc(p)}" style="cursor:pointer;font-weight:700;background:${depth?"transparent":"var(--grey-soft)"}">${td(`<span style="padding-left:${depth*14}px">${open?"▾":"▸"} ${esc(n.name)}</span>`)}${cells.map(x=>td(x,1)).join("")}</tr>`};
+  const itRow=(r,depth)=>{const u=r.x.u,cells=F==="in"?[Q(r.oq,u),"<b>"+Q(r.iq,u)+"</b>","<b>"+bkN(r.iv)+"</b>",rate(r.iv,r.iq),r.pq?Q(r.pq,u)+"<br><span class='m'>"+bkN(r.pv)+"</span>":"<span class='m'>"+esc(bt("दूसरी एंट्री","other entries"))+"</span>",esc(r.pp),Q(r.x.cq,u),bkN(r.x.cv)]
+     :[Q(r.oq,u),"<b>"+Q(r.sq,u)+"</b>","<b>"+bkN(r.sv)+"</b>",r.bq?bkN(r.bv)+(Math.abs(r.bq-r.sq)>0.0005?"<br><span class='m'>"+Q(r.bq,u)+" "+esc(bt("बिल से","on bills"))+"</span>":""):"<span class='m'>"+esc(bt("बिक्री नहीं (खपत / ट्रांसफ़र)","no sale (use / transfer)"))+"</span>",rate(r.bv,r.bq),r.bq?`<span style="color:${r.gp<0?"var(--red)":"inherit"}">${bkN(r.gp)}</span><br><span class='m'>${r.bv?(r.gp/r.bv*100).toFixed(1)+"%":""}</span>`:"",esc(r.sp),Q(r.x.cq,u)];
+    return `<tr class="bkIe" data-id="${esc(r.x.id)}" style="cursor:pointer">${td(`<span style="padding-left:${depth*14+6}px">${esc(r.x.n)}</span>`)}${cells.map(x=>td(x,1)).join("")}</tr>`};
+  const out=[];bk.sgOpen=bk.sgOpen||{};const walk=(n,depth,path)=>{Object.values(n.kids).sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{const p=path+"/"+c.name;out.push(grpRow(c,depth,p));if(bk.sgOpen[p]!==false){walk(c,depth+1,p);c.items.sort((a,b)=>(F==="in"?b.iv-a.iv:b.sv-a.sv)).forEach(r=>out.push(itRow(r,depth+1)))}})};
+  walk(tree,0,"");tree.items.sort((a,b)=>(F==="in"?b.iv-a.iv:b.sv-a.sv)).forEach(r=>out.push(itRow(r,0)));
+  if(!rows.length)return `<div class="empty">${esc(F==="in"?bt("इस अवधि में कोई माल नहीं आया","Nothing came in during this period"):bt("इस अवधि में कोई माल नहीं गया","Nothing went out during this period"))}</div>`;
+  const tot={name:bt("कुल","Grand Total"),kids:{},items:rows};out.push(grpRow(tot,0,"__tot").replace('class="bkSg"','').replace(/[▾▸] /,""));
+  return bkTbl(out,H).replace("<table",'<table data-io="1"')+`<div class="m" style="margin-top:6px">${esc(F==="in"?bt("आया = ख़रीद बिल + स्टॉक जर्नल / उत्पादन / ब्रांच से आया माल; रेट = आया ₹ ÷ मात्रा।","Inwards = purchase bills + stock journal / production / branch receipts; rate = inwards value ÷ quantity."):bt("गया = बिक्री + खपत / ब्रांच को भेजा माल, लागत (औसत) पर; बिक्री ₹ बिल की रक़म; सकल लाभ = बिक्री − बेची मात्रा × औसत लागत।","Outwards = sales + consumption / branch transfers at average cost; sales value from the bills; gross profit = sales − quantity sold × average cost."))}</div>`}
+{const _sh=bkStkHtml;bkStkHtml=function(R){const h=_sh(R),F=bk.itmF||"";if(!F)return h;const k=h.indexOf('<div style="overflow-x:auto">');if(k<0)return h;let head=h.slice(0,k);return head+bkStkIO(R,F)}}
+{const _sf=bkStkFilter;bkStkFilter=function(){const tb=document.querySelector('#bkBody table[data-io]');if(!tb)return _sf();const q=(bk.stkQ||"").trim().toLowerCase();tb.querySelectorAll("tr.bkIe").forEach(tr=>{const n=(tr.children[0]||{}).textContent.trim().toLowerCase();tr.style.display=q&&!n.includes(q)?"none":""})}}
 paintStatic();render();init();
 </script>
 </body>
