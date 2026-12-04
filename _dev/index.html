@@ -7239,8 +7239,8 @@ function bkUnitNorm(u){u=String(u||"").toUpperCase().replace(/[^A-Z]/g,"");if(/^
 function bkStock(V){const I=bkItems(),fy=bk.fy,S={};I.forEach(x=>{const op=(x.op&&x.op[fy])||{};S[x.id]={id:x.id,n:x.n,u:x.u||"",hsn:x.hsn||"",oq:+op.q||0,ov:r2(op.v),iq:0,iv:0,sq:0,mv:[],lp:0}});
   (V||bkV().filter(v=>v.d>=fy+"-04-01")).forEach(v=>{if(v.del)return;if(v.gst)(v.gst.items||[]).forEach(it=>{const s0=it.it&&S[it.it];if(!s0||!(+it.q))return;const q=Math.abs(+it.q);
       if(v.t==="purch"){s0.iq+=q;s0.iv=r2(s0.iv+Math.abs(+it.v||0));if(+it.p)s0.lp=Math.abs(+it.p)}else if(v.t==="dn"){s0.iq-=q;s0.iv=r2(s0.iv-Math.abs(+it.v||0))}else if(v.t==="sales")s0.sq+=q;else if(v.t==="cn")s0.sq-=q;
-      s0.mv.push({id:v.id,d:v.d,t:v.t,q:(v.t==="purch"||v.t==="cn")?q:-q,p:it.p,party:v.gst.party})});
-    (v.inv||[]).forEach(it=>{const s0=it.it&&S[it.it];if(!s0||!(+it.q))return;const q=+it.q;if(q>0){s0.iq+=q;s0.iv=r2(s0.iv+Math.abs(+it.v||0));if(+it.v)s0.lp=Math.abs(+it.v)/q}else s0.sq+=-q;s0.mv.push({id:v.id,d:v.d,t:v.t,q,p:it.q?Math.abs(+it.v||0)/Math.abs(q):0})})});
+      s0.mv.push({id:v.id,v,d:v.d,t:v.t,q:(v.t==="purch"||v.t==="cn")?q:-q,p:it.p,party:v.gst.party,val:Math.abs(+it.v||0),inv:v.t==="purch"})});
+    (v.inv||[]).forEach(it=>{const s0=it.it&&S[it.it];if(!s0||!(+it.q))return;const q=+it.q;if(q>0){s0.iq+=q;s0.iv=r2(s0.iv+Math.abs(+it.v||0));if(+it.v)s0.lp=Math.abs(+it.v)/q}else s0.sq+=-q;s0.mv.push({id:v.id,v,d:v.d,t:v.t,q,p:it.q?Math.abs(+it.v||0)/Math.abs(q):0,val:Math.abs(+it.v||0),inv:q>0})})});
   const list=Object.values(S).map(x=>{const dq=x.oq+x.iq,val=x.ov+x.iv;let avg=dq>0&&val>0?val/dq:(x.oq>0&&x.ov>0?x.ov/x.oq:x.lp||0);x.cq=Math.round((x.oq+x.iq-x.sq)*1000)/1000;x.avg=r2(avg);x.cv=r2(x.cq>0?x.cq*avg:0);x.neg=x.cq<-0.0005;x.outV=r2(x.sq*avg);return x});
   return{list,cv:r2(list.reduce((s,x)=>s+x.cv,0)),ov:r2(list.reduce((s,x)=>s+x.ov,0)),neg:list.filter(x=>x.neg)}}
 /* Stock Summary like Tally: opening at From, inward, outward (at cost), closing — for the chosen period */
@@ -9193,6 +9193,19 @@ function bkDateText(el){if(el.__dt||el.type!=="date"||el.closest(".noDT"))return
   const F=bk.itmF||"";if(!F)return;body.querySelectorAll("table").forEach(tb=>{const hr=tb.querySelector("tr");if(!hr)return;const hs=[...hr.children].map(c=>c.textContent.trim());
     const isIn=t=>/^(Inwards|आया)/i.test(t),isOut=t=>/^(Outwards|गया)/i.test(t);const hide=hs.map(t=>F==="in"?isOut(t):isIn(t));if(!hide.some(Boolean))return;const keep=hs.findIndex(t=>F==="in"?isIn(t):isOut(t));
     [...tb.querySelectorAll("tr")].forEach((tr,ri)=>{[...tr.children].forEach((td,ci)=>{if(hide[ci])td.style.display="none"});if(ri&&tr.classList.contains("bkV")&&keep>=0){const cell=tr.children[keep];if(cell&&!cell.textContent.trim())tr.style.display="none"}})})}}
+/* the item screen reads the very movements the Stock Summary counted (it used to miss some, e.g. in the all-states view) */
+{const _im=bkItemMv;bkItemMv=function(R,id){const S=R&&R.SK&&(R.SK.list||[]).find(x=>x.id===id);if(S&&S.mv&&S.mv.length&&S.mv.every(m=>m.v))return S.mv.map(m=>({v:m.v,q:m.q,val:m.val||0,party:m.party||"",rate:+m.p||0,inv:!!m.inv})).sort((a,b)=>a.v.d<b.v.d?-1:a.v.d>b.v.d?1:0);return _im(R,id)}}
+/* Stock Summary: find an item (type — rows narrow down; Enter opens it) and Inwards only / Outwards only, the same switch as on the item screen */
+{const _sh=bkStkHtml;bkStkHtml=function(R){let h=_sh(R);const f=bk.itmF||"";const bar=`<div class="filters noPrint" style="align-items:center"><input id="stkFind" placeholder="${esc(bt("आइटम ढूँढें — नाम लिखें, Enter से खोलें","Find item — type, Enter opens it"))}" value="${esc(bk.stkQ||"")}" style="flex:1;min-width:200px;max-width:380px;padding:5px 8px;margin:0" autocomplete="off">
+   <select id="stkF" style="width:auto;padding:5px 8px;margin:0"><option value=""${f?"":" selected"}>${esc(bt("आया + गया (सब)","Inwards + Outwards"))}</option><option value="in"${f==="in"?" selected":""}>${esc(bt("सिर्फ़ आया (Inwards)","Inwards only"))}</option><option value="out"${f==="out"?" selected":""}>${esc(bt("सिर्फ़ गया (Outwards)","Outwards only"))}</option></select></div>`;
+  const i=h.indexOf('<div class="filters">');return i>=0?h.slice(0,i)+bar+h.slice(i):bar+h}}
+function bkStkFilter(){const body=$("#bkBody");if(!body||bk.tab!=="stk")return;const q=(bk.stkQ||"").trim().toLowerCase(),F=bk.itmF||"";
+  body.querySelectorAll("table").forEach(tb=>{const hr=tb.querySelector("tr");if(!hr)return;const hs=[...hr.children].map(c=>c.textContent.trim());const ii=hs.findIndex(t=>/^(Inwards|आया)/i.test(t)),oi=hs.findIndex(t=>/^(Outwards|गया)/i.test(t));if(ii<0||oi<0)return;
+    [...tb.querySelectorAll("tr")].forEach((tr,ri)=>{[...tr.children].forEach((td,ci)=>{td.style.display=(F==="in"&&ci===oi)||(F==="out"&&ci===ii)?"none":""});if(!tr.classList.contains("bkIe"))return;
+      const name=(tr.children[0]||{}).textContent.trim().toLowerCase(),cell=tr.children[F==="in"?ii:oi],has=!F||cell&&/[1-9]/.test((cell.textContent.split(/\s/)[0]||""));tr.dataset.fh=(q&&!name.includes(q))||!has?"1":"";if(tr.dataset.fh)tr.style.display="none";else if(q||F)tr.style.display=""})})}
+{const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);if(bk.tab!=="stk"||!bk.book)return;const s=$("#stkFind"),f=$("#stkF");
+  if(s){s.oninput=()=>{bk.stkQ=s.value;bkStkFilter()};s.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();const vis=[...document.querySelectorAll("#bkBody tr.bkIe")].filter(r=>r.style.display!=="none");if(vis.length)vis[0].click()}else if(e.key==="Escape"){s.value="";bk.stkQ="";bkStkFilter()}}}
+  if(f)f.onchange=()=>{bk.itmF=f.value;renderBk()};if((bk.stkQ||"")||bk.itmF){if(bk.stkQ){bk.sgOpen=bk.sgOpen||{}}bkStkFilter()}}}
 paintStatic();render();init();
 </script>
 </body>
