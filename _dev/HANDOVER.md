@@ -436,3 +436,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (40b) Stock Summary gets the same tools: "Find item" (rows narrow while typing, Enter opens the first, Esc clears) and the shared
   Inwards only / Outwards only switch (bk.itmF, same as the item screen). Item screen now reads SK.mv (bkStock movements carry v / val / inv),
   so it shows exactly what the Summary counted (PBC-003 showed 17 kg in the Summary but 0 on the item screen).
+- (40c) Stock Summary Inwards only / Outwards only is now its own view (bkStkIO), not a hidden column: qty + value at item AND stock-group
+  level (kg totals), avg rate, purchase-bill part / main supplier (in); outwards at cost, sales value from bills, avg sale rate, gross profit
+  and GP %, main customer (out); only items that moved that way; grouped like the summary, search narrows rows (expands collapsed groups).
+  Normal view's group rows now show kg as well as ₹ for opening / inwards / outwards.
