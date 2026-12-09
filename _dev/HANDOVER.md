@@ -440,3 +440,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   level (kg totals), avg rate, purchase-bill part / main supplier (in); outwards at cost, sales value from bills, avg sale rate, gross profit
   and GP %, main customer (out); only items that moved that way; grouped like the summary, search narrows rows (expands collapsed groups).
   Normal view's group rows now show kg as well as ₹ for opening / inwards / outwards.
+- (41) 09-Dec-2026 Dashboard drill-down: each "Business at a glance" warning has "See records ›" (bkBizDetail: slow stock with last sale /
+  days idle, customers who stopped with usual gap / last bill / due now, month-wise gross margin + lowest-margin items of the month,
+  negative stock, sales by customer with cumulative share, working capital → Outstanding). Tiles open their report (P&L, Outstanding,
+  Stock, Ratios, Pricing) or the matching record. Rows open the ledger / item. Data kept in bk._biz at render.
