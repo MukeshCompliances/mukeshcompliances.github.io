@@ -521,3 +521,9 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   the Haryana book. Added "Each state on its own" block in the all-states dashboard: bkBizHtml wrapper runs each member book
   (window.__consRaw stashed by the active bkConsLoad; cons renders through consRO) with the same period transform and lists that
   state's watch-outs (HR: customer A 61.5%, slow ₹[amt], 187 vs 115 days; MH: customer B 28.9%, slow ₹[amt]). Tested t/warnc.js.
+- (55) 09-Dec-2026 Compared with the user's Tally group-company P&L Nov-26 (ABC Group Co): sales, purchases, direct / indirect
+  expenses, indirect income match to the paisa; only stock differed (ours opening [amt] / closing [amt] vs Tally
+  [amt] / [amt]). Cause: the all-states view valued merged items together (branch transfer prices mixed into the
+  average). Fix: cons bkReport wrapper values stock per state (member book swapped in, cached bk._consSk) and adds up (bkSkSum for
+  R.SK / before.SK). Now opening [amt] (Tally −5,207.12), closing [amt] (Tally +46,400.69), GP [amt]
+  (Tally [amt]). Rest = item average cost; needs Tally's item-wise Stock Summary to find.
