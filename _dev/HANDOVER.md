@@ -461,3 +461,18 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   {"YYYY-MM-DD": value}; the all-states view sums members' tcs (only dates every member has). bkReport (R and R.before), bkStockAt,
   bkXStock use it when the date matches, so P&L, GP, balance sheet, dashboard and the month-wise GP table equal Tally's figures; ✔ / ≈ mark
   Tally value vs our average-cost working. Not tested against a live Tally (bridge not reachable); logic tested headless.
+- (45) 09-Dec-2026 bk63 Tally parity pack:
+  - Alt+C / "Month-wise columns" button on P&L and Balance Sheet (also the all-states view): one column per month of the period
+    (P&L via bkPerPL(bkRepFor(f,t)), BS = position at each month end) + Total; group rows expand to ledgers via the existing
+    ▸/▾ + Detailed (Alt+F1) mechanism; ⬇ Excel (bkTblXl). Cached in bk._colC on bkFp.
+  - Item-wise Tally closing stock: tlStockMonths also fetches CLOSINGBALANCE; book.tcsI[y]={n:[names],d:{date:[[idx,q,v]]}};
+    bkSkTally patches R.SK / R.before.SK / bkStockAt (Stock Summary, profit, godown use Tally's qty & value); cons sums by name (bkTcsIPack).
+  - Voucher type names: sync stores rec.vt; form shows #bvVT (most used first) and numbers per type (bkSeriesVT); saved as rec.vt;
+    Tally export uses v.vt; Day Book / registers / ledger show it.
+  - Header "Sales / Purchase ledger (all lines)" #bvHL sets every item line (and new lines).
+  - e-Invoice QR in invoice print (qrcode-generator 1.4.4 from cdnjs, x.qr kept up to 4000 chars); Payment / Receipt / Contra print in Tally
+    layout (Account / bill refs / Through / On Account of / words / signatures); other vouchers use the voucher-type name as title.
+  - Ledger condensed: "(as per details)" when several opposite ledgers. Stock Summary: 🏬 Godown-wise switch (from batch allocations).
+  - Sales register: 💹 Show Profit (Ctrl+F7) — bill-wise GP at average cost.
+  - Bill-wise outstanding already uses Tally refs (bkPartyBills, v.bw) — no change.
+  Tested headless with sample data (t/p63.js, t/qr.js). Not tested against live Tally (needs a Tally Sync for vt / tcsI / QR).
