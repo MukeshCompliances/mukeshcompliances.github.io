@@ -451,3 +451,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   open with Enter (window capture listener on data-kb).
 - (42b) Slow stock: last sold / used and last came in from ALL loaded books (any year); slow = no movement in or out for 90 days (new stock
   is not "slow"); detail shows Last sold / used, Last came in, Lying for (days + band 3–6 m / 6–12 m / 1 yr+); header "as on <date> · n items · ₹".
+- (43) 09-Dec-2026 Dashboard record sheets: wide (#sheet.bkWide, cleared by openSheet wrapper), compact rows, Total row in every list,
+  ⬇ Excel (ExcelJS, CSV fallback) and 🖨 Print / PDF of what is shown (bkSheetXl / bkSheetPrint). Gross-margin record is now Tally's
+  monthly trading account: sales, opening stock, purchases, direct exp., closing stock (bkStockAt at month end, FY opening on 1 Apr), cost
+  of sales, GP, GP %, and "Why different" (pts vs average; negative direct expenses with the credit vouchers; bought far more than sold;
+  stock fell; items sold below cost; month not complete). Tap a month → that month's P&L.
