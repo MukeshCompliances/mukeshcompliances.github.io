@@ -527,3 +527,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   average). Fix: cons bkReport wrapper values stock per state (member book swapped in, cached bk._consSk) and adds up (bkSkSum for
   R.SK / before.SK). Now opening [amt] (Tally −5,207.12), closing [amt] (Tally +46,400.69), GP [amt]
   (Tally [amt]). Rest = item average cost; needs Tally's item-wise Stock Summary to find.
+- (56) 09-Dec-2026 Remaining stock gap (₹[amt]–₹[amt] per date, HR Oct-26 −1.7k, MH Oct-26 +6.9k, HR Mar-26 +34.8k): our batch-wise
+  valuation (bk28 bkBatchClose) had to GUESS which batch the opening stock sits in. Sync now brings the item master's opening batch
+  allocations (StockItem BATCHALLOCATIONS.LIST: batch, godown, opening qty/value) into I[id].ob[fy]; bkBatchCalc wrapper uses them and
+  values each batch at (opening value + inward value)/(opening qty + inward qty). Unit-tested (t/ob.js); real effect needs one sync.
+  Note: plain item average (no batches) would be ₹[amt] off on HR Oct-26 — batch-wise is what Tally does here.
