@@ -502,3 +502,9 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (50) 09-Dec-2026 USER RULE: "har chiz voucher-wise sync ho, calculation vouchers se" — no date-wise figures from Tally.
   bkTcs / bkTcsI now always null (so (44)/(45) stock overrides are off), tlStockMonths / tlLedMonths are no-ops (sync is vouchers +
   masters only). Stock, GP, P&L, BS = vouchers at average cost (same as before (44)). Do NOT bring back Tally month-end figures.
+- (51) 09-Dec-2026 Renames in Tally are understood (user: "system ko samajhna chahiye ki naam change hua h"). Sync fetches GUID of
+  ledgers and stock items; L[id].gu / I[id].gu (≤6) + aka (old names). bkTallyApply matches by GUID first, then name / old names; a
+  GUID match with a new name renames in place (same id, history kept, old name in aka). On a check sync, a src:"tally" ledger / item
+  not in Tally's list any more gets op[fy]=0 + tlGone (was the MH ₹[amt] opening difference: renamed GST ledgers kept their old
+  openings); bkL hides tlGone ledgers with no opening and no entries. Vouchers move to the new name by themselves (bkTlSig uses names).
+  Fixed: opening patch used to overwrite other ledger fields in Lp (now merged). Unit-tested (t/ren.js); needs one sync on real data.
