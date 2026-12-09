@@ -9651,6 +9651,41 @@ function bkCashAt(l,d,skip){let b=bkOp(l);bkV().forEach(v=>{if(v.id===skip||v.d>
     if(d.d){const cash=[...new Set((p.ln||[]).filter(x=>(bk.book.L[x.l]||{}).g==="cash"&&x.a<0).map(x=>x.l))];for(const l of cash){const own=(p.ln||[]).filter(x=>x.l===l).reduce((a,x)=>a+(+x.a||0),0),bal=r2(bkCashAt(l,d.d,me)+own);
       if(bal<-0.005){const w=bt(`${bkLN(l)} ${bkDt(d.d)} को माइनस हो जाएगा (${bkN(bal)})`,`${bkLN(l)} goes negative on ${bkDt(d.d)} (${bkN(bal)})`);return Object.assign({},p,{warn:p.warn?p.warn+" · "+w:w})}}}}catch(e){console.warn("entry rules",e)}return p}}
 
+/* Rule 7 — GST (sales / purchase / notes):
+   · the party's state is read from its GSTIN first (first two digits), then from its state field — so IGST vs CGST+SGST follows the GSTIN;
+   · a party outside India (country set, not India, no GSTIN) is an inter-state supply (IGST);
+   · rates must be GST rates (0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40) → otherwise a warning;
+   · a party GSTIN that fails the GSTIN check → warning; GST charged on a purchase from a party without GSTIN → warning (no ITC). */
+const BK_GST_RATES=[0,0.1,0.25,1,1.5,3,5,6,7.5,12,18,28,40];
+{const _p=bkPost;bkPost=function(d){if(!d||!["sales","purch","cn","dn"].includes(d.t)||!bk.book||!d.gst||!d.gst.party)return _p.apply(this,arguments);
+  const P=(bk.book.L||{})[d.gst.party];if(!P)return _p.apply(this,arguments);const gin=String(P.gstin||"").toUpperCase().trim(),st0=P.st;let st=st0;
+  if(gin&&/^\d{2}/.test(gin)&&bkGstinOk(gin))st=gin.slice(0,2);else if(!gin&&P.cty&&!/^india$/i.test(String(P.cty).trim()))st="97";
+  let p;if(st!==st0){P.st=st;try{p=_p.apply(this,arguments)}finally{if(st0===undefined)delete P.st;else P.st=st0}}else p=_p.apply(this,arguments);
+  if(!p||p.err)return p;const w=[];const bad=[...new Set((d.gst.items||[]).map(it=>+it.r||0).filter(r=>!BK_GST_RATES.includes(r)))];if(bad.length)w.push(bt("GST रेट सही नहीं: ","Not a GST rate: ")+bad.join(", ")+"%");
+  if(gin&&!bkGstinOk(gin))w.push(bt("पार्टी का GSTIN सही नहीं: ","Party GSTIN looks wrong: ")+gin);
+  if((d.t==="purch"||d.t==="dn")&&!gin&&(d.gst.items||[]).some(it=>+it.r>0)&&st!=="97")w.push(bt("बिना GSTIN वाले सप्लायर पर GST — इसका ITC नहीं मिलेगा","GST on a supplier without GSTIN — no ITC on this"));
+  if(w.length)p=Object.assign({},p,{warn:(p.warn?p.warn+" · ":"")+w.join(" · ")});return p}}
+
+/* Rule 8 — TDS at entry: booking an expense (contract / freight, professional, rent, commission, interest) to a supplier without a TDS
+   line, when the bill or the year's total with that supplier crosses the limit of that section → warning with the TDS amount. */
+{const _p=bkPost;bkPost=function(d){const p=_p.apply(this,arguments);try{if(!p||p.err||!d||!bk.book||bk.cons||!["purch","jrnl","pay"].includes(d.t))return p;const L=bk.book.L||{},TL=bkTdsLeds();
+    if((p.ln||[]).some(x=>TL[x.l]&&TL[x.l].k==="pay"))return p;const party=(p.ln||[]).find(x=>(L[x.l]||{}).g==="scr");if(!party)return p;const PL=L[party.l]||{};
+    const by={};(p.ln||[]).forEach(x=>{const l=L[x.l]||{};if(!(x.a>0)||!["dexp","iexp","fa"].includes(l.g))return;const sec=bkTdsSec(l.n);if(!["c","j","i","h","a"].includes(sec))return;by[sec]=r2((by[sec]||0)+x.a)});
+    const secs=Object.keys(by);if(!secs.length)return p;const me=bk._editId,y=bkFyOfD(d.d||todayStr()),ym=(d.d||todayStr()).slice(0,7),w=[];
+    secs.forEach(sec=>{const S=BK_TDS[sec];let yr=0,mo=0;bkV().forEach(v=>{if(v.id===me||bkFyOfD(v.d)!==y)return;if(!(v.ln||[]).some(x=>x.l===party.l))return;(v.ln||[]).forEach(x=>{const l=L[x.l]||{};if(x.a>0&&["dexp","iexp","fa"].includes(l.g)&&bkTdsSec(l.n)===sec){yr+=+x.a;if(v.d.slice(0,7)===ym)mo+=+x.a}})});
+      const amt=by[sec],cross=sec==="c"?(amt>S[3]||yr+amt>S[4]):sec==="i"?(mo+amt>S[3]):(yr+amt>S[3]);if(!cross)return;
+      const rate=bkTdsRate(sec,bkPanOf(PL),Object.keys(L).filter(k=>(p.ln||[]).some(x=>x.l===k)).map(k=>L[k].n).join(" ")),base=yr>0&&sec!=="c"&&sec!=="i"&&yr<=S[3]?yr+amt:amt;
+      w.push(`TDS ${S[0]} `+(rate==null?bt("(PAN नहीं — 20%)","(no PAN — 20%)"):`@${rate}%`)+` ≈ ₹${bkN(r2(base*(rate==null?20:rate)/100))} `+bt("काटना है — TDS लेजर की लाइन जोड़ें","due — add the TDS ledger line"))});
+    if(w.length)return Object.assign({},p,{warn:(p.warn?p.warn+" · ":"")+w.join(" · ")})}catch(e){console.warn("tds rule",e)}return p}}
+
+/* Rule 9 — bill-wise at entry: an "Agst Ref" must name a bill that is still pending for that party, and cannot settle more than is
+   pending on it → warning (as Tally shows the pending bills and their balance). */
+{const _p=bkPost;bkPost=function(d){const p=_p.apply(this,arguments);try{if(!p||p.err||!d||!bk.book||bk.cons||!(d.bw||[]).length)return p;const me=bk._editId,w=[],used={};
+    (d.bw||[]).filter(b=>b.tp==="agst"&&b.l&&Math.abs(+b.a||0)>=0.005).forEach(b=>{const k=b.l+"|"+String(b.ref||"").trim().toLowerCase();used[k]=r2((used[k]||0)+Math.abs(+b.a||0))});
+    Object.keys(used).forEach(k=>{const[l,ref]=k.split("|");const P=bkPartyBills(bkV(),l,null,me),bl=P.pend.find(x=>x.ref===ref);
+      if(!bl)w.push(bt(`${bkLN(l)}: बिल "${ref}" बाक़ी नहीं है`,`${bkLN(l)}: bill "${ref}" is not pending`));else if(used[k]-bl.left>0.005)w.push(bt(`${bkLN(l)}: बिल ${bl.no} पर बाक़ी सिर्फ़ ₹${bkN(bl.left)}`,`${bkLN(l)}: only ₹${bkN(bl.left)} pending on bill ${bl.no}`))});
+    if(w.length)return Object.assign({},p,{warn:(p.warn?p.warn+" · ":"")+w.join(" · ")})}catch(e){console.warn("bill rule",e)}return p}}
+
 paintStatic();render();init();
 </script>
 </body>

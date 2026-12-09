@@ -547,3 +547,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   ledgers) + all-states = sum of states. RUN IT AFTER EVERY CHANGE; all must pass before deploy. 58/58 now.
   Rule 6 (entry, like Tally): supplier bill no. once per party per year (stop), voucher no. once per type per year (stop), cash below
   zero on the date → warning in the summary. bkVForm records bk._editId so editing doesn't clash with itself.
+- (59) 09-Dec-2026 Rules 7–9 (entry, all as warnings in the voucher summary, Tally-like), suite 72/72:
+  R7 GST: party state from GSTIN first (fixes IGST vs CGST+SGST when the state field is wrong), foreign party (cty ≠ India, no GSTIN)
+  = inter-state, non-GST rate warned (BK_GST_RATES), bad party GSTIN warned, GST on purchase from unregistered → "no ITC".
+  R8 TDS: expense (194C/J/I/H/A by ledger name) to a supplier without a TDS line crossing the single-bill / yearly / monthly(194I)
+  limit (BK_TDS) → "TDS 194x @r% ≈ ₹x due". R9 bill-wise: Agst Ref must be a pending bill of that party and not more than pending.
