@@ -456,3 +456,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   monthly trading account: sales, opening stock, purchases, direct exp., closing stock (bkStockAt at month end, FY opening on 1 Apr), cost
   of sales, GP, GP %, and "Why different" (pts vs average; negative direct expenses with the credit vouchers; bought far more than sold;
   stock fell; items sold below cost; month not complete). Tap a month → that month's P&L.
+- (44) 09-Dec-2026 GP = Tally: Tally Sync (tlStockMonths, current + previous FY) fetches the closing stock value Tally shows at every month
+  end and at 31 March (Collection StockItem CLOSINGVALUE with SVFROM = 1 Apr, SVTO = month end; sign handled), stored as book.tcs
+  {"YYYY-MM-DD": value}; the all-states view sums members' tcs (only dates every member has). bkReport (R and R.before), bkStockAt,
+  bkXStock use it when the date matches, so P&L, GP, balance sheet, dashboard and the month-wise GP table equal Tally's figures; ✔ / ≈ mark
+  Tally value vs our average-cost working. Not tested against a live Tally (bridge not reachable); logic tested headless.

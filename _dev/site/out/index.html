@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="84b466b35d4a">
+<meta name="mc-build" content="f7a262758a8d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6745,18 +6745,19 @@ bkConsLoad=async function(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
   if(mode!=="db"){const s0=bkLocal();ids.forEach(id=>{if(s0.books[id])books[id]=s0.books[id];vms[id]={};for(const k in s0.vm){const d=s0.vm[k];if(d.pid===id&&d.fy>=fy&&d.fy<=Math.max(fy,bk.fyTo||0))vms[id][k]=d}})}
   else await Promise.all(ids.map(async id=>{try{const d=await appDb.collection("bk_books").doc(id).get();if(d.exists)books[id]=d.data()}catch(e){}
     try{const yrs=[];for(let y=fy;y<=Math.max(fy,bk.fyTo||0)&&yrs.length<10;y++)yrs.push(y);const q=await appDb.collection("bk_vm").where("pid","==",id).where("fy","in",yrs).get();vms[id]={};q.docs.forEach(x=>vms[id][x.id]=x.data())}catch(e){vms[id]={}}}));
-  const use=ids.filter(id=>books[id]),notStarted=ids.filter(id=>!books[id]),L={},I={},map={},imap={},cs={},V={},src={};
+  const use=ids.filter(id=>books[id]),notStarted=ids.filter(id=>!books[id]),L={},I={},map={},imap={},cs={},tcs={},tcsN={},V={},src={};
   use.forEach(id=>{const B=books[id];map[id]={};imap[id]={};
     Object.keys(B.L||{}).forEach(l=>{const x=B.L[l];if(x.del)return;const k=bkMergeKey(x);map[id][l]=k;const y=L[k]=L[k]||{n:x.n,g:x.g,op:{},gstin:"",st:""};if(!y.gstin&&x.gstin){y.gstin=x.gstin;y.st=x.st}y.op[fy]=r2((y.op[fy]||0)+r2(x.op&&x.op[fy]||0));
       (src[k]=src[k]||[]).push({sc:(B.gstin||"").slice(0,2)||B.st||"",n:x.n,op:r2(x.op&&x.op[fy]||0)})});
     Object.keys(B.I||{}).forEach(i=>{const x=B.I[i];if(x.del)return;const k="ci:"+x.n.toLowerCase();imap[id][i]=k;const y=I[k]=I[k]||{n:x.n,hsn:x.hsn,u:x.u,r:x.r,op:{}};if(x.sg&&!y.sg)y.sg=x.sg;const o=(x.op&&x.op[fy])||{};const yo=y.op[fy]=y.op[fy]||{q:0,v:0};yo.q+=+o.q||0;yo.v=r2(yo.v+r2(o.v))});
     if(B.cs&&B.cs[fy])cs[fy]=r2((cs[fy]||0)+B.cs[fy]);
+    if(B.tcs)Object.keys(B.tcs).forEach(d=>{tcs[d]=r2((tcs[d]||0)+(+B.tcs[d]||0));tcsN[d]=(tcsN[d]||0)+1});
     const all={};for(const k in vms[id]){const v=vms[id][k].v||{};for(const vid in v){const x=v[vid];if(!all[vid]||(x.at||"")>(all[vid].at||"")||((x.at||"")===(all[vid].at||"")&&all[vid].del&&!x.del))all[vid]=x}}
     const sc=(B.gstin||"").slice(0,2)||B.st||"";
     Object.keys(all).forEach(vid=>{const x=all[vid];if(x.del||!x.d)return;const nx=JSON.parse(JSON.stringify(x));nx.ln=(x.ln||[]).map(y=>({l:map[id][y.l]||"c:?",a:y.a}));
       if(nx.gst){nx.gst.party=map[id][x.gst.party];nx.gst.items=(x.gst.items||[]).map(y=>Object.assign({},y,{l:map[id][y.l],it:y.it?imap[id][y.it]:undefined}))}if(x.inv)nx.inv=x.inv.map(y=>Object.assign({},y,{it:imap[id][y.it]})).filter(y=>y.it);if(x.bat)nx.bat=x.bat.map(y=>Object.assign({},y,{it:imap[id][y.it]})).filter(y=>y.it);if(x.bw)nx.bw=x.bw.map(y=>Object.assign({},y,{l:map[id][y.l]}));nx.nar="["+sc+"] "+(x.nar||"");V[id+":"+vid]=nx})});
   const first=books[use[0]]||{};
-  return{book:{pid,name:first.name||"",gstin:"",st:first.st||"",L,I,cs,info:first.info||{},SGL:[...new Set(use.flatMap(id=>books[id].SGL||[]))],hsnDef:(use.map(id=>books[id].hsnDef).find(Boolean)||""),misHist:(use.map(id=>books[id].misHist).find(Boolean)||null),ys:(use.map(id=>+books[id].ys).find(Boolean)||0),fy0:Math.min(...use.map(id=>+books[id].fy0||9999))<9999?Math.min(...use.map(id=>+books[id].fy0||9999)):0},vm:{cons:{pid,fy,v:V}},info:{src,use:use.map(id=>({id,g:books[id].gstin||"",n:books[id].name||"",biz:(bkUnits(bkPidParts(id).pid).find(u=>u.id===id)||{}).biz||""})),skipped:[],notStarted,gst:/~GST~/.test(pid)}}};
+  return{book:{pid,name:first.name||"",gstin:"",st:first.st||"",L,I,cs,tcs:(()=>{const o={};Object.keys(tcs).forEach(d=>{if(tcsN[d]===use.length)o[d]=tcs[d]});return o})(),info:first.info||{},SGL:[...new Set(use.flatMap(id=>books[id].SGL||[]))],hsnDef:(use.map(id=>books[id].hsnDef).find(Boolean)||""),misHist:(use.map(id=>books[id].misHist).find(Boolean)||null),ys:(use.map(id=>+books[id].ys).find(Boolean)||0),fy0:Math.min(...use.map(id=>+books[id].fy0||9999))<9999?Math.min(...use.map(id=>+books[id].fy0||9999)):0},vm:{cons:{pid,fy,v:V}},info:{src,use:use.map(id=>({id,g:books[id].gstin||"",n:books[id].name||"",biz:(bkUnits(bkPidParts(id).pid).find(u=>u.id===id)||{}).biz||""})),skipped:[],notStarted,gst:/~GST~/.test(pid)}}};
 /* P&L with internal transfers on their own lines */
 function bkPlHtml(R){const line=(a,b,bo,c)=>`<tr${c?` style="background:${c}"`:""}>${bkTd(esc(a),0,bo)}${bkTd(bkN(b),1,bo)}</tr>`,grp=(g,sign)=>R.G(g).filter(l=>Math.abs(R.B[l.id]||0)>=0.005).map(l=>`<tr class="bkLg" data-id="${esc(l.id)}" style="cursor:pointer">${bkTd("&nbsp;&nbsp;"+esc(l.n))}${bkTd(bkN(sign*(R.B[l.id]||0)),1)}</tr>`).join("");
   const tr="#f3f0ff",rows=[`<tr><td colspan="2" style="padding:6px;font-weight:700">${esc(bt("ट्रेडिंग खाता","Trading Account"))}</td></tr>`,line(bt("बिक्री (बाहर)","Sales (outside)"),r2(R.sales-R.bOut),1),grp("sales",-1)];
@@ -7977,6 +7978,7 @@ async function tlPull(co){const now=bkFyOfD(todayStr());let y0=await tlFirstYear
   const tot={l:0,i:0,v:0,u:0,skipped:0,years:[],chk:{n:0,fixed:0,fresh:0,op:0,del:0,held:0,full:true}};
   for(let y=y0;y<=last;y++){tlState.msg=bt(`Tally से FY ${y}-${String(y+1).slice(2)} आ रहा है…`,`Bringing FY ${y}-${String(y+1).slice(2)} from Tally…`);try{tlPaint()}catch(e){}
     const X=await tlPullYear(co,y);if(!X.VS.length&&y<bk.fy&&!X.LG.some(l=>l.op))continue;const r=await tlApplyYear(X,y);
+    if(y>=now-1)try{await tlStockMonths(co,y)}catch(e){console.warn("stock months",e)}
     ["l","i","v","u","skipped"].forEach(k=>tot[k]+=r[k]||0);if(r.chk){["n","fixed","fresh","op","del","held"].forEach(k=>tot.chk[k]+=r.chk[k]||0);tot.chk.full=tot.chk.full&&r.chk.full}tot.years.push(y)}
   if(tot.years.length&&(!(+bk.book.fy0)||tot.years[0]<+bk.book.fy0)){try{await bkMerge("bk_books",bk.pid,{fy0:tot.years[0]},true);bk.book.fy0=tot.years[0]}catch(e){}}
   tot.chk.years=tot.years;try{await bkMerge("bk_books",bk.pid,{tl:{chk:Object.assign({at:new Date().toISOString()},tot.chk)}},true)}catch(e){}return tot}
@@ -9653,7 +9655,7 @@ function bkBizDetail(k){const Z=bk._biz;if(!Z)return;const L=bk.book.L||{},I=bk.
      const months=[];let d=new Date(Z.P.f.slice(0,7)+"-01T00:00:00");while(months.length<36){const m=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(m>Z.to.slice(0,7))break;months.push(m);d.setMonth(d.getMonth()+1)}
      const fyOpen=fy=>{const o=bk.fy;bk.fy=fy;try{return r2(bkStock([]).ov)}finally{bk.fy=o}},endOf=m=>{const x=new Date(+m.slice(0,4),+m.slice(5,7),0);return m+"-"+String(x.getDate()).padStart(2,"0")},prevDay=s=>{const x=new Date(s+"T00:00:00");x.setDate(x.getDate()-1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
      const stockEnd=s=>r2(bkStockAt(s).S.cv),T=bkTradeLines(R),tot={s:0,p:0,de:0,gp:0},rows=[],why=[];
-     months.forEach((m,ix)=>{const f=m+"-01",e0=endOf(m),e=e0>Z.to?Z.to:e0,fy=bkFyOfD(f),op=f.slice(5)==="04-01"?fyOpen(fy):stockEnd(prevDay(f)),cl=stockEnd(e);let s=0,di=0,p=0,de=0;const deL=[];
+     months.forEach((m,ix)=>{const f=m+"-01",e0=endOf(m),e=e0>Z.to?Z.to:e0,fy=bkFyOfD(f),op=f.slice(5)==="04-01"?(bkTcs(prevDay(f))!=null?bkTcs(prevDay(f)):fyOpen(fy)):stockEnd(prevDay(f)),cl=stockEnd(e);let s=0,di=0,p=0,de=0;const deL=[];
        V.forEach(v=>{if(v.del||v.d<f||v.d>e)return;(v.ln||[]).forEach(x=>{const g=(Lg[x.l]||{}).g,a=+x.a||0;if(g==="sales")s-=a;else if(g==="dinc")di-=a;else if(g==="purch")p+=a;else if(g==="dexp"){de+=a;deL.push({v,l:x.l,a})}})});
        const cos=r2(op+p+de-cl),gp=r2(s+di-cos),pc=s?gp/s*100:0;tot.s+=s;tot.p+=p;tot.de+=de;tot.gp+=gp;
        /* why this month is different */const W=[];if(e0>Z.to)W.push(bt("महीना अभी पूरा नहीं","month not complete yet"));
@@ -9663,12 +9665,12 @@ function bkBizDetail(k){const Z=bk._biz;if(!Z)return;const L=bk.book.L||{},I=bk.
        const loss={};T.filter(x=>x.side==="s"&&x.d>=f&&x.d<=e).forEach(x=>{const l=x.val-(Z.C[x.it]||0)*x.q;if(l<0)loss[x.it]=(loss[x.it]||0)+l});const lk=Object.keys(loss).sort((a,b)=>loss[a]-loss[b]);
        if(lk.length)W.push(bt("लागत से कम पर बिका: ","sold below cost: ")+lk.slice(0,2).map(id=>((bk.book.I[id]||{}).n||id)+" ₹"+bkN(r2(-loss[id]))).join(", "));
        if(s<=0&&gp!==0)W.push(bt("इस महीने बिक्री नहीं","no sales this month"));
-       rows.push({m,s,di,op,p,de,cl,cos,gp,pc,W,must:W.length&&(de<-0.5||e0>Z.to)})});
+       rows.push({m,s,di,op,p,de,cl,cos,gp,pc,W,tl:bkTcs(e)!=null,must:W.length&&(de<-0.5||e0>Z.to)})});
      const avgPc=tot.s?tot.gp/tot.s*100:0;
      rows.forEach((o,ix)=>{const far=o.s>0&&Math.abs(o.pc-avgPc)>3,W=far||o.de<-0.5?o.W:o.W.filter(w=>/पूरा नहीं|not complete/.test(w));const flag=far?`<b style="color:${o.pc<avgPc?"var(--red)":"#1e8e3e"}">${o.pc<avgPc?"▼":"▲"} ${Math.abs(o.pc-avgPc).toFixed(1)} ${esc(bt("अंक औसत से","pts vs average"))}</b> `:"";
-       rows[ix]=tr([esc(bkML(o.m)),bkN(r2(o.s+o.di)),bkN(o.op),bkN(r2(o.p)),`<span style="color:${o.de<0?"var(--red)":"inherit"}">${bkN(r2(o.de))}</span>`,bkN(o.cl),bkN(o.cos),`<b style="color:${o.gp<0?"var(--red)":"inherit"}">${bkN(o.gp)}</b>`,`<b>${o.s?o.pc.toFixed(2)+"%":"—"}</b>`,`<span style="font-size:11.5px;white-space:normal;color:#8a5a00">${flag}${esc(W.join(" · "))}</span>`],`data-mon="${o.m}"`)});
+       rows[ix]=tr([esc(bkML(o.m)),bkN(r2(o.s+o.di)),bkN(o.op),bkN(r2(o.p)),`<span style="color:${o.de<0?"var(--red)":"inherit"}">${bkN(r2(o.de))}</span>`,bkN(o.cl)+(o.tl?` <span title="${esc(bt("Tally का मूल्य","Tally value"))}" style="color:#1e8e3e">✔</span>`:` <span title="${esc(bt("Tally Sync के बाद Tally का मूल्य आएगा","Tally value comes after Tally Sync"))}" class="m">≈</span>`),bkN(o.cos),`<b style="color:${o.gp<0?"var(--red)":"inherit"}">${bkN(o.gp)}</b>`,`<b>${o.s?o.pc.toFixed(2)+"%":"—"}</b>`,`<span style="font-size:11.5px;white-space:normal;color:#8a5a00">${flag}${esc(W.join(" · "))}</span>`],`data-mon="${o.m}"`)});
      rows.push(`<tr style="font-weight:700;background:var(--grey-soft)"><td style="padding:5px 6px">${esc(bt("कुल","Total"))}</td><td style="text-align:right;padding:5px 6px">${bkN(r2(tot.s))}</td><td></td><td style="text-align:right;padding:5px 6px">${bkN(r2(tot.p))}</td><td style="text-align:right;padding:5px 6px">${bkN(r2(tot.de))}</td><td></td><td></td><td style="text-align:right;padding:5px 6px">${bkN(r2(tot.gp))}</td><td style="text-align:right;padding:5px 6px">${tot.s?(tot.gp/tot.s*100).toFixed(2)+"%":""}</td><td></td></tr>`);
-     sub=bt("ओपनिंग स्टॉक + ख़रीद + डायरेक्ट ख़र्च − क्लोज़िंग स्टॉक = बिक्री की लागत (औसत लागत पर, जैसे Tally) · महीने पर दबाएँ — उस महीने का P&L","Opening stock + purchases + direct expenses − closing stock = cost of sales (average cost, as Tally) · tap a month for its P&L");
+     sub=bt("ओपनिंग स्टॉक + ख़रीद + डायरेक्ट ख़र्च − क्लोज़िंग स्टॉक = बिक्री की लागत · ✔ = क्लोज़िंग स्टॉक Tally से (जैसा Tally में), ≈ = हमारा औसत-लागत हिसाब (Tally Sync के बाद ✔ हो जाएगा) · महीने पर दबाएँ — उस महीने का P&L","Opening stock + purchases + direct expenses − closing stock = cost of sales · ✔ = closing stock taken from Tally (same as Tally), ≈ = our average-cost working (becomes ✔ after Tally Sync) · tap a month for its P&L");
      b=tbl([bt("महीना","Month"),bt("बिक्री","Sales"),bt("ओपनिंग स्टॉक","Opening stock"),bt("ख़रीद","Purchases"),bt("डायरेक्ट ख़र्च","Direct exp."),bt("क्लोज़िंग स्टॉक","Closing stock"),bt("बिक्री की लागत","Cost of sales"),bt("सकल लाभ","Gross profit"),"GP %",bt("फ़र्क़ क्यों","Why different")],rows)}
   else if(k==="wc"){bk.tab="out";renderBk();return}
   if(!t)return;bk._bizT=t;openSheet(`<h3>${esc(t)}</h3><div class="m" style="margin:-4px 0 8px">${esc(sub||(bkDt(Z.P.f)+" – "+bkDt(Z.to)))} · ${esc(bt("पंक्ति पर दबाएँ — खुलेगा","Tap a row to open it"))}</div>${b}<div class="actions"><button class="btn ghost" id="bzXl">⬇ Excel</button><button class="btn ghost" id="bzPr">🖨 ${esc(bt("प्रिंट / PDF","Print / PDF"))}</button><button class="btn" id="bzX">${esc(bt("बंद","Close"))}</button></div>`,{k:"biz"});const sh=$("#sheet");sh.classList.add("bkWide");$("#bzXl").onclick=()=>bkSheetXl(bk._bizT);$("#bzPr").onclick=()=>bkSheetPrint(bk._bizT);
@@ -9713,6 +9715,20 @@ async function bkSheetXl(title){const tbs=[...document.querySelectorAll("#sheet 
   ws.columns.forEach((col,i)=>col.width=i?16:34);const buf=await wb.xlsx.writeBuffer();bkSaveBlob(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),(title||"report").replace(/[^\wऀ-ॿ]+/g,"_").slice(0,60)+".xlsx")}
 function bkSheetPrint(title){const s=$("#sheet");if(!s)return;const c=s.cloneNode(true);c.querySelectorAll(".actions,button").forEach(x=>x.remove());c.querySelectorAll("[style*='max-height']").forEach(x=>x.style.maxHeight="none");
   const w=window.open("","_blank");if(!w){toast(bt("पॉप-अप रुका — अनुमति दें","Pop-up blocked — allow it"));return}w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title||"")}</title><style>body{font:12px system-ui,Segoe UI,Arial;margin:16px;color:#111}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:4px 6px}th{text-align:left}h3{margin:0 0 4px}</style></head><${"bo"+"dy"}>${c.innerHTML}<p style="color:#888;font-size:10px">${esc(bk.book&&bk.book.name||"")}</p></${"bo"+"dy"}></html>`);w.document.close();setTimeout(()=>{w.focus();w.print()},300)}
+/* ===== closing stock exactly as Tally values it: Tally Sync brings the closing stock value at every month end (and at 31 March);
+   P&L, gross profit, balance sheet, dashboard and the month-wise GP use it, so gross profit is the same as in Tally ===== */
+async function tlStockMonths(co,y){const today=todayStr(),out={},C=(f,t)=>tlEnvExport("MCStkV","Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCStkV" ISMODIFY="No"><TYPE>StockItem</TYPE><FETCH>NAME,CLOSINGVALUE</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,`<SVFROMDATE TYPE="Date">${f}</SVFROMDATE><SVTODATE TYPE="Date">${t}</SVTODATE>`);
+  const ends=[];for(let m=0;m<12;m++){const yy=m<9?y:y+1,mm=((m+3)%12)+1,last=new Date(yy,mm,0).getDate(),d=yy+"-"+String(mm).padStart(2,"0")+"-"+String(last).padStart(2,"0");if(d.slice(0,7)>today.slice(0,7))break;ends.push(d)}
+  for(const d of ends){const tx=await tlPost(C(y+"0401",d.replace(/-/g,"")),60000),doc=tlDoc(tx);let t=0,n=0,neg=0,pos=0;[...doc.getElementsByTagName("STOCKITEM")].forEach(s=>{const v=bkTx(s,"CLOSINGVALUE");if(v!==""&&v!=null){const x=parseFloat(String(v).replace(/[^\d.\-]/g,""))||0;t+=x;if(x<0)neg++;else if(x>0)pos++;n++}});/* Tally gives stock (an asset, Dr) as a negative number */if(n)out[d]=r2(neg>=pos?-t:t)}
+  if(Object.keys(out).length){await bkMerge("bk_books",bk.pid,{tcs:out},true);bk.book.tcs=Object.assign({},bk.book.tcs||{},out)}return out}
+function bkTcs(d){const T=bk.book&&bk.book.tcs;if(!T||!d)return null;const v=T[d];return v==null?null:+v}
+const bkPrevDay=s=>{const x=new Date(s+"T00:00:00");x.setDate(x.getDate()-1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+function bkTcsFix(R,closeD,openD){if(!R||!R.hasI)return R;const c=bkTcs(closeD),o=openD?bkTcs(openD):null;if(c==null&&o==null)return R;
+  if(c!=null){R.cs=r2(c);R.csTally=true}if(o!=null)R.os=r2(o);R.gp=r2(R.sales+R.dinc+R.cs-R.os-R.purch-R.dexp);R.np=r2(R.gp+R.iinc-R.iexp);return R}
+{const _r=bkReport;bkReport=function(){const R=_r.apply(this,arguments);try{if(!R||R.__tcs)return R;R.__tcs=1;const fy=bk.fy,fyEnd=((bk.fyTo||fy)+1)+"-03-31",P=R.per||bkPer(),cl=P&&P.t&&P.t<fyEnd?P.t:fyEnd;
+    bkTcsFix(R,cl,fy+"-03-31");if(R.before&&!R.before.__tcs){R.before.__tcs=1;bkTcsFix(R.before,bkPrevDay(P.f),fy+"-03-31")}}catch(e){console.warn(e)}return R}}
+{const _sa=bkStockAt;bkStockAt=function(d,skip){const r=_sa.apply(this,arguments);const t=bkTcs(d);if(t!=null&&r&&r.S){r.S=Object.assign({},r.S,{cv:t,tally:true})}return r}}
+{const _xs=bkXStock;bkXStock=function(X,d){const t=bkTcs(d);return t!=null?t:_xs.apply(this,arguments)}}
 paintStatic();render();init();
 </script>
 </body>
