@@ -1,6 +1,6 @@
 /* Regression suite: every accounting rule + invariants on the real files. Run after EVERY change: node t/rules.js */
 const fs=require('fs');const {chromium}=require('playwright');
-const HR='/home/claude/data/47847dd7-books-ABC_INDUSTRIES_PRIVATE-2026-12-09.json',MH='/home/claude/data/1ab6fcf5-books-ABC_INDUSTRIES_PRIVATE-2026-12-09_1.json';
+const HR=process.env.BOOK_A,MH=process.env.BOOK_B; /* paths of two state data files (kept outside the repo) */
 let pass=0,fail=0;const ok=(name,c,info)=>{if(c){pass++}else{fail++;console.log("✖ "+name+(info?"  → "+info:""))}};
 const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>p.__errs.push(e.message.slice(0,140)));await p.goto('file:///home/claude/compliance.html');await p.waitForTimeout(2000);return p};
 (async()=>{const b=await chromium.launch();
