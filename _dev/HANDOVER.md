@@ -508,3 +508,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   not in Tally's list any more gets op[fy]=0 + tlGone (was the MH ₹[amt] opening difference: renamed GST ledgers kept their old
   openings); bkL hides tlGone ledgers with no opening and no entries. Vouchers move to the new name by themselves (bkTlSig uses names).
   Fixed: opening patch used to overwrite other ledger fields in Lp (now merged). Unit-tested (t/ren.js); needs one sync on real data.
+- (52) 09-Dec-2026 No more manual sync: a linked book syncs from Tally 3 s after it opens and every 3 min even with the tab in the
+  background (was: only while the tab was visible, first run after 3 min). Automatic is ON by default once a company is linked
+  (tlAutoOn: auto!==false); default-automatic runs are pull-only (dir forced to pull for that run; "both" only if the user ticked
+  automatic himself). Cross-tab lock __tl_lock_<pid> (4 min) so two open tabs never import at once. Tested t/auto.js.
+  Still per open book on this computer; all companies without the site open = the ?sync=1 agent (46), not yet installed.

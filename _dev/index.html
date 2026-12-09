@@ -6183,7 +6183,7 @@ function tlPaint(){const el=$("#tlBox");if(!el)return;const S=tlGet();
   $("#tlCo").onchange=e=>tlSet({co:e.target.value});$("#tlDir").onchange=e=>tlSet({dir:e.target.value});$("#tlAuto").onchange=e=>{tlSet({auto:e.target.checked});if(e.target.checked)tlSync(false)};
   $("#tlNow").onclick=()=>tlSync(true)}}
 /* automatic sync while the books are open on this computer */
-setInterval(()=>{try{if(bk.book&&tlGet().auto&&document.visibilityState==="visible")tlSync(false)}catch(e){}},TL_EVERY);
+setInterval(()=>{try{if(bk.book&&tlAutoOn())tlSync(false)}catch(e){}},TL_EVERY);
 {const _m=bkMenu;bkMenu=function(tabs){const h=_m(tabs);const S=bk.pid?tlGet():{};return S.auto?h.replace('<span class="bkLb">Tally</span>',`<span class="bkLb">Tally ${tlState.ok?"🟢":"🔴"}</span>`):h}}
 /* the file import button now uses the same apply step */
 bkTallyPreview=(function(_p){return function(X){_p(X);const b=$("#tiGo");if(!b)return;b.onclick=async()=>{b.disabled=true;const M=$("#tiM");M.textContent=bt("ला रहे हैं…","Bringing in…");
@@ -9545,6 +9545,17 @@ tlStockMonths=async function(){return{}};tlLedMonths=async function(){};
 
 /* a Tally ledger / item that has left Tally (renamed or deleted there), with no opening and no entries, is not listed */
 {const _L=bkL;bkL=function(){const r=_L.apply(this,arguments);if(!bk.book||!bk.book.tl)return r;const U=bkUse().n;return r.filter(l=>!(l.tlGone&&!U[l.id]&&!Object.values(l.op||{}).some(v=>Math.abs(+v||0)>=0.005)))}}
+
+/* Sync by itself: as soon as a linked book opens, every 3 minutes even while you work in Tally (tab in the background),
+   automatic is ON by default once a company is linked (it can still be switched off), and only one open tab syncs at a time. */
+function tlAutoOn(){if(!bk.book||!bk.book.tl||!bk.book.tl.co)return false;let o={};try{o=JSON.parse(localStorage.getItem(tlKey())||"{}")}catch(e){}return o.auto!==false}
+{const _g=tlGet;window.__tlGet0=_g}
+{const _s=tlSync;tlSync=async function(manual){const k="__tl_lock_"+bk.pid;if(!manual){try{const t=+localStorage.getItem(k)||0;if(Date.now()-t<240000)return}catch(e){}}
+  let o=null;try{o=JSON.parse(localStorage.getItem(tlKey())||"{}")}catch(e){o={}}const tmp=!manual&&o.auto===undefined&&o.dir!=="pull";/* automatic by default only brings from Tally; sending to Tally stays on the user's own choice */
+  try{localStorage.setItem(k,String(Date.now()));if(tmp)localStorage.setItem(tlKey(),JSON.stringify(Object.assign({},o,{dir:"pull"})))}catch(e){}try{return await _s.apply(this,arguments)}finally{try{localStorage.removeItem(k);if(tmp)localStorage.setItem(tlKey(),JSON.stringify(o))}catch(e){}}}}
+{let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(!TL_AGENT&&bk.book&&bk.pid&&done!==bk.pid+"|"+bk.fy&&tlAutoOn()){done=bk.pid+"|"+bk.fy;setTimeout(()=>{if(bk.book&&!tlState.busy)tlSync(false)},3000)}}catch(e){}}}
+/* the tick box shows ON unless it was switched off */
+{const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const a=document.querySelector("#tlBox #tlAuto");if(a)a.checked=tlAutoOn()}}
 
 paintStatic();render();init();
 </script>
