@@ -513,3 +513,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   (tlAutoOn: auto!==false); default-automatic runs are pull-only (dir forced to pull for that run; "both" only if the user ticked
   automatic himself). Cross-tab lock __tl_lock_<pid> (4 min) so two open tabs never import at once. Tested t/auto.js.
   Still per open book on this computer; all companies without the site open = the ?sync=1 agent (46), not yet installed.
+- (53) 09-Dec-2026 The all-states view (read-only) now syncs every member's linked Tally company by itself: 3 s after it opens and
+  every 3 min (tlConsSync): member book swapped in with renderBk suppressed (bk._noRender), tlSync (pull by default, per-member lock),
+  state restored, view reloaded (cons cache cleared) + toast per state. User's screenshot was the all-states view, where nothing synced.

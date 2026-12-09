@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="0daf76db4413">
+<meta name="mc-build" content="62bb4e62d89f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9957,6 +9957,23 @@ function tlAutoOn(){if(!bk.book||!bk.book.tl||!bk.book.tl.co)return false;let o=
 {let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(!TL_AGENT&&bk.book&&bk.pid&&done!==bk.pid+"|"+bk.fy&&tlAutoOn()){done=bk.pid+"|"+bk.fy;setTimeout(()=>{if(bk.book&&!tlState.busy)tlSync(false)},3000)}}catch(e){}}}
 /* the tick box shows ON unless it was switched off */
 {const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const a=document.querySelector("#tlBox #tlAuto");if(a)a.checked=tlAutoOn()}}
+
+/* The all-states view syncs every member's linked Tally company by itself (Tally can keep several companies open).
+   The view is read-only, so the member is swapped in quietly (no drawing), synced from Tally (pull only), then the view reloads. */
+{const _rb=renderBk;renderBk=function(){if(bk._noRender)return;return _rb.apply(this,arguments)}}
+async function tlConsSync(){if(!bk.cons||!bk.consInfo||tlConsSync.busy||tlState.busy||mode!=="db"||TL_AGENT)return;const pid0=bk.pid,fy0=bk.fy,mem=(bk.consInfo.use||[]).map(u=>u.id);if(!mem.length)return;
+  tlConsSync.busy=true;let any=false;const msgs=[];
+  try{for(const id of mem){let B=null;try{const d=await appDb.collection("bk_books").doc(id).get();B=d.exists?d.data():null}catch(e){}if(!B||!B.tl||!B.tl.co)continue;
+      let o={};try{o=JSON.parse(localStorage.getItem("__tl_"+id)||"{}")}catch(e){}if(o.auto===false)continue;
+      const k="__tl_lock_"+id;try{if(Date.now()-(+localStorage.getItem(k)||0)<240000)continue}catch(e){}
+      if(bk.pid!==pid0)break;const save={pid:bk.pid,book:bk.book,vm:bk.vm,fy:bk.fy,fyTo:bk.fyTo,cons:bk.cons,consGst:bk.consGst,consInfo:bk.consInfo};
+      bk._noRender=true;bk.pid=id;bk.book=B;bk.vm={};bk.cons=false;bk.consGst=false;bk.fy=fy0;
+      try{await tlSync(false);any=true;msgs.push((STATES[(B.gstin||"").slice(0,2)]||B.gstin||id)+": "+(tlState.ok?"✔":"✖ "+(tlState.msg||"")))}catch(e){msgs.push(id+": ✖")}
+      finally{Object.assign(bk,save);bk._noRender=false}}}
+  finally{tlConsSync.busy=false}
+  if(any&&bk.pid===pid0&&bk.fy===fy0){try{const C=window.__consC;if(C)Object.keys(C).forEach(x=>{if(x.startsWith(pid0+"|"))delete C[x]});const r=await bkConsLoad(pid0,fy0);if(bk.pid===pid0&&bk.fy===fy0){bk.consInfo=r.info;bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;bk._colC=null;renderBk();toast("🔄 Tally: "+msgs.join(" · "))}}catch(e){console.warn(e)}}}
+{let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(bk.cons&&bk.consInfo&&!bk._noRender&&done!==bk.pid+"|"+bk.fy){done=bk.pid+"|"+bk.fy;setTimeout(tlConsSync,3000)}}catch(e){}}}
+setInterval(()=>{try{if(bk.cons&&bk.consInfo)tlConsSync()}catch(e){}},TL_EVERY);
 
 paintStatic();render();init();
 </script>
