@@ -444,3 +444,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   days idle, customers who stopped with usual gap / last bill / due now, month-wise gross margin + lowest-margin items of the month,
   negative stock, sales by customer with cumulative share, working capital → Outstanding). Tiles open their report (P&L, Outstanding,
   Stock, Ratios, Pricing) or the matching record. Rows open the ledger / item. Data kept in bk._biz at render.
+- (42) 09-Dec-2026 "➕ New entry" strip (#bkQE) on the dashboard and every report screen (not in the all-states view, not for view-only):
+  all voucher types with their keys, plus context entries — party ledger: Sale/Receipt/Credit note (customer) or Purchase/Payment/Debit note
+  (supplier) with the party filled; bank/cash: Payment/Receipt/Contra with that account; expense: Payment/Journal; item: Sell/Buy (item
+  filled) + Stock journal (bkQuick fills #bvParty / first .biIt / .blL rows). Dashboard figures, warnings and links take Tab focus and
+  open with Enter (window capture listener on data-kb).

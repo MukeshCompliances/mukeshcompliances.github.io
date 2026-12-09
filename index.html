@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="ba347c3ff49c">
+<meta name="mc-build" content="38e2f64ca51f">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9658,6 +9658,29 @@ function bkBizDetail(k){const Z=bk._biz;if(!Z)return;const L=bk.book.L||{},I=bk.
     "Top 5 customers":"#conc","टॉप 5 ग्राहक":"#conc","Slow-moving stock":"#slow","धीमा स्टॉक":"#slow","Sales this month":"#gm","इस महीने की बिक्री":"#gm","Average monthly sales":"#gm","महीने की औसत बिक्री":"#gm","Customers / creditors billed":"#conc","ग्राहक / लेनदार (बिल वाले)":"#conc"};
   body.querySelectorAll("div").forEach(d=>{if(d.children.length<2||d.dataset.bz)return;const lab=d.firstElementChild;if(!lab||!lab.classList.contains("m"))return;const g=go[lab.textContent.trim()];if(!g)return;d.dataset.bz=1;d.style.cursor="pointer";d.title=bt("खोलें","Open");
     d.onclick=()=>{if(g[0]==="#")bkBizDetail(g.slice(1));else{bk.tab=g;renderBk()}}})}}
+/* entry from every report (as Tally lets you press F4–F9 anywhere): a "New entry" strip on the dashboard and on every report; on a ledger or
+   an item it offers the entries that fit and fills that party / ledger / item in the new voucher */
+const BK_QE=[["sales",bt("बिक्री","Sales"),"F8"],["purch",bt("ख़रीद","Purchase"),"F9"],["rcpt",bt("रसीद","Receipt"),"F6"],["pay",bt("भुगतान","Payment"),"F5"],["jrnl",bt("जर्नल","Journal"),"F7"],["contra",bt("कॉन्ट्रा","Contra"),"F4"],["cn",bt("क्रेडिट नोट","Credit Note"),"Ctrl+F8"],["dn",bt("डेबिट नोट","Debit Note"),"Ctrl+F9"],["stj",bt("स्टॉक जर्नल","Stock Journal"),"Alt+F7"]];
+function bkQuick(t,ctx){bkNewOf(t);ctx=ctx||{};setTimeout(()=>{const ev=(el,v)=>{if(!el)return;el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}))};
+  if(ctx.party&&$("#bvParty"))ev($("#bvParty"),bkLN(ctx.party));
+  if(ctx.item){const r=document.querySelector("#bvItems .biIt");ev(r,(bk.book.I[ctx.item]||{}).n||"")}
+  const rows=[...document.querySelectorAll(".blL")];if(ctx.row1&&rows[0])ev(rows[0],bkLN(ctx.row1));if(ctx.row2&&rows[1])ev(rows[1],bkLN(ctx.row2));
+  const f=document.querySelector("#sheet input:not([type=hidden]):not([readonly]), #sheet .bkDT");if(f&&!ctx.party&&!ctx.item&&!ctx.row1)f.focus()},120)}
+function bkQEctx(){const out=[];if(bk.tab==="led"&&bk.led&&!bk.cons){const l=(bk.book.L||{})[bk.led]||{},n=l.n||"",id=bk.led;
+    if(l.g==="sdr")out.push(["sales",{party:id},bt("बिक्री: ","Sale to ")+n],["rcpt",{row1:id},bt("रसीद: ","Receipt from ")+n],["cn",{party:id},bt("क्रेडिट नोट: ","Credit note to ")+n]);
+    else if(l.g==="scr")out.push(["purch",{party:id},bt("ख़रीद: ","Purchase from ")+n],["pay",{row1:id},bt("भुगतान: ","Pay ")+n],["dn",{party:id},bt("डेबिट नोट: ","Debit note to ")+n]);
+    else if(["cash","bank","bod"].includes(l.g))out.push(["pay",{row2:id},bt("भुगतान — ","Payment from ")+n],["rcpt",{row2:id},bt("रसीद — ","Receipt into ")+n],["contra",{row2:id},bt("कॉन्ट्रा — ","Contra with ")+n]);
+    else if(["dexp","iexp","fa"].includes(l.g))out.push(["pay",{row1:id},bt("भुगतान: ","Pay for ")+n],["jrnl",{row1:id},bt("जर्नल: ","Journal for ")+n]);
+    else out.push(["jrnl",{row1:id},bt("जर्नल: ","Journal for ")+n])}
+  if(bk.tab==="itm"&&bk.item&&!bk.cons){const n=(bk.book.I[bk.item]||{}).n||"";out.push(["sales",{item:bk.item},bt("बिक्री: ","Sell ")+n],["purch",{item:bk.item},bt("ख़रीद: ","Buy ")+n],["stj",{},bt("स्टॉक जर्नल","Stock journal")])}return out}
+{const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{const body=$("#bkBody");if(!body||!bk.book||bk.cons||!bkCan())return;if(body.querySelector("#bkQE"))return;
+  const ctx=bkQEctx(),strip=document.createElement("div");strip.id="bkQE";strip.className="noPrint";strip.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding:6px 8px;border:1px dashed var(--line);border-radius:10px;background:var(--card)";
+  strip.innerHTML=`<b style="font-size:13px;margin-right:2px">➕ ${esc(bt("नई एंट्री","New entry"))}</b>`+ctx.map((x,i)=>`<button type="button" class="btn bkQEc" data-i="${i}" style="padding:4px 10px;font-size:12px;margin:0">${esc(x[2])}</button>`).join("")+
+    BK_QE.map(x=>`<button type="button" class="btn ghost bkQEt" data-t="${x[0]}" title="${esc(x[2])}" style="padding:4px 9px;font-size:12px;margin:0">${esc(x[1])} <span class="m" style="font-size:10px">${esc(x[2])}</span></button>`).join("");
+  body.insertBefore(strip,body.firstChild);strip.querySelectorAll(".bkQEt").forEach(b=>b.onclick=()=>bkQuick(b.dataset.t));strip.querySelectorAll(".bkQEc").forEach(b=>b.onclick=()=>{const x=ctx[+b.dataset.i];bkQuick(x[0],x[1])});
+  /* dashboard: figures and warnings can be reached with Tab and opened with Enter */
+  if(bk.tab==="home")body.querySelectorAll("[data-bz],.bkBizW,span.bkLg").forEach(d=>{d.tabIndex=0;d.dataset.kb="1"})}catch(e){console.warn(e)}}}
+window.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const a=document.activeElement;if(!a||!a.dataset||a.dataset.kb!=="1")return;e.preventDefault();e.stopImmediatePropagation();a.click()},true);
 paintStatic();render();init();
 </script>
 </body>
