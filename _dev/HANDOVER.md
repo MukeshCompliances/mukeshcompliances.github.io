@@ -449,3 +449,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   (supplier) with the party filled; bank/cash: Payment/Receipt/Contra with that account; expense: Payment/Journal; item: Sell/Buy (item
   filled) + Stock journal (bkQuick fills #bvParty / first .biIt / .blL rows). Dashboard figures, warnings and links take Tab focus and
   open with Enter (window capture listener on data-kb).
+- (42b) Slow stock: last sold / used and last came in from ALL loaded books (any year); slow = no movement in or out for 90 days (new stock
+  is not "slow"); detail shows Last sold / used, Last came in, Lying for (days + band 3–6 m / 6–12 m / 1 yr+); header "as on <date> · n items · ₹".
