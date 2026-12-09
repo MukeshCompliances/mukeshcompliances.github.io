@@ -491,3 +491,11 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   at every month end (Collection Ledger NAME,PARENT,CLOSINGBALANCE, SVFROM 1 Apr, SVTO month end; Dr = +) as book.tlb[y]={n,d}.
   Tally box got "⬇ Data file for checking (send to Claude)" (bkDataFile: book + all vm, gzip). With that file Claude rebuilds every
   report headless and compares with Tally's figures (tlb / tcs / tcsI) without the user's PC.
+- (49) 09-Dec-2026 Checked on the user's real data files (HR 06…, MH 27…; kept only in /home/claude/data, never committed).
+  ROOT CAUSE of "sab galat": Tally's month-end stock (book.tcs) is wrong for 30-day months / Feb — Tally ignored SVTODATE and sent
+  today's stock (HR ₹[amt], MH ₹[amt]on Apr/Jun/Sep/Nov/Feb ends, both years), so (44)'s override made month GP swing
+  (e.g. HR Apr-26 GP −₹[amt]). 31-day months matched our own valuation within ~₹[amt]. Fix: bkTcsClean ignores a value repeated on
+  3+ dates and dates after today (also in the cons sum); bkTcsI only where the total is trusted; Tally collections now use a unique
+  name per date (MCStkV<date>, MCLedB<date>) in case Tally reuses a cached collection. Also: Tally's "Profit & Loss A/c" ledger
+  (accumulated profit, ₹[amt] Cr on HR) came under Suspense → shown under Reserves & Surplus (bkL wrapper).
+  The files had no tlb / tcsI (made before the new sync) — ledger-wise check against Tally still to do with a fresh file.

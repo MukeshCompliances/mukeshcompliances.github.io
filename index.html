@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="64db9c20b0cb">
+<meta name="mc-build" content="d5ff54662044">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6754,7 +6754,7 @@ bkConsLoad=async function(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
       (src[k]=src[k]||[]).push({sc:(B.gstin||"").slice(0,2)||B.st||"",n:x.n,op:r2(x.op&&x.op[fy]||0)})});
     Object.keys(B.I||{}).forEach(i=>{const x=B.I[i];if(x.del)return;const k="ci:"+x.n.toLowerCase();imap[id][i]=k;const y=I[k]=I[k]||{n:x.n,hsn:x.hsn,u:x.u,r:x.r,op:{}};if(x.sg&&!y.sg)y.sg=x.sg;const o=(x.op&&x.op[fy])||{};const yo=y.op[fy]=y.op[fy]||{q:0,v:0};yo.q+=+o.q||0;yo.v=r2(yo.v+r2(o.v))});
     if(B.cs&&B.cs[fy])cs[fy]=r2((cs[fy]||0)+B.cs[fy]);
-    if(B.tcs)Object.keys(B.tcs).forEach(d=>{tcs[d]=r2((tcs[d]||0)+(+B.tcs[d]||0));tcsN[d]=(tcsN[d]||0)+1});if(B.tcsI)Object.keys(B.tcsI).forEach(y=>{const Y=B.tcsI[y];if(!Y||!Y.n||!Y.d)return;const A=tcsIA[y]=tcsIA[y]||{};Object.keys(Y.d).forEach(d=>{const D=A[d]=A[d]||{c:0,m:{}};D.c++;(Y.d[d]||[]).forEach(r=>{const nm=Y.n[r[0]];if(nm==null)return;const z=D.m[nm]=D.m[nm]||[0,0];z[0]+=+r[1]||0;z[1]+=+r[2]||0})})});
+    if(B.tcs){const TC=bkTcsClean(B.tcs);Object.keys(TC).forEach(d=>{tcs[d]=r2((tcs[d]||0)+(+TC[d]||0));tcsN[d]=(tcsN[d]||0)+1})}if(B.tcsI)Object.keys(B.tcsI).forEach(y=>{const Y=B.tcsI[y];if(!Y||!Y.n||!Y.d)return;const A=tcsIA[y]=tcsIA[y]||{};Object.keys(Y.d).forEach(d=>{const D=A[d]=A[d]||{c:0,m:{}};D.c++;(Y.d[d]||[]).forEach(r=>{const nm=Y.n[r[0]];if(nm==null)return;const z=D.m[nm]=D.m[nm]||[0,0];z[0]+=+r[1]||0;z[1]+=+r[2]||0})})});
     const all={};for(const k in vms[id]){const v=vms[id][k].v||{};for(const vid in v){const x=v[vid];if(!all[vid]||(x.at||"")>(all[vid].at||"")||((x.at||"")===(all[vid].at||"")&&all[vid].del&&!x.del))all[vid]=x}}
     const sc=(B.gstin||"").slice(0,2)||B.st||"";
     Object.keys(all).forEach(vid=>{const x=all[vid];if(x.del||!x.d)return;const nx=JSON.parse(JSON.stringify(x));nx.ln=(x.ln||[]).map(y=>({l:map[id][y.l]||"c:?",a:y.a}));
@@ -9724,7 +9724,11 @@ async function tlStockMonths(co,y){const today=todayStr(),out={},C=(f,t)=>tlEnvE
   const ends=[];for(let m=0;m<12;m++){const yy=m<9?y:y+1,mm=((m+3)%12)+1,last=new Date(yy,mm,0).getDate(),d=yy+"-"+String(mm).padStart(2,"0")+"-"+String(last).padStart(2,"0");if(d.slice(0,7)>today.slice(0,7))break;ends.push(d)}
   for(const d of ends){const tx=await tlPost(C(y+"0401",d.replace(/-/g,"")),60000),doc=tlDoc(tx);let t=0,n=0,neg=0,pos=0;[...doc.getElementsByTagName("STOCKITEM")].forEach(s=>{const v=bkTx(s,"CLOSINGVALUE");if(v!==""&&v!=null){const x=parseFloat(String(v).replace(/[^\d.\-]/g,""))||0;t+=x;if(x<0)neg++;else if(x>0)pos++;n++}});/* Tally gives stock (an asset, Dr) as a negative number */if(n)out[d]=r2(neg>=pos?-t:t)}
   if(Object.keys(out).length){await bkMerge("bk_books",bk.pid,{tcs:out},true);bk.book.tcs=Object.assign({},bk.book.tcs||{},out)}return out}
-function bkTcs(d){const T=bk.book&&bk.book.tcs;if(!T||!d)return null;const v=T[d];return v==null?null:+v}
+/* Tally sometimes ignores the "to" date and sends today's stock instead (seen on HR: the same ₹1,04,83,155 on every 30-day month end).
+   A value repeated on 3+ month ends, or a date after today, is not trusted — our own valuation is used there. */
+function bkTcsClean(T){const n={},ok={},td=todayStr();T=T||{};Object.keys(T).forEach(d=>{const k=r2(+T[d]).toFixed(2);n[k]=(n[k]||0)+1});Object.keys(T).forEach(d=>{if(d<=td&&n[r2(+T[d]).toFixed(2)]<3)ok[d]=+T[d]});return ok}
+function bkTcsOk(){const T=(bk.book&&bk.book.tcs)||{};if(bkTcsOk.c&&bkTcsOk.c.T===T)return bkTcsOk.c.ok;const ok=bk.cons?T:bkTcsClean(T);bkTcsOk.c={T,ok};return ok}
+function bkTcs(d){if(!d||!bk.book||!bk.book.tcs)return null;const v=bkTcsOk()[d];return v==null?null:+v}
 const bkPrevDay=s=>{const x=new Date(s+"T00:00:00");x.setDate(x.getDate()-1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 function bkTcsFix(R,closeD,openD){if(!R||!R.hasI)return R;const c=bkTcs(closeD),o=openD?bkTcs(openD):null;if(c==null&&o==null)return R;
   if(c!=null){R.cs=r2(c);R.csTally=true}if(o!=null)R.os=r2(o);R.gp=r2(R.sales+R.dinc+R.cs-R.os-R.purch-R.dexp);R.np=r2(R.gp+R.iinc-R.iexp);return R}
@@ -9783,7 +9787,7 @@ window.addEventListener("keydown",e=>{const on=$("#bk")&&!$("#bk").hidden&&bk.bo
   if(e.ctrlKey&&e.key==="F7"&&bk.tab==="reg"&&(bk.rt||"sales")==="sales"){e.preventDefault();e.stopImmediatePropagation();bk.regP=!bk.regP;renderBk()}},true);
 
 /* ---- item-wise closing stock from Tally (each month end), all states summed in the combined view ---- */
-async function tlStockMonths(co,y){const today=todayStr(),out={},I={n:[],d:{}},ix={},C=(f,t)=>tlEnvExport("MCStkV","Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCStkV" ISMODIFY="No"><TYPE>StockItem</TYPE><FETCH>NAME,CLOSINGVALUE,CLOSINGBALANCE</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,`<SVFROMDATE TYPE="Date">${f}</SVFROMDATE><SVTODATE TYPE="Date">${t}</SVTODATE>`);
+async function tlStockMonths(co,y){const today=todayStr(),out={},I={n:[],d:{}},ix={},C=(f,t)=>tlEnvExport("MCStkV"+t,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCStkV${t}" ISMODIFY="No"><TYPE>StockItem</TYPE><FETCH>NAME,CLOSINGVALUE,CLOSINGBALANCE</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,`<SVFROMDATE TYPE="Date">${f}</SVFROMDATE><SVTODATE TYPE="Date">${t}</SVTODATE>`);
   const ends=[];for(let m=0;m<12;m++){const yy=m<9?y:y+1,mm=((m+3)%12)+1,last=new Date(yy,mm,0).getDate(),d=yy+"-"+String(mm).padStart(2,"0")+"-"+String(last).padStart(2,"0");if(d.slice(0,7)>today.slice(0,7))break;ends.push(d)}
   const num=s=>{const m=/-?[\d,]*\.?\d+/.exec(String(s||"").replace(/\(-\)/,"-"));return m?parseFloat(m[0].replace(/,/g,""))||0:0};
   for(const d of ends){const tx=await tlPost(C(y+"0401",d.replace(/-/g,"")),60000),doc=tlDoc(tx);let t=0,n=0,neg=0,pos=0,qn=0,qp=0;const rows=[];
@@ -9797,13 +9801,13 @@ async function tlStockMonths(co,y){const today=todayStr(),out={},I={n:[],d:{}},i
 /* Tally's own ledger closing balances at every month end (from 1 April) — the reference used to check TB / P&L / BS against Tally.
    Stored as book.tlb[y]={n:[ledger names],d:{date:[[idx,bal]]}} with Dr = + (Tally sends Dr as negative). */
 async function tlLedMonths(co,y,ends){const B={n:[],d:{}},ix={},num=s=>{const m=/-?[\d,]*\.?\d+/.exec(String(s||""));return m?parseFloat(m[0].replace(/,/g,""))||0:0};
-  for(const d of ends){const tx=await tlPost(tlEnvExport("MCLedB","Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCLedB" ISMODIFY="No"><TYPE>Ledger</TYPE><FETCH>NAME,PARENT,CLOSINGBALANCE</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,`<SVFROMDATE TYPE="Date">${y}0401</SVFROMDATE><SVTODATE TYPE="Date">${d.replace(/-/g,"")}</SVTODATE>`),90000),doc=tlDoc(tx);const rows=[];
+  for(const d of ends){const tx=await tlPost(tlEnvExport("MCLedB"+d.replace(/-/g,""),"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCLedB${d.replace(/-/g,"")}" ISMODIFY="No"><TYPE>Ledger</TYPE><FETCH>NAME,PARENT,CLOSINGBALANCE</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,`<SVFROMDATE TYPE="Date">${y}0401</SVFROMDATE><SVTODATE TYPE="Date">${d.replace(/-/g,"")}</SVTODATE>`),90000),doc=tlDoc(tx);const rows=[];
     [...doc.getElementsByTagName("LEDGER")].forEach(l=>{const nm=(l.getAttribute("NAME")||bkTx(l,"NAME")||"").trim();if(!nm)return;const v=r2(-num(bkTx(l,"CLOSINGBALANCE")));if(Math.abs(v)<0.005)return;if(ix[nm]==null){ix[nm]=B.n.length;B.n.push(nm)}rows.push([ix[nm],v])});B.d[d]=rows}
   if(Object.keys(B.d).length){bk.book.tlb=Object.assign({},bk.book.tlb||{},{[y]:B});try{await bkMerge("bk_books",bk.pid,{tlb:{[y]:B}},true)}catch(e){console.warn("tally balances not saved",e)}}}
 /* the data file for checking can also be made from the Tally box */
 {const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const el=$("#tlBox");if(!el||el.querySelector("#tlDf"))return;const b=document.createElement("button");b.type="button";b.id="tlDf";b.className="btn ghost";b.style.cssText="margin-top:6px;font-size:13px;padding:6px 10px";b.textContent="⬇ "+bt("जाँच के लिए डेटा फ़ाइल (Claude को भेजें)","Data file for checking (send to Claude)");b.onclick=()=>bkDataFile(b);el.appendChild(b)}}
 function bkTcsIPack(A,n){const o={};Object.keys(A).forEach(y=>{const I={n:[],d:{}},ix={};Object.keys(A[y]).forEach(d=>{const D=A[y][d];if(D.c!==n)return;I.d[d]=Object.keys(D.m).map(nm=>{if(ix[nm]==null){ix[nm]=I.n.length;I.n.push(nm)}return[ix[nm],Math.round(D.m[nm][0]*1000)/1000,r2(D.m[nm][1])]})});if(Object.keys(I.d).length)o[y]=I});return o}
-function bkTcsI(d){const T=bk.book&&bk.book.tcsI;if(!T||!d)return null;for(const y of Object.keys(T)){const Y=T[y];if(Y&&Y.d&&Y.d[d]){const m={};Y.d[d].forEach(r=>{const nm=Y.n[r[0]];if(nm!=null)m[nm]=[+r[1]||0,+r[2]||0]});return m}}return null}
+function bkTcsI(d){const T=bk.book&&bk.book.tcsI;if(!T||!d||bkTcs(d)==null)return null;for(const y of Object.keys(T)){const Y=T[y];if(Y&&Y.d&&Y.d[d]){const m={};Y.d[d].forEach(r=>{const nm=Y.n[r[0]];if(nm!=null)m[nm]=[+r[1]||0,+r[2]||0]});return m}}return null}
 function bkSkTally(SK,d){const M=bkTcsI(d);if(!SK||!M)return SK;let hit=0;const list=SK.list.map(x=>{const t=M[String(x.n||"").trim().toLowerCase()];if(!t)return x;hit++;const q=t[0],v=t[1];return Object.assign({},x,{cq:q,cv:v,avg:q>0&&v?r2(v/q):x.avg,neg:q<-0.0005,tl:1})});
   if(!hit)return SK;return Object.assign({},SK,{list,cv:r2(list.reduce((s,x)=>s+(+x.cv||0),0)),neg:list.filter(x=>x.neg),tally:true})}
 {const _r=bkReport;bkReport=function(){const R=_r.apply(this,arguments);try{if(!R||!R.SK||!bk.book||R.__tcsI===(bk.book.tcsI||0))return R;R.__tcsI=bk.book.tcsI||0;const fy=bk.fy,fyEnd=((bk.fyTo||fy)+1)+"-03-31",P=R.per||bkPer(),cl=P&&P.t&&P.t<fyEnd?P.t:fyEnd;
@@ -9924,6 +9928,9 @@ function tlHeldSheet(){const L=tlHeldAll();if(!L.length)return;const by={};L.for
 {const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const el=$("#tlBox");if(!el)return;const n=tlHeldAll().length;let b=el.querySelector("#tlHeldB");
   if(!n){if(b)b.remove();return}if(!b){b=document.createElement("button");b.type="button";b.id="tlHeldB";b.className="btn ghost";b.style.cssText="margin-top:6px;font-size:13px;padding:6px 10px";b.onclick=tlHeldSheet;el.appendChild(b)}
   b.textContent="⚠ "+bt(`Tally में न मिलीं ${n} एंट्री — देखें / हटाएँ`,`${n} entries not in Tally — view / remove`)}}
+
+/* Tally's own "Profit & Loss A/c" ledger (accumulated profit, a primary ledger in Tally) arrived under Suspense — show it under Reserves & Surplus */
+{const _L=bkL;bkL=function(){return _L.apply(this,arguments).map(l=>l.g==="sus"&&/^profit\s*(&|and)\s*loss\s*a\/?c\.?$/i.test(String(l.n||"").trim())?Object.assign({},l,{g:"res"}):l)}}
 
 paintStatic();render();init();
 </script>
