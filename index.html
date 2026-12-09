@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="d5ff54662044">
+<meta name="mc-build" content="af132988099c">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9931,6 +9931,12 @@ function tlHeldSheet(){const L=tlHeldAll();if(!L.length)return;const by={};L.for
 
 /* Tally's own "Profit & Loss A/c" ledger (accumulated profit, a primary ledger in Tally) arrived under Suspense — show it under Reserves & Surplus */
 {const _L=bkL;bkL=function(){return _L.apply(this,arguments).map(l=>l.g==="sus"&&/^profit\s*(&|and)\s*loss\s*a\/?c\.?$/i.test(String(l.n||"").trim())?Object.assign({},l,{g:"res"}):l)}}
+
+/* User's rule (09-Dec-2026): everything is worked out from the vouchers, like the rest of the system — no date-wise figures taken
+   from Tally (they came for wrong dates). Stock, GP, P&L, BS all come from the synced vouchers at average cost; sync no longer
+   asks Tally for month-end stock / balances. */
+bkTcs=function(){return null};bkTcsI=function(){return null};
+tlStockMonths=async function(){return{}};tlLedMonths=async function(){};
 
 paintStatic();render();init();
 </script>

@@ -499,3 +499,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   name per date (MCStkV<date>, MCLedB<date>) in case Tally reuses a cached collection. Also: Tally's "Profit & Loss A/c" ledger
   (accumulated profit, ₹[amt] Cr on HR) came under Suspense → shown under Reserves & Surplus (bkL wrapper).
   The files had no tlb / tcsI (made before the new sync) — ledger-wise check against Tally still to do with a fresh file.
+- (50) 09-Dec-2026 USER RULE: "har chiz voucher-wise sync ho, calculation vouchers se" — no date-wise figures from Tally.
+  bkTcs / bkTcsI now always null (so (44)/(45) stock overrides are off), tlStockMonths / tlLedMonths are no-ops (sync is vouchers +
+  masters only). Stock, GP, P&L, BS = vouchers at average cost (same as before (44)). Do NOT bring back Tally month-end figures.
