@@ -541,3 +541,9 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Earlier today, also rules: group company = sum of states' stock; renamed / removed Tally masters (GUID, stale openings);
   P&L A/c ledger under Reserves; batch-wise opening from item master; calculations only from vouchers + masters.
   Tested t/carry.js (dedupe + carry + re-carry after a change).
+- (58) 09-Dec-2026 User: "saare niyam jodo, ek-ek karke, par ek doosre se gadbad na ho". Regression suite _dev/tests_rules.js (copy of
+  /home/claude/t/rules.js; real-data part needs the user's data files, which stay outside the repo): unit test per rule + invariants
+  on both states × FY25/26 (TB / BS differ only by the opening difference, Dr = Cr, months = year, stock = items, outstanding =
+  ledgers) + all-states = sum of states. RUN IT AFTER EVERY CHANGE; all must pass before deploy. 58/58 now.
+  Rule 6 (entry, like Tally): supplier bill no. once per party per year (stop), voucher no. once per type per year (stop), cash below
+  zero on the date → warning in the summary. bkVForm records bk._editId so editing doesn't clash with itself.

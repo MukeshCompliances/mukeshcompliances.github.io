@@ -9637,6 +9637,20 @@ async function bkAutoCarry(pid,y){if(!bk.book||bk.cons||bk.pid!==pid||bk.fy!==y)
   try{await bkMerge("bk_books",pid,patch,true);if(bk.pid===pid&&bk.book&&mode==="db")bkDeep(bk.book,JSON.parse(JSON.stringify(patch)));bk._colC=null;renderBk()}catch(e){console.warn("carry save",e)}}
 {let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(bk.book&&!bk.cons&&!bk._noRender&&!bk._inState&&bkCan()&&done!==bk.pid+"|"+bk.fy){done=bk.pid+"|"+bk.fy;const pid=bk.pid,y=bk.fy;setTimeout(()=>bkAutoCarry(pid,y),1500)}}catch(e){}}}
 
+/* Rule 6 — entry checks as in Tally (while saving a voucher):
+   · a supplier's bill number can be booked only once in a year (same party + same bill no.) → stop;
+   · the same voucher number twice in one voucher type of a year → stop;
+   · cash cannot go below zero on the voucher date → warning (Tally warns, the entry can still be saved). */
+{const _vf=bkVForm;bkVForm=function(id){bk._editId=id||null;return _vf.apply(this,arguments)}}
+function bkCashAt(l,d,skip){let b=bkOp(l);bkV().forEach(v=>{if(v.id===skip||v.d>d)return;(v.ln||[]).forEach(x=>{if(x.l===l)b+=+x.a||0})});return r2(b)}
+{const _p=bkPost;bkPost=function(d){const p=_p.apply(this,arguments);try{if(!p||p.err||!d||!bk.book)return p;const me=bk._editId,y=bkFyOfD(d.d||todayStr()),V=bkV().filter(v=>v.id!==me&&bkFyOfD(v.d)===y);
+    if(d.t==="purch"&&d.gst&&d.gst.party&&d.gst.inv){const k=String(d.gst.inv).trim().toLowerCase(),hit=V.find(v=>v.t==="purch"&&v.gst&&v.gst.party===d.gst.party&&String(v.gst.inv||"").trim().toLowerCase()===k);
+      if(hit)return Object.assign({},p,{err:bt(`इस सप्लायर का बिल ${d.gst.inv} पहले से दर्ज है (${bkDt(hit.d)})`,`This supplier's bill ${d.gst.inv} is already entered (${bkDt(hit.d)})`)})}
+    if(d.no&&d.t!=="purch"){const vt=($("#bvVT")||{}).value||"",n=String(d.no).trim().toLowerCase(),hit=V.find(v=>v.t===d.t&&(v.vt||"")===vt&&String(v.no||"").trim().toLowerCase()===n);
+      if(hit)return Object.assign({},p,{err:bt(`वाउचर नंबर ${d.no} पहले से है (${bkDt(hit.d)}) — दूसरा नंबर दें`,`Voucher no. ${d.no} already exists (${bkDt(hit.d)}) — use another number`)})}
+    if(d.d){const cash=[...new Set((p.ln||[]).filter(x=>(bk.book.L[x.l]||{}).g==="cash"&&x.a<0).map(x=>x.l))];for(const l of cash){const own=(p.ln||[]).filter(x=>x.l===l).reduce((a,x)=>a+(+x.a||0),0),bal=r2(bkCashAt(l,d.d,me)+own);
+      if(bal<-0.005){const w=bt(`${bkLN(l)} ${bkDt(d.d)} को माइनस हो जाएगा (${bkN(bal)})`,`${bkLN(l)} goes negative on ${bkDt(d.d)} (${bkN(bal)})`);return Object.assign({},p,{warn:p.warn?p.warn+" · "+w:w})}}}}catch(e){console.warn("entry rules",e)}return p}}
+
 paintStatic();render();init();
 </script>
 </body>
