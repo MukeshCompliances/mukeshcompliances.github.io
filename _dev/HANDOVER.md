@@ -487,3 +487,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (47) 09-Dec-2026 "N entries not found in Tally — please check" had no way to check. Check-sync now stores them per FY in
   bk_books.tl.held[fy] = [{id,doc,d,t,vt,no,p,a}] (≤400); Tally box shows "⚠ N entries not in Tally — view / remove" → sheet (year,
   date, type, no, party, amount, total, Excel) with a two-press "Remove all here" (soft delete del:true). Filled on the next sync.
+- (48) 09-Dec-2026 Offline checking by Claude: Tally sync (tlStockMonths → tlLedMonths) also stores Tally's own ledger closing balances
+  at every month end (Collection Ledger NAME,PARENT,CLOSINGBALANCE, SVFROM 1 Apr, SVTO month end; Dr = +) as book.tlb[y]={n,d}.
+  Tally box got "⬇ Data file for checking (send to Claude)" (bkDataFile: book + all vm, gzip). With that file Claude rebuilds every
+  report headless and compares with Tally's figures (tlb / tcs / tcsI) without the user's PC.
