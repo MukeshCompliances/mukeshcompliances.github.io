@@ -6129,6 +6129,7 @@ async function bkTallyApply(X,o){const chk={op:0,del:0,delHeld:0},L=(bk.book&&bk
   if(o.check){/* entries that came from Tally but are no longer in Tally (deleted there) — removed here too, unless suspiciously many */
     const tg=new Set(X.VS.map(v=>v.guid)),gone=tlAllV().filter(v=>!v.del&&v.src==="tally"&&v.tk&&!/^mcbk-/.test(v.tk)&&bkFyOfD(v.d)===bk.fy&&!tg.has(v.tk));
     if(gone.length&&X.full&&X.VS.length&&gone.length<=Math.max(10,inFy.length*0.05)){const dl={};gone.forEach(v=>{(dl[v.doc]=dl[v.doc]||{})[v.id]={del:true,at:now,tpAt:""}});for(const d in dl)await bkMerge("bk_vm",d,{v:dl[d]},true);chk.del=gone.length}else chk.delHeld=gone.length;
+    try{const held=(chk.delHeld?gone:[]).slice(0,400).map(v=>{const g=v.gst||{},pl=g.party||((v.ln||[]).slice().sort((p,q)=>Math.abs(q.a)-Math.abs(p.a))[0]||{}).l||"";return{id:v.id,doc:v.doc,d:v.d,t:v.t,vt:v.vt||"",no:String(g.inv||v.no||"").slice(0,30),p:String(bkLN(pl)||"").slice(0,50),a:r2((v.ln||[]).reduce((s,x)=>s+(x.a>0?+x.a:0),0))}});await bkMerge("bk_books",bk.pid,{tl:{held:{[bk.fy]:held.length?held:[]}}},true);if(bk.book){bk.book.tl=bk.book.tl||{};bk.book.tl.held=Object.assign({},bk.book.tl.held||{},{[bk.fy]:held})}}catch(e){console.warn("held list",e)}
     const res={at:now,n:inFy.length,fixed:changed.length,fresh:fresh.length,op:chk.op,del:chk.del,held:chk.delHeld,full:!!X.full};try{await bkMerge("bk_books",bk.pid,{tl:{chk:res}},true)}catch(e){}chk.res=res}
   return{l:Object.keys(Lp).length,i:Object.keys(Ip).length,v:fresh.length,u:changed.length,skipped:X.VS.length-inFy.length,chk:chk.res}}
 /* the same entry as Tally? date, number, every ledger amount, every item quantity, bill-wise */
@@ -9496,6 +9497,23 @@ if(TL_AGENT){
 {const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const el=$("#tlBox");if(!el||!bk.book)return;const A=bk.book.tlAgent;let x=el.querySelector("#tlAg");if(!x){x=document.createElement("div");x.id="tlAg";x.className="m";x.style.marginTop="6px";el.appendChild(x)}
   if(!A||!A.at){x.innerHTML="🤖 "+esc(bt("Auto-Sync अभी नहीं लगा — लगने के बाद Tally का डेटा बिना browser खोले अपने-आप आएगा।","Auto-Sync not set up yet."));return}
   const min=Math.round((Date.now()-new Date(A.at))/60000);x.innerHTML=`🤖 Auto-Sync: ${A.ok?"🟢":"🔴"} ${esc(bt("आख़िरी बार","last run"))} ${min<1?esc(bt("अभी","just now")):min+" "+esc(bt("मिनट पहले","min ago"))}${min>15?" ⚠ "+esc(bt("कंप्यूटर / Tally बंद है?","computer or Tally off?")):""}<br><span style="font-size:12px">${esc(A.msg||"")}</span>`}}
+
+/* entries that came from Tally earlier but are no longer in Tally (too many to remove silently): list them, remove only on a click */
+function tlHeldAll(){const H=(bk.book&&bk.book.tl&&bk.book.tl.held)||{};const out=[];Object.keys(H).sort().forEach(fy=>(H[fy]||[]).forEach(x=>out.push(Object.assign({fy:+fy},x))));return out}
+function tlHeldSheet(){const L=tlHeldAll();if(!L.length)return;const by={};L.forEach(x=>{by[x.fy]=(by[x.fy]||0)+1});const tot=r2(L.reduce((s,x)=>s+(+x.a||0),0));
+  const rows=L.map(x=>`<tr>${bkTd(esc("FY "+x.fy+"-"+String(x.fy+1).slice(2)))}${bkTd(esc(bkDt(x.d)))}${bkTd(esc(x.vt||bkTN(x.t)))}${bkTd(esc(x.no))}${bkTd(esc(x.p))}${bkTd(bkN(x.a),1)}</tr>`).concat([`<tr>${bkTd(esc(bt("कुल","Total"))+" ("+L.length+")",0,1)}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd("")}${bkTd(bkN(tot),1,1)}</tr>`]);
+  openSheet(`<h3>⚠ ${esc(bt("Tally में नहीं मिलीं — "+L.length+" एंट्री","Not found in Tally — "+L.length+" entries"))}</h3>
+   <div class="m" style="margin:-4px 0 8px">${esc(bt("ये एंट्री पहले Tally से आई थीं, पर अब Tally की इस कंपनी में नहीं हैं (Tally में हटाई गईं / दोबारा बनाई गईं, या उस साल का डेटा Tally की दूसरी कंपनी में है)। जब तक ये यहाँ हैं, यहाँ की रिपोर्ट Tally से ज़्यादा दिखाएँगी।","These came from Tally earlier but are no longer in this Tally company (deleted / re-created in Tally, or that year's data sits in another Tally company). While they stay, reports here show more than Tally."))} ${Object.keys(by).map(f=>"FY "+f+": "+by[f]).join(" · ")}</div>
+   <div style="max-height:52vh;overflow:auto">${bkTbl(rows,[bt("साल","Year"),bt("तारीख़","Date"),bt("टाइप","Type"),bt("नं.","No."),bt("पार्टी / लेजर","Party / ledger"),bt("रकम","Amount")])}</div>
+   <div class="actions" style="margin-top:10px">${bkCan()?`<button class="btn red" id="thDel">🗑 ${esc(bt("ये सब यहाँ से हटाएँ (Tally जैसा)","Remove all of these here (match Tally)"))}</button>`:""}<button class="btn ghost" id="thXl">⬇ Excel</button><button class="btn ghost" id="thX">${esc(bt("बंद","Close"))}</button></div><div class="m" id="thMsg"></div>`);
+  $("#thX").onclick=closeSheet;$("#thXl").onclick=()=>bkSheetXl("Not found in Tally").catch(()=>{});
+  const d=$("#thDel");if(d)d.onclick=async()=>{if(d.dataset.sure!=="1"){d.dataset.sure="1";d.textContent="⚠ "+bt(`पक्का? ${L.length} एंट्री हटेंगी — फिर से दबाएँ`,`Sure? ${L.length} entries will be removed — press again`);return}
+    d.disabled=true;$("#thMsg").textContent=bt("हटा रहे हैं…","Removing…");const now=new Date().toISOString(),dl={};L.forEach(x=>{if(x.doc&&x.id)(dl[x.doc]=dl[x.doc]||{})[x.id]={del:true,at:now,tpAt:""}});
+    try{for(const doc in dl)await bkMerge("bk_vm",doc,{v:dl[doc]},true);const z={};Object.keys(by).forEach(f=>z[f]=[]);await bkMerge("bk_books",bk.pid,{tl:{held:z}},true);if(bk.book&&bk.book.tl)bk.book.tl.held={};
+      toast(bt(`${L.length} एंट्री हटाईं`,`${L.length} entries removed`));closeSheet();renderBk()}catch(e){d.disabled=false;$("#thMsg").textContent=t("saveFail")}}}
+{const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const el=$("#tlBox");if(!el)return;const n=tlHeldAll().length;let b=el.querySelector("#tlHeldB");
+  if(!n){if(b)b.remove();return}if(!b){b=document.createElement("button");b.type="button";b.id="tlHeldB";b.className="btn ghost";b.style.cssText="margin-top:6px;font-size:13px;padding:6px 10px";b.onclick=tlHeldSheet;el.appendChild(b)}
+  b.textContent="⚠ "+bt(`Tally में न मिलीं ${n} एंट्री — देखें / हटाएँ`,`${n} entries not in Tally — view / remove`)}}
 
 paintStatic();render();init();
 </script>

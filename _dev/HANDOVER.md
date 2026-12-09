@@ -484,3 +484,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Set-up on the Tally PC: Startup-folder shortcut →
   msedge.exe --headless=new --disable-web-security --user-data-dir=C:\MCS --disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests https://mukeshcompliances.github.io/?sync=1
   First run once without --headless so the user logs in himself. Plumbing tested headless (t/ag.js); not yet run on the user's PC.
+- (47) 09-Dec-2026 "N entries not found in Tally — please check" had no way to check. Check-sync now stores them per FY in
+  bk_books.tl.held[fy] = [{id,doc,d,t,vt,no,p,a}] (≤400); Tally box shows "⚠ N entries not in Tally — view / remove" → sheet (year,
+  date, type, no, party, amount, total, Excel) with a two-press "Remove all here" (soft delete del:true). Filled on the next sync.
