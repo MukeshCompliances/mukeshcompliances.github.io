@@ -532,3 +532,12 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   allocations (StockItem BATCHALLOCATIONS.LIST: batch, godown, opening qty/value) into I[id].ob[fy]; bkBatchCalc wrapper uses them and
   values each batch at (opening value + inward value)/(opening qty + inward qty). Unit-tested (t/ob.js); real effect needs one sync.
   Note: plain item average (no batches) would be ₹[amt] off on HR Oct-26 — batch-wise is what Tally does here.
+- (57) 09-Dec-2026 USER DIRECTION: "accounting ke rules software ke base mein ho, sab apne-aap theek ho, mujhe batana / screen bhejna na
+  pade; Tally jaisa dikhe". Do not report problem lists to him; fix by rule. Rules built in so far (bk "Accounting rules" block):
+  Rule 1 — a Tally voucher (same tk/GUID) counts once (bkV keeps the latest copy).
+  Rule 2 — continuous books (bkAutoCarry): a year with no opening of its own (or carried earlier: book.cf[y]) gets last year's closing:
+  A/L ledgers carried, profit to the "Profit & Loss A/c" ledger (else Capital), P&L heads zero, items' closing qty/value → opening;
+  recomputed each time the year opens so changes to last year flow through; skipped for years whose openings came from Tally sync.
+  Earlier today, also rules: group company = sum of states' stock; renamed / removed Tally masters (GUID, stale openings);
+  P&L A/c ledger under Reserves; batch-wise opening from item master; calculations only from vouchers + masters.
+  Tested t/carry.js (dedupe + carry + re-carry after a change).

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="834ed6c510c2">
+<meta name="mc-build" content="91b53d3a4cce">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -10012,6 +10012,31 @@ function bkSkSum(lists){const M={};lists.forEach(SK=>((SK&&SK.list)||[]).forEach
   const orate=S.oq>0&&S.ov>0?S.ov/S.oq:S.avg;const rows=Object.values(B).sort((a,b)=>a.d<b.d?-1:1);
   rows.forEach(x=>{x.cq=Math.round((x.op+x.iq-x.oq)*1000)/1000;const dq=x.op+x.iq;x.rate=dq>0?(x.opv+x.iv)/dq:orate;x.cv=r2(Math.max(0,x.cq)*x.rate)});
   const left=Math.round((S.oq-ob.reduce((s,o)=>s+(+o.q||0),0))*1000)/1000;if(left>0.0005)rows.unshift({b:bt("ओपनिंग (बैच नहीं)","Opening (no batch details)"),g:"",op:left,iq:0,iv:0,oq:0,cq:left,rate:orate,cv:r2(left*orate),nob:1});return rows}}
+
+/* ===== Accounting rules built into the books (run by themselves, nothing to press) ===== */
+/* Rule 1 — one voucher counts once: a Tally voucher (same Tally GUID) that reached the books twice is counted once (the latest copy). */
+{const _v=bkV;bkV=function(){const a=_v.apply(this,arguments);let dup=false;const best={};for(const v of a){if(!v.tk)continue;const b=best[v.tk];if(b){dup=true;if((v.at||"")>(b.at||""))best[v.tk]=v}else best[v.tk]=v}
+  return dup?a.filter(v=>!v.tk||best[v.tk]===v):a}}
+/* Rule 2 — continuous books: a year's opening balances = last year's closing (assets / liabilities carried, profit into the
+   Profit & Loss A/c or Capital, P&L heads start at zero, closing stock item by item becomes opening stock) — done by itself when the
+   year has no opening of its own (or its opening was carried by this rule earlier, so later changes to last year flow through).
+   Openings brought from Tally are Tally's and are never touched. */
+async function bkAutoCarry(pid,y){if(!bk.book||bk.cons||bk.pid!==pid||bk.fy!==y)return;const B=bk.book,L=B.L||{},I=B.I||{},cf=B.cf||{};
+  const hasOwn=Object.values(L).some(l=>!l.del&&l.op&&l.op[y]!=null&&Math.abs(+l.op[y]||0)>=0.005)||Object.values(I).some(x=>!x.del&&x.op&&x.op[y]&&(+x.op[y].q||+x.op[y].v));
+  if(hasOwn&&!cf[y])return;if(B.tl&&B.tl.chk&&(B.tl.chk.years||[]).includes(y))return;
+  let pv={};try{if(mode==="db"){const q=await appDb.collection("bk_vm").where("pid","==",pid).where("fy","==",y-1).get();q.docs.forEach(d=>pv[d.id]=d.data())}else{const s0=bkLocal();for(const k in s0.vm){const d=s0.vm[k];if(d.pid===pid&&d.fy===y-1)pv[k]=d}}}catch(e){return}
+  const prevHas=Object.values(pv).some(d=>Object.values(d.v||{}).some(v=>!v.del))||Object.values(L).some(l=>l.op&&Math.abs(+l.op[y-1]||0)>=0.005);if(!prevHas)return;
+  if(bk.pid!==pid||bk.fy!==y)return;const keep={fy:bk.fy,vm:bk.vm,per:bk.per,fyTo:bk.fyTo,cut:bk.cut};let R;
+  try{bk._noRender=true;bk.fy=y-1;bk.fyTo=0;bk.vm=pv;bk.per=null;bk.cut="";R=bkReport()}catch(e){console.warn("carry",e)}finally{Object.assign(bk,keep);bk._noRender=false}if(!R)return;
+  const nat=g=>BK_GM[g]&&BK_GM[g].nat,patch={L:{},I:{}};let ch=false;
+  const plId=Object.keys(L).find(id=>!L[id].del&&/^profit\s*(&|and)\s*loss\s*a\/?c\.?$/i.test(String(L[id].n||"").trim()))||(L.capital&&!L.capital.del?"capital":(R.L.find(l=>l.g==="cap")||{}).id);
+  const want={};R.L.forEach(l=>{const n=nat(l.g);want[l.id]=(n==="A"||n==="L")&&l.g!=="stock"?r2(R.B[l.id]||0):0});if(plId)want[plId]=r2((want[plId]||0)-R.np);
+  Object.keys(want).forEach(id=>{const cur=+((L[id]&&L[id].op||{})[y]||0);if(Math.abs(cur-want[id])>=0.005||(L[id]&&L[id].op&&L[id].op[y]==null&&want[id])){patch.L[id]={op:{[y]:want[id]}};ch=true}});
+  ((R.SK&&R.SK.list)||[]).forEach(x=>{const q=x.cq>0?x.cq:0,v=x.cq>0?r2(x.cv):0,cur=((I[x.id]||{}).op||{})[y]||{};if(Math.abs((+cur.q||0)-q)>0.0005||Math.abs((+cur.v||0)-v)>=0.5){patch.I[x.id]={op:{[y]:{q,v}}};ch=true}});
+  if(!R.hasI&&R.cs){const st=Object.keys(L).find(id=>L[id].g==="stock"&&!L[id].del);const cur=st?+((L[st].op||{})[y]||0):0;if(Math.abs(cur-R.cs)>=0.005){patch.L[st||"stock"]=st?{op:{[y]:R.cs}}:{n:"Opening Stock",g:"stock",op:{[y]:R.cs}};ch=true}}
+  if(!ch&&cf[y])return;if(!Object.keys(patch.I).length)delete patch.I;patch.cf={[y]:true};
+  try{await bkMerge("bk_books",pid,patch,true);if(bk.pid===pid&&bk.book&&mode==="db")bkDeep(bk.book,JSON.parse(JSON.stringify(patch)));bk._colC=null;renderBk()}catch(e){console.warn("carry save",e)}}
+{let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(bk.book&&!bk.cons&&!bk._noRender&&!bk._inState&&bkCan()&&done!==bk.pid+"|"+bk.fy){done=bk.pid+"|"+bk.fy;const pid=bk.pid,y=bk.fy;setTimeout(()=>bkAutoCarry(pid,y),1500)}}catch(e){}}}
 
 paintStatic();render();init();
 </script>
