@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="62bb4e62d89f">
+<meta name="mc-build" content="f6a8abb28b1d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6666,6 +6666,7 @@ async function bkConsLoad(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
   if(mode!=="db"){const s0=bkLocal();ids.forEach(id=>{if(s0.books[id])books[id]=s0.books[id];vms[id]={};for(const k in s0.vm){const d=s0.vm[k];if(d.pid===id&&d.fy===fy)vms[id][k]=d}})}
   else await Promise.all(ids.map(async id=>{try{const d=await appDb.collection("bk_books").doc(id).get();if(d.exists)books[id]=d.data()}catch(e){}
     try{const q=await appDb.collection("bk_vm").where("pid","==",id).where("fy","==",fy).get();vms[id]={};q.docs.forEach(x=>vms[id][x.id]=x.data())}catch(e){vms[id]={}}}));
+  window.__consRaw={pid,fy,books,vms};
   /* one PAN only: the PAN most books share */
   const cnt={};Object.values(books).forEach(b=>{const p=panOf(b.gstin);if(p)cnt[p]=(cnt[p]||0)+1});const pan=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||"";
   const use=ids.filter(id=>books[id]&&(!pan||!books[id].gstin||panOf(books[id].gstin)===pan)),skipped=ids.filter(id=>books[id]&&!use.includes(id)),notStarted=ids.filter(id=>!books[id]);
@@ -6754,6 +6755,7 @@ bkConsLoad=async function(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
   if(mode!=="db"){const s0=bkLocal();ids.forEach(id=>{if(s0.books[id])books[id]=s0.books[id];vms[id]={};for(const k in s0.vm){const d=s0.vm[k];if(d.pid===id&&d.fy>=fy&&d.fy<=Math.max(fy,bk.fyTo||0))vms[id][k]=d}})}
   else await Promise.all(ids.map(async id=>{try{const d=await appDb.collection("bk_books").doc(id).get();if(d.exists)books[id]=d.data()}catch(e){}
     try{const yrs=[];for(let y=fy;y<=Math.max(fy,bk.fyTo||0)&&yrs.length<10;y++)yrs.push(y);const q=await appDb.collection("bk_vm").where("pid","==",id).where("fy","in",yrs).get();vms[id]={};q.docs.forEach(x=>vms[id][x.id]=x.data())}catch(e){vms[id]={}}}));
+  window.__consRaw={pid,fy,books,vms};
   const use=ids.filter(id=>books[id]),notStarted=ids.filter(id=>!books[id]),L={},I={},map={},imap={},cs={},tcs={},tcsN={},tcsIA={},V={},src={};
   use.forEach(id=>{const B=books[id];map[id]={};imap[id]={};
     Object.keys(B.L||{}).forEach(l=>{const x=B.L[l];if(x.del)return;const k=bkMergeKey(x);map[id][l]=k;const y=L[k]=L[k]||{n:x.n,g:x.g,op:{},gstin:"",st:""};if(!y.gstin&&x.gstin){y.gstin=x.gstin;y.st=x.st}y.op[fy]=r2((y.op[fy]||0)+r2(x.op&&x.op[fy]||0));
@@ -9974,6 +9976,17 @@ async function tlConsSync(){if(!bk.cons||!bk.consInfo||tlConsSync.busy||tlState.
   if(any&&bk.pid===pid0&&bk.fy===fy0){try{const C=window.__consC;if(C)Object.keys(C).forEach(x=>{if(x.startsWith(pid0+"|"))delete C[x]});const r=await bkConsLoad(pid0,fy0);if(bk.pid===pid0&&bk.fy===fy0){bk.consInfo=r.info;bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;bk._colC=null;renderBk();toast("🔄 Tally: "+msgs.join(" · "))}}catch(e){console.warn(e)}}}
 {let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(bk.cons&&bk.consInfo&&!bk._noRender&&done!==bk.pid+"|"+bk.fy){done=bk.pid+"|"+bk.fy;setTimeout(tlConsSync,3000)}}catch(e){}}}
 setInterval(()=>{try{if(bk.cons&&bk.consInfo)tlConsSync()}catch(e){}},TL_EVERY);
+
+/* All-states dashboard: the combined figures can hide one state's problem (e.g. Haryana's largest customer 61.5% becomes 20.8%
+   of the combined sales), so each state's own watch-outs are listed too. */
+{const _bz=bkBizHtml;bkBizHtml=function(R){const h=_bz.apply(this,arguments);const raw=window.__consRaw;if(!(bk.cons||bk.consRO)||!raw||raw.fy!==bk.fy||bk._noRender||bk._inState)return h;
+  const keep={pid:bk.pid,book:bk.book,vm:bk.vm,cons:bk.cons,consRO:bk.consRO,consGst:bk.consGst,per:bk.per,biz:bk._biz},P=bkPer(),rows=[];
+  try{for(const id of Object.keys(raw.books)){const B=raw.books[id];if(!B)continue;bk._noRender=true;bk._inState=true;bk.pid=id;bk.book=B;bk.vm=raw.vms[id]||{};bk.cons=false;bk.consRO=false;bk.consGst=false;bk.per={fy:bk.fy,pid:id,f:P.f,t:P.t};
+      let hm="";try{let Rm=bkReport();const Pm=Rm&&Rm.per;if(Pm&&Rm.before&&Pm.f>bkFyS()){const o=bkPerPL(Rm);Rm=Object.assign({},Rm,{sales:o.sales,purch:o.purch,dinc:o.dinc,dexp:o.dexp,iinc:o.iinc,iexp:o.iexp,gp:o.gp,np:o.np,os:o.os,Bp:o.B,V:Rm.V.filter(v=>v.d>=Pm.f)})}hm=_bz(Rm)}catch(e){console.warn(e)}const st=STATES[(B.gstin||"").slice(0,2)]||B.gstin||id;
+      const re=/<div class="bkBizW" data-k="(\w+)"[^>]*>⚠ ([\s\S]*?) <span/g;let m;while((m=re.exec(hm)))rows.push(`<div style="margin:2px 0">⚠ <b>${esc(st)}:</b> ${m[2]}</div>`)}}
+  finally{bk._inState=false;bk.pid=keep.pid;bk.book=keep.book;bk.vm=keep.vm;bk.cons=keep.cons;bk.consRO=keep.consRO;bk.consGst=keep.consGst;bk.per=keep.per;bk._biz=keep.biz;bk._noRender=false}
+  if(!rows.length)return h;const blk=`<div style="margin:0 0 12px;background:#fff8e6;border:1px solid #f3d58a;border-radius:10px;padding:8px 10px;color:#5a4300"><div style="font-weight:700;margin-bottom:2px">${esc(bt("हर राज्य अलग से","Each state on its own"))}</div>${rows.join("")}<div class="m" style="font-size:12px;margin-top:4px">${esc(bt("पूरा रिकॉर्ड उस राज्य की किताब खोलकर देखें।","For the full record open that state's books."))}</div></div>`;
+  const mk='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin:0 0 12px">',i=h.indexOf(mk);return i>=0?h.slice(0,i)+blk+h.slice(i):h+blk}}
 
 paintStatic();render();init();
 </script>

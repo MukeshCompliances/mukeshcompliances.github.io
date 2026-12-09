@@ -516,3 +516,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (53) 09-Dec-2026 The all-states view (read-only) now syncs every member's linked Tally company by itself: 3 s after it opens and
   every 3 min (tlConsSync): member book swapped in with renderBk suppressed (bk._noRender), tlSync (pull by default, per-member lock),
   state restored, view reloaded (cons cache cleared) + toast per state. User's screenshot was the all-states view, where nothing synced.
+- (54) 09-Dec-2026 User: all-states dashboard showed 1 watch-out, "pehle 3". Checked with the real files: old code (before bk63) and
+  new code give the same (combined figures: largest customer 20.8% < 25%, debtor days < creditor days → only slow stock); 3 were in
+  the Haryana book. Added "Each state on its own" block in the all-states dashboard: bkBizHtml wrapper runs each member book
+  (window.__consRaw stashed by the active bkConsLoad; cons renders through consRO) with the same period transform and lists that
+  state's watch-outs (HR: customer A 61.5%, slow ₹[amt], 187 vs 115 days; MH: customer B 28.9%, slow ₹[amt]). Tested t/warnc.js.
