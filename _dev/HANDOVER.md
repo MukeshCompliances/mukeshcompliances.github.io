@@ -476,3 +476,11 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   - Sales register: 💹 Show Profit (Ctrl+F7) — bill-wise GP at average cost.
   - Bill-wise outstanding already uses Tally refs (bkPartyBills, v.bw) — no change.
   Tested headless with sample data (t/p63.js, t/qr.js). Not tested against live Tally (needs a Tally Sync for vt / tcsI / QR).
+- (46) 09-Dec-2026 bk64 Tally Auto-Sync agent (user: "bridge nhi chalta", wants sync to run by itself). The site opened as
+  `?sync=1` = agent: shim keeps LOCAL persistence, no idle / rapid-reload log-out; app draws only a log, tlPost goes straight to
+  http://127.0.0.1:9000 (needs Edge started with --disable-web-security + its own --user-data-dir; falls back to bridge / .bat),
+  every 3 min lists bk_books with tl.co, opens each (current FY) and runs tlSync with dir forced to "pull" (never writes to Tally),
+  writes bk_books/<pid>.tlAgent {at,ok,msg,via}; the normal Tally box shows "🤖 Auto-Sync last run …".
+  Set-up on the Tally PC: Startup-folder shortcut →
+  msedge.exe --headless=new --disable-web-security --user-data-dir=C:\MCS --disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests https://mukeshcompliances.github.io/?sync=1
+  First run once without --headless so the user logs in himself. Plumbing tested headless (t/ag.js); not yet run on the user's PC.

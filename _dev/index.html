@@ -9462,6 +9462,41 @@ async function bkQrFill(){const el=$("#bkQR");if(!el||!el.dataset.q)return;try{a
   const tp=r2(T.s-T.u-T.c);rows.push(`<tr>${bkTd(esc(bt("कुल","Total"))+" ("+V.length+")",0,1)}${bkTd("")}${bkTd("")}${bkTd(bkN(r2(T.s)),1,1)}${bkTd(bkN(r2(T.c)),1,1)}${bkTd(bkN(tp),1,1)}${bkTd(bkP5(tp,T.s-T.u),1,1)}</tr>`);
   const cut=out.indexOf('<div style="overflow-x:auto">');return (cut>0?out.slice(0,cut):out)+`<div class="m" style="margin:0 0 6px">${esc(bt("लागत = आइटम की औसत लागत (स्टॉक सारांश वाली)। * = बिना आइटम की लाइन, उसकी लागत नहीं जोड़ी।","Cost = item's average cost (as in Stock Summary). * = line without an item; no cost taken."))}</div>`+bkTbl(rows,[bt("तारीख़","Date"),bt("बिल नं.","Bill no."),bt("पार्टी","Party"),bt("बिक्री (टैक्सेबल)","Sales value"),bt("लागत","Cost"),bt("प्रॉफ़िट","Gross profit"),"GP %"])}}
 
+/* ===== bk64: Tally Auto-Sync agent =====
+   The site opened as ?sync=1 in a separate (headless) Edge profile, started by a Windows Startup shortcut, keeps itself logged in
+   and every 3 minutes pulls every Tally-linked book (all companies) from Tally (localhost:9000) into the cloud — same code as the
+   manual sync, so the data is the same. Pull only (it never writes into Tally). Status is written to bk_books/<pid>.tlAgent. */
+const TL_AGENT=/[?&]sync=1\b/.test(location.search);
+const TL_AGENT_EVERY=180000;
+let tlAgentLog=[];
+function tlAgentSay(s){tlAgentLog.unshift(new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+"  "+s);tlAgentLog=tlAgentLog.slice(0,60);const el=document.getElementById("tlAgentBox");if(el)el.querySelector("pre").textContent=tlAgentLog.join("\n");try{console.log("[agent]",s)}catch(e){}}
+if(TL_AGENT){
+  {const _p=tlPost;tlPost=async function(xml,ms){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms||60000);
+    try{const r=await fetch("http://127.0.0.1:9000/",{method:"POST",body:xml,headers:{"Content-Type":"text/xml;charset=utf-8"},signal:ac.signal});const tx=await r.text();if(!r.ok)throw new Error("tally");tlVia="direct";return tx}
+    catch(e){if(e&&e.name==="AbortError")throw new Error("timeout");if(e&&e.message==="tally")throw e;/* blocked by the browser (not started with the agent flags): try the bridge / connector */return _p(xml,ms)}finally{clearTimeout(tm)}}}
+  /* nothing is drawn while syncing — the agent window only shows its log */
+  renderBk=function(){};
+  document.addEventListener("DOMContentLoaded",()=>{},{once:true});
+  const box=()=>{if(document.getElementById("tlAgentBox"))return;const d=document.createElement("div");d.id="tlAgentBox";d.style.cssText="position:fixed;inset:0;z-index:9000;background:#0f172a;color:#e2e8f0;padding:18px;font:13px/1.5 Consolas,monospace;overflow:auto";
+    d.innerHTML=`<div style="font:600 17px system-ui;margin-bottom:6px">🤖 Tally Auto-Sync — Mukesh Compliances</div><div style="font:13px system-ui;color:#94a3b8;margin-bottom:10px">Tally ⟶ website, हर 3 मिनट, सिर्फ़ Tally से लाता है (Tally में कुछ नहीं लिखता)। ये window बंद कर सकते हैं — Windows शुरू होने पर ये अपने-आप पीछे चलता है।</div><pre style="white-space:pre-wrap;margin:0"></pre>`;document.body.appendChild(d)};
+  const wait=(f,ms)=>new Promise(res=>{const t0=Date.now();const k=setInterval(()=>{let ok=false;try{ok=f()}catch(e){}if(ok||Date.now()-t0>ms){clearInterval(k);res(ok)}},300)});
+  async function tlAgentRun(){if(tlAgentRun.busy)return;tlAgentRun.busy=true;box();
+    try{if(mode!=="db"||!appDb){tlAgentSay("लॉगिन का इंतज़ार… / waiting for login");return}
+      let ids=[];try{const s=await appDb.collection("bk_books").get();s.docs.forEach(d=>{const x=d.data()||{};if(x.tl&&x.tl.co&&!x.del)ids.push({pid:d.id,co:x.tl.co,name:x.name||d.id})})}catch(e){tlAgentSay("✖ किताबें नहीं खुलीं: "+(e.code||e.message));return}
+      if(!ids.length){tlAgentSay("कोई भी किताब Tally से जुड़ी नहीं है — website में 🔄 Tally से कंपनी जोड़ें");return}
+      for(const b of ids){const fy=bkFyOfD(todayStr());bkOpen(b.pid,fy);const ok=await wait(()=>!bk.loading&&bk.book,60000);if(!ok){tlAgentSay("✖ "+b.name+": किताब लोड नहीं हुई");continue}await new Promise(r=>setTimeout(r,2500));
+        try{const k="__tl_"+b.pid,o=JSON.parse(localStorage.getItem(k)||"{}");o.dir="pull";localStorage.setItem(k,JSON.stringify(o))}catch(e){}
+        tlState.busy=false;const t0=Date.now();await tlSync(false);const sec=Math.round((Date.now()-t0)/1000);
+        tlAgentSay((tlState.ok?"✔ ":"✖ ")+b.name+" ["+b.co+"] "+sec+"s — "+(tlState.msg||""));
+        try{await bkMerge("bk_books",b.pid,{tlAgent:{at:new Date().toISOString(),ok:!!tlState.ok,msg:String(tlState.msg||"").slice(0,400),via:tlVia||""}},true)}catch(e){}}}
+    finally{tlAgentRun.busy=false}}
+  window.addEventListener("load",()=>{box();tlAgentSay("शुरू / started");setTimeout(tlAgentRun,8000);setInterval(tlAgentRun,TL_AGENT_EVERY)});
+}
+/* in the normal site: show when the Auto-Sync last ran */
+{const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const el=$("#tlBox");if(!el||!bk.book)return;const A=bk.book.tlAgent;let x=el.querySelector("#tlAg");if(!x){x=document.createElement("div");x.id="tlAg";x.className="m";x.style.marginTop="6px";el.appendChild(x)}
+  if(!A||!A.at){x.innerHTML="🤖 "+esc(bt("Auto-Sync अभी नहीं लगा — लगने के बाद Tally का डेटा बिना browser खोले अपने-आप आएगा।","Auto-Sync not set up yet."));return}
+  const min=Math.round((Date.now()-new Date(A.at))/60000);x.innerHTML=`🤖 Auto-Sync: ${A.ok?"🟢":"🔴"} ${esc(bt("आख़िरी बार","last run"))} ${min<1?esc(bt("अभी","just now")):min+" "+esc(bt("मिनट पहले","min ago"))}${min>15?" ⚠ "+esc(bt("कंप्यूटर / Tally बंद है?","computer or Tally off?")):""}<br><span style="font-size:12px">${esc(A.msg||"")}</span>`}}
+
 paintStatic();render();init();
 </script>
 </body>

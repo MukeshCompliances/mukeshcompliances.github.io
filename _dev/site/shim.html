@@ -35,7 +35,9 @@ const CFG=__FIREBASE_CONFIG__;
 const MAXB=10*1024*1024,CH=700000;
 firebase.initializeApp(CFG);
 const auth=firebase.auth(),fs=firebase.firestore();
-try{auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{})}catch(e){}
+/* ?sync=1 = the Tally Auto-Sync window in its own Edge profile on the Tally computer: stays logged in, no idle log-out */
+const SYNC_AGENT=/[?&]sync=1\b/.test(location.search);
+try{auth.setPersistence(SYNC_AGENT?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION).catch(()=>{})}catch(e){}
 try{fs.settings({ignoreUndefinedProperties:true,experimentalForceLongPolling:true,merge:true})}catch(e){}
 /* "repair connection": drop this browser's saved copy of the data and reload (the data in the cloud is not touched) */
 window.__siteFixConn=async()=>{try{await fs.terminate()}catch(e){}try{await fs.clearPersistence()}catch(e){}try{localStorage.removeItem("__site_rl")}catch(e){}location.reload()};
@@ -259,7 +261,7 @@ async function startCard(force){if(expired)return;try{if(myRole===null){const me
 /* auto log-out after 20 minutes without activity (shared across tabs) */
 const IDLE_MS=20*60*1000,WARN_MS=60*1000,IK="__site_last";
 const touch=()=>{try{localStorage.setItem(IK,String(Date.now()))}catch(e){}idleStart.t=Date.now()};
-function idleStart(){if(idleStart.on)return;idleStart.on=true;touch();let last=0;const act=()=>{const n=Date.now();if(n-last>5000){last=n;touch();const w=$g("siteIdle");if(w)w.remove()}};
+function idleStart(){if(SYNC_AGENT||idleStart.on)return;idleStart.on=true;touch();let last=0;const act=()=>{const n=Date.now();if(n-last>5000){last=n;touch();const w=$g("siteIdle");if(w)w.remove()}};
   ["click","keydown","touchstart","scroll","mousemove"].forEach(ev=>window.addEventListener(ev,act,{passive:true,capture:true}));
   setInterval(()=>{let t=idleStart.t;try{t=Math.max(t,+localStorage.getItem(IK)||0)}catch(e){}const idle=Date.now()-t;
     if(idle>=IDLE_MS){try{sessionStorage.setItem("__site_idleout","1")}catch(e){}site.signOut();return}
@@ -357,9 +359,9 @@ async function superPanel(){let o=$g("sitePanel");if(!o){o=document.createElemen
     try{await fs.doc("firms/"+id).set(Object.assign(up,{changedAt:iso()}),{merge:true});superPanel()}catch(e){b.textContent="✖ नहीं हुआ"}})}
 try{if(/[?&]v=\d+/.test(location.search))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
 /* many reloads in a short time (4 in 60 s) = log out, for safety */
-const RL="__site_rl";let rapid=false;try{if(sessionStorage.getItem("__site_okrl")){sessionStorage.removeItem("__site_okrl");throw 0}const now=Date.now();const L=JSON.parse(localStorage.getItem(RL)||"[]").filter(t=>now-t<60000);L.push(now);rapid=L.length>=4;localStorage.setItem(RL,JSON.stringify(rapid?[]:L))}catch(e){}
+const RL="__site_rl";let rapid=false;try{if(sessionStorage.getItem("__site_okrl")){sessionStorage.removeItem("__site_okrl");throw 0}const now=Date.now();const L=JSON.parse(localStorage.getItem(RL)||"[]").filter(t=>now-t<60000);L.push(now);rapid=!SYNC_AGENT&&L.length>=4;localStorage.setItem(RL,JSON.stringify(rapid?[]:L))}catch(e){}
 auth.onAuthStateChanged(u=>{if(u&&rapid){rapid=false;try{localStorage.removeItem(IK);sessionStorage.setItem("__site_idleout","rl")}catch(e){}auth.signOut();return}
-  let stale=false;try{const t=+localStorage.getItem(IK)||0;stale=!!u&&t>0&&Date.now()-t>IDLE_MS}catch(e){}
+  let stale=false;try{const t=+localStorage.getItem(IK)||0;stale=!SYNC_AGENT&&!!u&&t>0&&Date.now()-t>IDLE_MS}catch(e){}
   if(u&&stale){try{localStorage.removeItem(IK);sessionStorage.setItem("__site_idleout","1")}catch(e){}auth.signOut();return}
   if(u){clearTimeout(admit.wd);admit.wd=setTimeout(()=>{if($g("siteGate").style.display!=="none"&&/Signing in/.test($g("sgMsg").textContent)){gate.out=true;gate("⏳ लॉगिन में बहुत देर लग रही है।<br>इस साइट के <b>बाक़ी खुले टैब बंद</b> करें, फिर नीचे वाला बटन दबाकर दोबारा लॉगिन करें।<br><span style='font-size:12px'>Signing in is taking too long. Close the site's other open tabs, then use the button below and sign in again.</span><br><span style='font-size:11px;color:#999'>["+step+(navigator.onLine?"":" · offline")+"]</span>","",false)}},25000);
     admit(u).catch(e=>{gate.out=true;gate("⚠ अंदर नहीं जा पाए / Could not open<br><span style='font-size:12px'>"+escB((e&&(e.code||e.message))||"error")+"</span>","",false)})}else{let io=false;try{io=sessionStorage.getItem("__site_idleout");if(io!=="1"&&io!=="rl")io=false}catch(e){}view("In");gate(LOGIN_MSG,io==="rl"?"🔒 पेज बार-बार रिफ्रेश हुआ, इसलिए सुरक्षा के लिए लॉग आउट कर दिया गया। दोबारा लॉगिन करें। / Logged out for safety after repeated page reloads.":io?"⏳ 20 मिनट कोई हलचल नहीं थी, इसलिए लॉग आउट कर दिया गया। दोबारा लॉगिन करें। / Logged out after 20 minutes of no activity.":"",true)}});
