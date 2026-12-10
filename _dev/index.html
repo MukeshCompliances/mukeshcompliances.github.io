@@ -7578,7 +7578,7 @@ async function tlPullYear(co,y){if(!bk._tlDet||!Object.keys(bk._tlDet).length)aw
   docs.push(tlDoc(await tlPost(C("MCGroups","Group","NAME,PARENT"))));
   docs.push(tlDoc(await tlPost(C("MCLedgers","Ledger","NAME,GUID,PARENT,OPENINGBALANCE,PARTYGSTIN,LEDSTATENAME,ADDRESS,LEDGSTREGDETAILS,INCOMETAXNUMBER"))));
   docs.push(tlDoc(await tlPost(C("MCItems","StockItem","NAME,GUID,PARENT,BASEUNITS,OPENINGBALANCE,OPENINGVALUE,GSTDETAILS,HSNDETAILS,BATCHALLOCATIONS.LIST,BatchAllocations.BatchName,BatchAllocations.GodownName,BatchAllocations.OpeningBalance,BatchAllocations.OpeningValue"))));docs.push(tlDoc(await tlPost(C("MCSGroups","StockGroup","NAME,PARENT"))));docs.push(tlDoc(await tlPost(C("MCVTypes","VoucherType","NAME,PARENT"))));
-  docs.push(tlDoc(await tlPost(C("MCVch","Voucher","DATE,VOUCHERTYPENAME,VOUCHERNUMBER,REFERENCE,GUID,ALTERID,NARRATION,PARTYLEDGERNAME,CMPGSTIN,ISCANCELLED,ISOPTIONAL,ISDELETED,ALLLEDGERENTRIES.LIST,LEDGERENTRIES.LIST,ALLINVENTORYENTRIES.LIST,INVENTORYENTRIESIN.LIST,INVENTORYENTRIESOUT.LIST,AllInventoryEntries.BatchAllocations.GodownName,InventoryEntriesIn.BatchAllocations.GodownName,InventoryEntriesOut.BatchAllocations.GodownName,AllInventoryEntries.GSTHSNName,AllInventoryEntries.HSNSourceType,AllLedgerEntries.BillAllocations.Name,AllLedgerEntries.BillAllocations.BillType,AllLedgerEntries.BillAllocations.Amount,AllLedgerEntries.BillAllocations.BillCreditPeriod,BASICSHIPPEDBY,BASICSHIPDOCUMENTNO,BASICFINALDESTINATION,INVOICEORDERLIST.LIST,EWAYBILLDETAILS.LIST"),240000)));
+  {const Dc=tlDoc(await tlPost(C("MCVch","Voucher","DATE,VOUCHERTYPENAME,VOUCHERNUMBER,REFERENCE,GUID,ALTERID,NARRATION,PARTYLEDGERNAME,CMPGSTIN,ISCANCELLED,ISOPTIONAL,ISDELETED,ALLLEDGERENTRIES.LIST,LEDGERENTRIES.LIST,ALLINVENTORYENTRIES.LIST,INVENTORYENTRIESIN.LIST,INVENTORYENTRIESOUT.LIST,AllInventoryEntries.BatchAllocations.GodownName,InventoryEntriesIn.BatchAllocations.GodownName,InventoryEntriesOut.BatchAllocations.GodownName,AllInventoryEntries.GSTHSNName,AllInventoryEntries.HSNSourceType,AllLedgerEntries.BillAllocations.Name,AllLedgerEntries.BillAllocations.BillType,AllLedgerEntries.BillAllocations.Amount,AllLedgerEntries.BillAllocations.BillCreditPeriod,BASICSHIPPEDBY,BASICSHIPDOCUMENTNO,BASICFINALDESTINATION,INVOICEORDERLIST.LIST,EWAYBILLDETAILS.LIST"),240000));docs.push(Dc);try{for(const d of await tlVchFull(co,y,Dc))docs.push(d)}catch(e){console.warn("full vouchers",e)}}
   const X=bkTallyParse(docs);X.VS=X.VS.filter(v=>!/^mcbk-/.test(v.remote)&&!/^mcbk-/.test(v.guid));X.full=!docs.some(d=>d.getElementsByTagName("parsererror").length);return X}
 /* apply one year's Tally data into that year's books (the screen stays on the year being viewed) */
 async function tlApplyYear(X,y){const keepFy=bk.fy,keepVm=bk.vm,keepTo=bk.fyTo;let vm={};
@@ -9764,6 +9764,25 @@ function bkCkVid(r){if(!r||!r[0])return"";const V=bkV();if(!bkCkVid.c||bkCkVid.c
 /* R1 = books is not R1 = right: when the books have red GST checks for the month, say so next to the match */
 Object.assign(I18N.hi,{fgBkErr:"किताब की GST जाँच"});Object.assign(I18N.en,{fgBkErr:"Books — GST checks"});
 {const _b=bkBooksSalesOf;bkBooksSalesOf=async function(gstin,ym){const BS=await _b.apply(this,arguments);return BS}}
+
+/* Vouchers exactly as Tally holds them: for this and last year, every month whose vouchers changed (Tally's ALTERID) is also taken
+   from Tally's Day Book export (whole voucher: place of supply, consignee, IRN / QR, e-way bill, order no., supplier bill date,
+   registration type, reverse charge …) and replaces the short copy of those vouchers. Unchanged months keep what was stored. */
+async function tlVchFull(co,y,Dc){if(y<bkFyOfD(todayStr())-1||!bk.book)return[];const mx={};[...Dc.getElementsByTagName("VOUCHER")].forEach(v=>{const d=bkTx(v,"DATE");if(!/^\d{8}$/.test(d))return;const ym=d.slice(0,4)+"-"+d.slice(4,6);mx[ym]=Math.max(mx[ym]||0,+bkTx(v,"ALTERID")||0)});
+  const seen=((bk.book.tl||{}).dbk)||{},need=Object.keys(mx).filter(ym=>String(seen[ym])!==String(mx[ym])).sort(),full=[],ok={};
+  for(const ym of need){const last=bkMEnd(ym).slice(8),f=ym.replace("-","")+"01",t=ym.replace("-","")+last;try{tlState.msg=bt(`Tally से ${bkML(ym)} के पूरे वाउचर…`,`Full vouchers of ${bkML(ym)} from Tally…`);try{tlPaint()}catch(e){}}catch(e){}
+    try{const d=tlDoc(await tlPost(tlEnvExport("Day Book","Data","",co,`<SVFROMDATE TYPE="Date">${f}</SVFROMDATE><SVTODATE TYPE="Date">${t}</SVTODATE><EXPLODEFLAG>Yes</EXPLODEFLAG>`),240000));
+      if(d.getElementsByTagName("parsererror").length||!d.getElementsByTagName("VOUCHER").length)continue;full.push(d);ok[ym]=mx[ym]}catch(e){console.warn("day book",ym,e)}}
+  if(!full.length)return[];const gu=new Set();full.forEach(d=>[...d.getElementsByTagName("VOUCHER")].forEach(v=>{const g=bkTx(v,"GUID");if(g)gu.add(g)}));
+  [...Dc.getElementsByTagName("VOUCHER")].forEach(v=>{if(gu.has(bkTx(v,"GUID"))&&v.parentNode)v.parentNode.removeChild(v)});
+  bk._tlDbk=Object.assign(bk._tlDbk||{},ok);return full}
+/* remember which months came in full, once the year has been applied */
+{const _ap=tlApplyYear;tlApplyYear=async function(X,y){const r=await _ap.apply(this,arguments);try{const ok=bk._tlDbk;if(ok&&Object.keys(ok).length){bk._tlDbk=null;await bkMerge("bk_books",bk.pid,{tl:{dbk:ok}},true);bk.book.tl=bk.book.tl||{};bk.book.tl.dbk=Object.assign({},bk.book.tl.dbk||{},ok)}}catch(e){}return r}}
+/* more of the voucher, as Tally has it */
+{const _d=bkTlDisp;bkTlDisp=function(v){const x=_d.apply(this,arguments);try{const g=n=>{const e=[...v.children].find(c=>c.tagName===n);return e?e.textContent.trim():""};
+  const rd=g("REFERENCEDATE");if(/^\d{8}$/.test(rd))x.refD=rd.slice(0,4)+"-"+rd.slice(4,6)+"-"+rd.slice(6,8);const reg=g("GSTREGISTRATIONTYPE");if(reg)x.reg=reg.slice(0,30);
+  if(/^yes$/i.test(g("ISREVERSECHARGEAPPLICABLE")))x.rcm=1;if(/^yes$/i.test(g("ISPOSTDATED")))x.pdc=1;const pg=g("PARTYGSTIN");if(pg)x.pgin=pg.toUpperCase().slice(0,15);
+  const bn=g("BASICBUYERNAME")||g("PARTYNAME");if(bn)x.buyer=bn.slice(0,80)}catch(e){}return x}}
 
 paintStatic();render();init();
 </script>

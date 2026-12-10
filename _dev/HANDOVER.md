@@ -566,3 +566,10 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   the return too" (bkBooksSalesOf also runs bkGstChecks). (c) Root cause of HR "Wrong tax head" (a sample-debtors ledger, POS 06 with
   IGST): Tally's PLACEOFSUPPLY was never synced; bkTlDisp now stores x.pos (PLACEOFSUPPLY → CONSIGNEESTATENAME → STATENAME via
   bkStCode), check-sync re-imports vouchers missing it, and bkGstDocs uses the invoice's POS first. Suite 81/81.
+- (63) 10-Dec-2026 ROOT CAUSE "Tally se sab nahi aa raha": the voucher sync is a TDL Collection with an explicit FETCH list, so Tally
+  sent only those fields — PLACEOFSUPPLY, consignee, IRN/QR, order ref, due date, supplier bill date… were never in the reply
+  (bkTlDisp parsed tags that weren't there). Fix: tlVchFull — for this + last FY, every month whose max ALTERID changed is also
+  exported as Tally's Day Book (TYPE Data, EXPLODEFLAG Yes = whole voucher objects) and replaces the short copies (by GUID) before
+  parsing; months done are kept in book.tl.dbk[ym]=alterid (saved after tlApplyYear). First sync after this is slower (all months
+  once). bkTlDisp also keeps refD, reg, rcm, pdc, pgin, buyer. Still from masters only partly: ledger opening bill-wise, cost
+  centres, bank instrument on payments, ACTUALQTY vs BILLEDQTY, item costing method, godown/unit masters — next.
