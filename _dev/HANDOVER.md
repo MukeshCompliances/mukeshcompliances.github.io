@@ -627,3 +627,17 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (77) 10-Dec-2026 To stop guessing which Tally fields exist: once a day, after the current year is applied, tlRawSample exports
   Tally's complete object (TYPE Object, FETCH *) of the latest voucher of each voucher type + one debtor ledger + one stock item and
   saves the raw XML in bk_vm <pid>_tlraw (comes with the data file). Compare every tag there with what bkTallyParse / bkTlDisp keep.
+- (78) 10-Dec-2026 bk65 — the system judges from its own data:
+  * GSTIN: bkPickGin takes the valid GSTIN among voucher PARTYGSTIN → latest GST registration detail → ledger PARTYGSTIN (voucher
+    collection now fetches PARTYGSTIN / PLACEOFSUPPLY). bkGinFix / bkGinWhy add "probably <GSTIN> (I typed for 1…)" to the check.
+  * bkScan(pid,fy): one pass over a book-year (bkIn swaps bk state) → per month tv/tax/RCM/ITC/cash + every red GST check with its
+    voucher id; profit to the last full month, TDS/TCS and advance tax paid (ledger movements), sales, cash share, open to-dos.
+  * GSTR-1/3B proof: RCM 3.1(d) and ITC 4(C) compared with books (✖ on difference), cash 6.1 shown (⚠ only); books errors listed under
+    the proof, each opens its voucher (bkJumpV).
+  * Advance tax task: amount to deposit from the books of all the client's GSTINs, regime select (kept per client), 15/45/75/100%.
+  * Financial statements task: next step from the books (12 months in, Dr=Cr, suspense, to-dos), cash flow / CARO / tax audit need,
+    AGM + AOC-4 / MGT-7 timing.
+  * Notices: NT_KB rules (GST / IT / TDS / ROC / PF forms and sections) + key lines read from the PDFs (text saved once on the notice),
+    time limit from "within N days" or the usual legal limit; template reply draft when Claude is not available.
+  * Dashboard: "Close these first" ranked list (notices → late filings with fee → due this week → books errors grouped per party → to-dos
+    → approvals); approvals list folded.

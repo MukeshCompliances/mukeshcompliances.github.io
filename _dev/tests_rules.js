@@ -123,6 +123,20 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   tlPost=async()=>'<E><VOUCHER><GUID>G1</GUID><IRN>'+"b".repeat(64)+'</IRN><IRNACKNO>1122</IRNACKNO><IRNACKDATE>20261106</IRNACKDATE><EWAYBILLDETAILS.LIST><BILLNUMBER>341234567890</BILLNUMBER><VEHICLENUMBER>HR55AB1234</VEHICLENUMBER></EWAYBILLDETAILS.LIST></VOUCHER></E>';
   const Dc=new DOMParser().parseFromString('<E><VOUCHER><DATE>20261106</DATE><GUID>G1</GUID><VOUCHERNUMBER>84</VOUCHERNUMBER></VOUCHER></E>',"text/xml");await tlVchEinv("C",2026,Dc);const x=bkTlDisp(Dc.getElementsByTagName("VOUCHER")[0]);return{irn:(x.irn||"").length,ack:x.ack,ewb:x.ewb,veh:x.veh}});
  ok("R28 e-invoice / e-way bill made in Tally reach the voucher",r.irn===64&&r.ack==="1122"&&r.ewb==="341234567890"&&r.veh==="HR55AB1234",JSON.stringify(r));await p.close()}
+/* R29–R33 (bk65): GSTIN fix hint, one scan of the books for a year, 3B RCM/ITC/cash vs books, advance tax from books, notice rules, dashboard order */
+{const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const pid=Object.keys(D.books)[0],g=D.books[pid].gstin;
+  const good="27AAACX1234A1ZX",okG=bkGstinOk(good),bad=good.slice(0,12)+"I"+good.slice(13),fix=bkGinFix(bad),pick=bkPickGin(bad,good);
+  const S=await bkScan(pid,2026),BS=await bkBooksSalesOf(g,"2026-11"),m=S.M["2026-11"];
+  const rows=[{key:"fgSales",fv:String(BS.tv)},{key:"fgRcm",fv:String(m.rcm)},{key:"fgItc",fv:String(r2(m.itc+100))},{key:"fgCash",fv:String(m.cash)}],out=bkFgBookRows(rows,BS);
+  const E=Object.values(S.M).flatMap(x=>x.errs);
+  const K=ntKbOf({dept:"gst",f:{form:"ASMT-10"}},"").map(x=>x.k),K2=ntKbOf({dept:"it",f:{form:"Notice of demand",section:"156"}},"").map(x=>x.k),dl=ntWithin("reply within 15 days of this notice","2026-12-01");
+  ntItems.push({id:"nX",dept:"gst",status:"new",client:"c",f:{form:"DRC-01",dueDate:todayStr()}});items.push({id:"iX",code:"GSTR-1",name:"GSTR-1",dueDate:"2026-01-11",status:"pending",period:"Dec 2025"});const P=dsPrio([]);
+  return{okG,fix,bad,good,pick,tv:m.tv===BS.tv,rcm:(out.find(x=>x.key==="fgRcm")||{}).ok,itc:(out.find(x=>x.key==="fgItc")||{}).ok,cash:(out.find(x=>x.key==="fgCash")||{}).ok,dupRcm:rows.filter(x=>x.key==="fgRcm").length,np:typeof S.np,months:S.months,vid:E.every(e=>e.vid),K,K2,dl,first:P[0]&&P[0].ic,second:P[1]&&P[1].ic,tpl:/Subject: Reply to DRC-01/.test(ntTplDraft({f:{form:"DRC-01"},client:"c"},""))}},D);
+ ok("R29 GSTIN: a typed I for 1 is found and the right GSTIN suggested",r.okG&&r.fix===r.good&&r.pick===r.good,JSON.stringify([r.fix,r.pick]));
+ ok("R30 one scan of the year = the same sales as the proof check",r.tv);ok("R30 scan gives profit and months for advance tax",r.np==="number"&&r.months>0);ok("R30 every books error knows its voucher",r.vid);
+ ok("R31 3B proof: RCM same → ✔, ITC differs → ✖, cash same → ✔",r.rcm===true&&r.itc===false&&r.cash===true,JSON.stringify([r.rcm,r.itc,r.cash]));ok("R31 'figures in the file' row replaced, not doubled",r.dupRcm===0);
+ ok("R32 notices: form / section → the rule and time limit",r.K[0]==="asmt10"&&r.K2.includes("156")&&r.dl==="2026-12-16",JSON.stringify([r.K,r.K2,r.dl]));ok("R32 reply draft without Claude",r.tpl);
+ ok("R33 dashboard: notice due today first, then the late filing",r.first==="📮"&&r.second==="⏰",JSON.stringify([r.first,r.second]));await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;
