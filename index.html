@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="b9734b4fadaf">
+<meta name="mc-build" content="90d11c1eb07e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6622,7 +6622,7 @@ function bkSelfForm(){openSheet(`<h3>🏢 ${esc(bt("दूसरा बिज़
 /* Tally companies with their GSTIN(s) */
 tlCompanies=async function(){const tx=await tlPost(tlColl("MCCompanies","Company","NAME,STATENAME,GSTREGISTRATIONNUMBER,BASICCOMPANYFORMALNAME",""),15000),d=tlDoc(tx),ser=new XMLSerializer();
   return [...d.getElementsByTagName("COMPANY")].map(c=>{const name=c.getAttribute("NAME")||bkTx(c,"NAME");return{name,state:bkTx(c,"STATENAME"),gstins:[...new Set(ser.serializeToString(c).toUpperCase().match(GSTIN_RE)||[])]}}).filter(c=>c.name)};
-function tlCheck(c){const g=(bk.book.gstin||"").toUpperCase(),other=bkMeta.tally[c.name];if(!c.gstins.length&&/group|consolidat/i.test(c.name))return{lv:"block",msg:bt(`⛔ "${c.name}" Tally की ग्रुप कंपनी लगती है (सिर्फ़ रिपोर्ट के लिए, उसमें एंट्री नहीं होती)। उस राज्य / GSTIN की असली कंपनी चुनें।`,`⛔ "${c.name}" looks like a Tally group company (reports only, no entries). Choose the real company of that state / GSTIN.`)};
+function tlCheck(c){const g=(bk.book.gstin||"").toUpperCase(),other=bkMeta.tally[c.name];if(/\bgroup\b|consolidat/i.test(c.name)||c.isGroup)return{lv:"block",msg:bt(`⛔ "${c.name}" Tally की ग्रुप कंपनी लगती है (सिर्फ़ रिपोर्ट के लिए, उसमें एंट्री नहीं होती)। उस राज्य / GSTIN की असली कंपनी चुनें।`,`⛔ "${c.name}" looks like a Tally group company (reports only, no entries). Choose the real company of that state / GSTIN.`)};
   if(other&&other.pid&&other.pid!==bk.pid)return{lv:"block",msg:bt(`⛔ यह Tally कंपनी पहले से "${other.name||other.pid}" की किताबों से जुड़ी है। एक कंपनी एक ही किताबों से जुड़ सकती है।`,`⛔ This Tally company is already linked to the books of "${other.name||other.pid}". One company can be linked to one set of books only.`)};
   if(c.gstins.length&&g&&c.gstins.includes(g))return{lv:"ok",multi:c.gstins.length>1,msg:"✅ "+bt(`GSTIN मेल खाता है (${g})`,`GSTIN matches (${g})`)+(c.gstins.length>1?" · "+bt(`इस Tally कंपनी में ${c.gstins.length} GSTIN हैं — सिर्फ़ ${g} वाले वाउचर सिंक होंगे।`,`This Tally company has ${c.gstins.length} GSTINs — only vouchers of ${g} will sync.`):"")};
   if(c.gstins.length)return{lv:"bad",msg:"✖ "+bt(`GSTIN अलग है — Tally कंपनी: ${c.gstins.join(", ")} · ये किताबें: ${g||"GSTIN नहीं"}`,`GSTIN differs — Tally company: ${c.gstins.join(", ")} · these books: ${g||"no GSTIN"}`)};
@@ -10321,7 +10321,7 @@ async function tlMastersSig(co){const c=bk._tlMS;if(c&&c.co===co&&Date.now()-c.t
   try{tlState.msg=bt(`Tally: FY ${y}-${String(y+1).slice(2)} जाँच रहे हैं…`,`Tally: checking FY ${y}-${String(y+1).slice(2)}…`);try{tlPaint()}catch(e){}}catch(e){}
   try{const d=tlDoc(await tlPost(tlEnvExport("MCVchSig"+y,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCVchSig${y}" ISMODIFY="No"><TYPE>Voucher</TYPE><FETCH>DATE,ALTERID</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,tlSV(y)),60000));
     const vs=[...d.getElementsByTagName("VOUCHER")];vs.forEach(v=>{const dd=bkTx(v,"DATE");if(/^\d{8}$/.test(dd)){const ym=dd.slice(0,4)+"-"+dd.slice(4,6);mx[ym]=Math.max(mx[ym]||0,+bkTx(v,"ALTERID")||0)}});
-    const ms=await tlMastersSig(co);sig=ms?vs.length+"|"+vs.reduce((m,v)=>Math.max(m,+bkTx(v,"ALTERID")||0),0)+"#"+ms:""}catch(e){sig=""}
+    const ms=await tlMastersSig(co);sig=ms?co+"|"+vs.length+"|"+vs.reduce((m,v)=>Math.max(m,+bkTx(v,"ALTERID")||0),0)+"#"+ms:""}catch(e){sig=""}
   /* nothing changed in Tally for this year, and (for this / last year) every month already came in full → nothing to bring */
   const ys=((bk.book&&bk.book.tl||{}).ysig)||{},dbk=((bk.book&&bk.book.tl||{}).dbk)||{},fullDone=y<now-1||Object.keys(mx).every(ym=>String(dbk[ym])===String(mx[ym]));
   if(sig&&ys[y]===sig&&fullDone)return{G:{},LG:[],VS:[],IT:[],SGL:[],full:false,skip:true};
@@ -10334,6 +10334,13 @@ function bkStateInText(t,own){const n=" "+String(t||"").toLowerCase().replace(/[
   const al=[["dadra","26"],["nagar haveli","26"],["daman","26"],["diu ","26"],["pondicherry","34"],["puducherry","34"],["orissa","21"],["odisha","21"],["new delhi","07"],[" delhi ","07"],["tamilnadu","33"],["j k ","01"],["jammu","01"]];
   for(const k of Object.keys(STATES)){const nm=String(STATES[k]).toLowerCase().replace(/[^a-z]+/g," ").trim();if(nm.length>3&&n.includes(" "+nm+" ")&&k!==own&&+k<=38)return k}for(const [w,k] of al)if(n.includes(w)&&k!==own)return k;return""}
 function bkPosGuess(v,g,P,own,tx){try{if((P.gstin||"").trim()||!(tx&&Math.abs(+tx.i||0)>0.004))return"";const x=g.x||{};return bkStateInText([x.dest,x.ship,x.buyer,v.nar,v.lnar].filter(Boolean).join(" "),own)}catch(e){return""}}
+
+/* never apply a Tally company whose vouchers belong to another GSTIN than these books (a group company, or the other state's company):
+   its openings and entries are not this book's */
+{const _ap=tlApplyYear;tlApplyYear=async function(X,y){try{const g=String((bk.book&&bk.book.gstin)||"").toUpperCase(),multi=!!(bk.book&&bk.book.tl&&bk.book.tl.multi);
+    if(g&&X&&X.VS&&!multi){const other=X.VS.filter(v=>v.cg&&v.cg!==g);if(other.length>Math.max(2,X.VS.length*0.05)){const gs=[...new Set(other.map(v=>v.cg))].slice(0,3).join(", ");
+        throw new Error(bt(`⛔ जुड़ी Tally कंपनी के वाउचर दूसरे GSTIN (${gs}) के हैं — ये ग्रुप कंपनी या दूसरे राज्य की कंपनी है। इस किताब (${g}) की अपनी कंपनी जोड़ें।`,`⛔ The linked Tally company has vouchers of another GSTIN (${gs}) — it is a group company or the other state's company. Link this book's own company (${g}).`))}}}
+  catch(e){tlState.ok=false;tlState.msg=e.message;try{tlPaint()}catch(x){}throw e}return _ap.apply(this,arguments)}}
 
 paintStatic();render();init();
 </script>
