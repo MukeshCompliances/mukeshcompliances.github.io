@@ -8169,7 +8169,7 @@ function bkGstDocs(C){const L=bk.book.L||{},I=bk.book.I||{},RO=bkGstRoles(),out=
     const baseLn=(v.ln||[]).filter(x=>{const gg=(L[x.l]||{}).g;return !RO[x.l]&&["sales","dinc","purch","dexp","iexp","fa","iinc"].includes(gg)});
     const items=(g.items&&g.items.length?g.items:baseLn.map(x=>({l:x.l,v:Math.abs(+x.a||0),r:null}))).map(it=>Object.assign({},it,{v:Math.abs(+it.v||0)}));const tv=r2(items.reduce((s,x)=>s+x.v,0));if(!tv&&!X.any)return;
     if(v.t==="sales"||v.t==="cn"||(v.t==="dn"&&P.g==="sdr")){const tx=T.out,sg=v.t==="cn"?-1:1,tax={i:Math.abs(tx.i),c:Math.abs(tx.c),s:Math.abs(tx.s),x:Math.abs(tx.x)},tt=bkGSum(tax);
-      const pos=((g.x||{}).pos&&STATES[(g.x||{}).pos]?g.x.pos:"")||gin.slice(0,2)||(P.st&&STATES[P.st]?P.st:"")||g.ps||own,nm=(P.n||"")+" "+items.map(x=>(L[x.l]||{}).n||"").join(" "),exp=!gin&&(pos==="96"||pos==="97"&&/export|overseas|foreign/i.test(nm)||/export|overseas/i.test(nm)),sez=/\bsez\b|special\s*economic/i.test(nm);
+      const pos=((g.x||{}).pos&&STATES[(g.x||{}).pos]?g.x.pos:"")||gin.slice(0,2)||bkPosGuess(v,g,P,own,T.out)||(P.st&&STATES[P.st]?P.st:"")||g.ps||own,nm=(P.n||"")+" "+items.map(x=>(L[x.l]||{}).n||"").join(" "),exp=!gin&&(pos==="96"||pos==="97"&&/export|overseas|foreign/i.test(nm)||/export|overseas/i.test(nm)),sez=/\bsez\b|special\s*economic/i.test(nm);
       const rateOf=tv&&tt?bkGRate(tt/tv*100):0,rs=items.map(it=>it.r==null||it.r===""?rateOf:+it.r),wt=items.reduce((s,it,k)=>s+it.v*rs[k],0);
       const lines={};items.forEach((it,k)=>{const r=rs[k],sh=wt?it.v*r/wt:(tv?it.v/tv:0),o=lines[r]=lines[r]||{r,tv:0,i:0,c:0,s:0,x:0};o.tv=r2(o.tv+it.v);["i","c","s","x"].forEach(h=>o[h]=r2(o[h]+tax[h]*sh))});
       const val=Math.abs(((v.ln||[]).find(x=>x.l===pid)||{}).a||0)||r2(tv+tt);
@@ -9926,6 +9926,13 @@ async function tlMastersSig(co){const c=bk._tlMS;if(c&&c.co===co&&Date.now()-c.t
   if(sig&&ys[y]===sig&&fullDone)return{G:{},LG:[],VS:[],IT:[],SGL:[],full:false,skip:true};
   const X=await _py.apply(this,arguments);if(sig)bk._tlYsig=Object.assign(bk._tlYsig||{},{[y]:sig});return X}}
 {const _ap=tlApplyYear;tlApplyYear=async function(X,y){if(X&&X.skip)return{l:0,i:0,v:0,u:0,chk:{n:0,fixed:0,fresh:0,op:0,del:0,held:0,full:true}};const r=await _ap.apply(this,arguments);try{const s=bk._tlYsig&&bk._tlYsig[y];if(s){await bkMerge("bk_books",bk.pid,{tl:{ysig:{[y]:s}}},true);bk.book.tl=bk.book.tl||{};bk.book.tl.ysig=Object.assign({},bk.book.tl.ysig||{},{[y]:s})}}catch(e){}return r}}
+
+/* Place of supply for an unregistered buyer without one on the bill: the place of delivery (s.10(1)(a) IGST Act) — read from the
+   dispatch details / consignee / narration when IGST was charged and a state other than our own is named there. */
+function bkStateInText(t,own){const n=" "+String(t||"").toLowerCase().replace(/[^a-z]+/g," ")+" ";if(n.trim().length<3)return"";
+  const al=[["dadra","26"],["nagar haveli","26"],["daman","26"],["diu ","26"],["pondicherry","34"],["puducherry","34"],["orissa","21"],["odisha","21"],["new delhi","07"],[" delhi ","07"],["tamilnadu","33"],["j k ","01"],["jammu","01"]];
+  for(const k of Object.keys(STATES)){const nm=String(STATES[k]).toLowerCase().replace(/[^a-z]+/g," ").trim();if(nm.length>3&&n.includes(" "+nm+" ")&&k!==own&&+k<=38)return k}for(const [w,k] of al)if(n.includes(w)&&k!==own)return k;return""}
+function bkPosGuess(v,g,P,own,tx){try{if((P.gstin||"").trim()||!(tx&&Math.abs(+tx.i||0)>0.004))return"";const x=g.x||{};return bkStateInText([x.dest,x.ship,x.buyer,v.nar,v.lnar].filter(Boolean).join(" "),own)}catch(e){return""}}
 
 paintStatic();render();init();
 </script>

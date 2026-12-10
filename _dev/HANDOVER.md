@@ -599,3 +599,9 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   is skipped when Tally's vouchers (count|max ALTERID) + masters fingerprint (tlMastersSig: ledgers & stock items count.maxAlter,
   cached 60 s) equal book.tl.ysig[y] and, for this/last year, every month is already in tl.dbk. Status shows "checking FY…" while the
   quick look runs. An idle sync = a few small requests. Suite 117/117.
+- (71) 10-Dec-2026 GST place of supply for an unregistered buyer without POS on the bill and IGST charged = delivery state named in
+  dispatch / consignee / buyer / narration (s.10(1)(a) IGST Act; bkPosGuess → bkStateInText, own state ignored).
+- (72) 10-Dec-2026 CONFIDENTIALITY: this repo is PUBLIC. Client names, GSTINs, customer names and figures were scrubbed from code,
+  tests and this file (client → "ABC", fake GSTINs with valid checksums). NEVER write client / customer names, GSTINs, emails or
+  amounts in this repo again (handover, tests, commit messages). Real data files stay outside the repo (tests read BOOK_A / BOOK_B).
+  Older commits in git history still contain them until history is rewritten.

@@ -103,6 +103,8 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   tlPost=async()=>'<E><VOUCHER><DATE>20260501</DATE><ALTERID>40</ALTERID></VOUCHER><VOUCHER><DATE>20260601</DATE><ALTERID>12</ALTERID></VOUCHER></E>';const a=await tlPullYear("C",2026);
   bk.book.tl.dbk={"2026-05":40};const b2=await tlPullYear("C",2026);return{a:!!a.skip,b:!!b2.skip}});
  ok("R23 this year unchanged and fully brought → nothing to bring",r.a,JSON.stringify(r));ok("R23 this year with a month not yet in full → brought",!r.b);await p.close()}
+{const p=await fresh(b);const r=await p.evaluate(()=>[bkStateInText("Being sample sent to a buyer at Dadra & Nagar Haveli","06"),bkStateInText("sent to a buyer at Chennai, Tamil Nadu 600001","06"),bkStateInText("Sample to Gurgaon, Haryana","06")]);
+ ok("R24 place of delivery read from narration (DNH, Tamil Nadu; own state ignored)",r[0]==="26"&&r[1]==="33"&&r[2]==="",JSON.stringify(r));await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;
