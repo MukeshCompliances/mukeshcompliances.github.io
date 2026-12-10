@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="59e6d69a133c">
+<meta name="mc-build" content="620ba75c650e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -10131,6 +10131,28 @@ function bkR1fHtml(C,R1,sec){const rp=C.P.t.slice(0,7),k=C.pid+"_r1f_"+rp;if(!bk
 {const _gp=bkGstPage;bkGstPage=function(){let h=_gp.apply(this,arguments);try{if((bk.gsub||"r1")==="r1"&&bk._gLast&&!/Loading…|लोड हो रहा/.test(h.slice(0,300))){const {C,R1}=bk._gLast;const sec=(t,body,open)=>`<details${open===false?"":" open"} class="misSec" style="border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 12px;background:var(--card)"><summary style="font-weight:700">${t}</summary>${body}</details>`;
     const blk=bkR1fHtml(C,R1,sec),mk='<div class="note">';const i=h.indexOf(mk);h=i>=0?h.slice(0,i)+blk+h.slice(i):h+blk}}catch(e){console.warn("r1f",e)}return h};bkGstHtml=bkGstPage}
 {const _w=bkGstWire;bkGstWire=function(){_w.apply(this,arguments);const f=$("#r1fF");if(f)f.onchange=()=>{const C=bk._gLast&&bk._gLast.C;if(f.files[0]&&C)bkR1fUpload(f.files[0],C)}}}
+
+/* ===== GSTR-1 / GSTR-3B proof ↔ the books (Accounts): the return's sales figures are matched with the sales in the books of the
+   same GSTIN for the same month, by the system itself — on upload and every time the entry is opened. ===== */
+async function bkBooksSalesOf(gstin,ym){gstin=String(gstin||"").toUpperCase();if(!gstin||!/^\d{4}-\d{2}$/.test(ym||""))return null;
+  let pid=null,B=null;try{if(mode==="db"){const q=await appDb.collection("bk_books").where("gstin","==",gstin).get();const d=q.docs.find(x=>!(x.data()||{}).del);if(d){pid=d.id;B=d.data()}}
+    else{const S=bkLocal();pid=Object.keys(S.books||{}).find(k=>String(S.books[k].gstin||"").toUpperCase()===gstin);B=pid?S.books[pid]:null}}catch(e){return null}
+  if(!B)return null;const y=+ym.slice(0,4),m=+ym.slice(5,7),fy=m>=4?y:y-1;let vm={};
+  try{if(mode==="db"){const q=await appDb.collection("bk_vm").where("pid","==",pid).where("fy","==",fy).get();q.docs.forEach(d=>vm[d.id]=d.data())}else{const S=bkLocal();for(const k in S.vm){const d=S.vm[k];if(d.pid===pid&&d.fy===fy)vm[k]=d}}}catch(e){return null}
+  const keep={pid:bk.pid,book:bk.book,vm:bk.vm,fy:bk.fy,fyTo:bk.fyTo,per:bk.per,cons:bk.cons,consRO:bk.consRO,consGst:bk.consGst,cut:bk.cut,gp:bk.gp};let out=null;
+  try{bk._noRender=true;bk._inState=true;Object.assign(bk,{pid,book:B,vm,fy,fyTo:0,cons:false,consRO:false,consGst:false,cut:""});bk.per={fy,pid,f:ym+"-01",t:bkMEnd(ym)};
+    const C=bkGstCtx(),D=bkGstDocs(C);let tv=0,tx=0,n=0;D.out.forEach(o=>{if(o.nil&&!o.exp)return;n++;tv+=o.sg*o.tv;tx+=o.sg*((+o.tax.i||0)+(+o.tax.c||0)+(+o.tax.s||0))});out={tv:r2(tv),tax:r2(tx),n,name:B.name||""}}
+  catch(e){console.warn("books sales",e)}finally{Object.assign(bk,keep);bk._noRender=false;bk._inState=false}return out}
+function bkFgNum(s){const m=/-?[\d,]+(\.\d+)?/.exec(String(s||""));return m?parseFloat(m[0].replace(/,/g,"")):null}
+function bkFgBookRows(rows,BS){const out=[];if(!BS)return out;const lab=bt("किताब (Accounts)","Books (Accounts)"),fm=typeof grFmt==="function"?grFmt:(x=>bkN(x));
+  const take=key=>{const r=(rows||[]).find(x=>x.key===key&&x.fv);return r?bkFgNum(r.fv):null};
+  [["fgSales",BS.tv],["fgTax",BS.tax]].forEach(([key,b])=>{const a=take(key);if(a==null)return;const d=r2(a-b);out.push({key,ev:t("fgVs",{a:lab,v:fm(b)}),fv:fm(a)+(Math.abs(d)>1.5?" ("+t("fgDiff",{d:(d>0?"+":"")+fm(d)})+")":""),ok:Math.abs(d)<=1.5,books:1})});return out}
+{const _cf=checkFiles;checkFiles=async function(i,files,arn,cands){const res=await _cf.apply(this,arguments);try{const kind=FG_KIND[i.code||normRet(i.name)];if(!kind)return res;const BS=await bkBooksSalesOf(i.gstin,pinfo(i).m);if(!BS)return res;
+    res.forEach(r=>{if(!r.cmp||!r.cmp.rows)return;const add=bkFgBookRows(r.cmp.rows,BS);if(add.length){r.cmp.rows=r.cmp.rows.filter(x=>!x.books).concat(add);if(add.some(x=>x.ok===false))r.status="bad";else if(r.status==="unk")r.status="ok"}})}catch(e){console.warn(e)}return res}}
+{const _od=openDetail;openDetail=function(id){const r=_od.apply(this,arguments);try{const i=items.find(x=>x.id===id);const kind=i&&FG_KIND[i.code||normRet(i.name)];if(!kind||!(i.proofs||[]).some(p=>p.check&&(p.check.rows||[]).some(x=>x.key==="fgSales")))return r;
+    bkBooksSalesOf(i.gstin,pinfo(i).m).then(BS=>{if(!BS)return;const tabs=[...document.querySelectorAll("#sheet table.cmpt")];
+      (i.proofs||[]).forEach((p,k)=>{const rows=(p.check&&p.check.rows)||[];if(!rows.some(x=>x.key==="fgSales")||rows.some(x=>x.books))return;const add=bkFgBookRows(rows,BS),tb=tabs.find(tb=>/fgSales|Sales — taxable|बिक्री — टैक्सेबल/.test(tb.innerText)&&!tb.dataset.bk);if(!tb||!add.length)return;tb.dataset.bk=1;
+        add.forEach(r=>tb.insertAdjacentHTML("beforeend",`<tr class="${r.ok===false?"bad":r.ok?"ok":""}"><td>${esc(t(r.key))}</td><td>${esc(r.ev)}</td><td>${esc(r.fv)}</td><td>${r.ok===false?"✖":r.ok?"✔":"—"}</td></tr>`))})}).catch(()=>{})}catch(e){}return r}}
 
 paintStatic();render();init();
 </script>

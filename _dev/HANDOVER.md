@@ -557,3 +557,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   bkR1fRecon matches invoice by table + number (case/space-insensitive): ok / differs (GSTIN, date, taxable, IGST/CGST/SGST > ₹[amt]) /
   in books not in R1 / in R1 not in books, plus table totals (B2B…B2CS, HSN). Note: bkTab renders GST through bkGstHtml — every
   bkGstPage wrapper must end with bkGstHtml=bkGstPage. Tested on HR Nov-26 (tampered portal JSON caught both changes); suite 73/73.
+- (61) 10-Dec-2026 Compliance GSTR-1 / GSTR-3B proof check now also matches the return's sales (taxable, tax) with the books of the
+  same GSTIN + month (bkBooksSalesOf: finds bk_books by gstin, loads that FY's vm, swaps state, bkGstDocs out, nil excluded, notes
+  signed). On upload (checkFiles wrapper adds rows "Books (Accounts): ₹x" ✔/✖) and on opening an entry already filed (openDetail
+  wrapper appends the rows to the shown table). HR Nov-26: books [amt] / [amt] = the filed GSTR-1. Suite 76/76.

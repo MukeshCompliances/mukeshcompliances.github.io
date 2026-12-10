@@ -40,6 +40,9 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   const F=bkR1fParse({gstin:"06X",fp:"112026",b2b:[{ctin:"08AAACZ9012C1ZJ",inv:[{inum:"a/1",idt:"02-11-2026",val:1180,pos:"08",itms:[{num:1,itm_det:{txval:1000,iamt:180}}]}]},{ctin:"07AAAAA0000A1Z5",inv:[{inum:"X9",idt:"05-11-2026",val:50,pos:"07",itms:[{itm_det:{txval:50,iamt:0}}]}]}]});
   const X=bkR1fRecon(F,R1);return X.res.map(x=>x.st+":"+((x.b||x.f).no)).sort().join(",")});
  ok("R10 filed GSTR-1 vs books: match / only in books / only in R1",r==="ok:A/1,onlyB:A/2,onlyF:X9",r);await p.close()}
+{const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const BS=await bkBooksSalesOf(Object.values(D.books)[0].gstin,"2026-11");
+  return {BS,ok:bkFgBookRows([{key:"fgSales",fv:grFmt?grFmt(BS.tv):String(BS.tv)},{key:"fgTax",fv:String(BS.tax)}],BS).every(x=>x.ok),bad:bkFgBookRows([{key:"fgSales",fv:"1,000.00"}],BS)[0].ok}},D);
+ ok("R11 return proof ↔ books: books sales for the GSTIN + month",r.BS&&r.BS.tv>0&&r.BS.n>0,JSON.stringify(r.BS));ok("R11 same figures → ✔",r.ok);ok("R11 different figure → ✖",r.bad===false);await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;
