@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="974bef1131e3">
+<meta name="mc-build" content="65f276058672">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6790,8 +6790,8 @@ function bkPlHtml(R){const line=(a,b,bo,c)=>`<tr${c?` style="background:${c}"`:"
   const raw=()=>{bk.cons=false;bk.consRO=true;try{return _t(R)}finally{bk.cons=true;bk.consRO=false}};
   if(!I.gst){/* only where it means something: a short line on the overview / TB / BS, and a red warning only when the branch accounts do not cancel out */
     const st=(I.use||[]).map(m=>`<a href="#" class="bkGoM" data-id="${esc(m.id)}">${esc(m.g?(STATES[m.g.slice(0,2)]||m.g.slice(0,2)):(m.biz||m.n))}</a>`).join(" · "),bad=br.length&&Math.abs(brNet)>=1;
-    head=(["home","tb","bs"].includes(bk.tab)?`<div class="m" style="margin:4px 0 8px">🧩 ${esc(bt("सभी राज्य मिलाकर (सिर्फ़ देखने के लिए) — अलग देखें: ","All states together (view only) — open one: "))}${st}</div>`:"")+
-      (bad&&["home","tb","bs","pl"].includes(bk.tab)?`<div class="note" style="background:#fdecea">⚠ <b>${esc(bt(`राज्यों के आपसी खाते मेल नहीं खाते: फ़र्क़ ${bkDC(brNet)}`,`The states' accounts with each other do not match: difference ${bkDC(brNet)}`))}</b><div class="m">${esc(bt("एक राज्य ने दूसरे को जो भेजा / दिया, वो दूसरे की किताब में उतना ही आना चाहिए। इतना बड़ा फ़र्क़ आम तौर पर तब आता है जब किसी राज्य की किताब ग़लत Tally कंपनी (जैसे ग्रुप कंपनी) से जुड़ी हो, या एक तरफ़ की एंट्री छूटी हो। हर राज्य का 'Branch / Division' लेजर खोलकर मिलाएँ।","What one state sent / paid to the other must show the same in the other's books. A gap this big usually means one state's book is linked to the wrong Tally company (e.g. a group company) or one side's entry is missing. Open each state's 'Branch / Division' ledger and match them."))}</div></div>`:"")+((I.notStarted||[]).length?`<div class="m">⚠ ${esc(bt("इनकी किताबें अभी शुरू नहीं हुईं: ","Books not started yet for: ")+I.notStarted.map(x=>x.split("~").pop()).join(", "))}</div>`:"")}
+    head=(["home","tb","bs"].includes(bk.tab)?`<div class="m bkWarn" style="margin:4px 0 8px">🧩 ${esc(bt("सभी राज्य मिलाकर (सिर्फ़ देखने के लिए) — अलग देखें: ","All states together (view only) — open one: "))}${st}</div>`:"")+
+      (bad&&["home","tb","bs","pl"].includes(bk.tab)?`<div class="note bkWarn" style="background:#fdecea">⚠ <b>${esc(bt(`राज्यों के आपसी खाते मेल नहीं खाते: फ़र्क़ ${bkDC(brNet)}`,`The states' accounts with each other do not match: difference ${bkDC(brNet)}`))}</b><div class="m">${esc(bt("एक राज्य ने दूसरे को जो भेजा / दिया, वो दूसरे की किताब में उतना ही आना चाहिए। इतना बड़ा फ़र्क़ आम तौर पर तब आता है जब किसी राज्य की किताब ग़लत Tally कंपनी (जैसे ग्रुप कंपनी) से जुड़ी हो, या एक तरफ़ की एंट्री छूटी हो। हर राज्य का 'Branch / Division' लेजर खोलकर मिलाएँ।","What one state sent / paid to the other must show the same in the other's books. A gap this big usually means one state's book is linked to the wrong Tally company (e.g. a group company) or one side's entry is missing. Open each state's 'Branch / Division' ledger and match them."))}</div></div>`:"")+((I.notStarted||[]).length?`<div class="m">⚠ ${esc(bt("इनकी किताबें अभी शुरू नहीं हुईं: ","Books not started yet for: ")+I.notStarted.map(x=>x.split("~").pop()).join(", "))}</div>`:"")}
   if(I.gst)return head+(["gst","day","reg"].includes(bk.tab)?raw():`<div class="empty">${esc(bt("यह view सिर्फ़ GST के लिए है — बाईं ओर \"GST रिपोर्ट\" दबाएँ। हिसाब हर बिज़नेस की अपनी किताबों में देखें।","This view is for GST only — press \"GST returns\". See accounts in each business's own books."))}</div>`);
   if(bk.tab==="gst")return head+bkGstPage();
   return head+(bk.tab==="pl"?bkPlHtml(R):raw())}}
@@ -10659,7 +10659,7 @@ function bkLedStory(R0,lid){const L=bk.book.L||{},Lg=L[lid];if(!Lg||["sdr","scr"
   const kb=pl&&!inc?(BK_EXKB.find(x=>x[0].test(Lg.n||""))||[])[1]:null;
   const pr=top.slice(0,6).map(k=>[`<span class="bkLg" data-id="${esc(k)}" style="cursor:pointer;color:var(--brand)">${esc(bkLN(k))}</span>`,bkSh(pay[k]),bkP5(pay[k],Math.abs(dr)+Math.abs(cr))]);
   return `<div class="bkStory" style="border:1px solid var(--line);border-left:5px solid ${pl?(inc?"#1e8e3e":"#e37400"):"#257de0"};border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--card)"><b>📊 ${esc(bt("ये लेजर क्या बता रहा है","What this ledger tells you"))}</b> <span class="m">${esc(bkDt(P.f)+" – "+bkDt(P.t))} · ${esc(bkGN(g))}</span>
-   ${warn.map(w=>`<div style="margin:6px 0;padding:6px 9px;border-radius:8px;background:#fff4e5;color:#8a4b00">⚠ ${esc(w)}</div>`).join("")}
+   ${warn.map(w=>`<div class="bkWarn" style="margin:6px 0;padding:6px 9px;border-radius:8px;background:#fff4e5;color:#8a4b00">⚠ ${esc(w)}</div>`).join("")}
    <ul style="margin:6px 0 0 18px;padding:0;line-height:1.6">${S.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>${chart}
    ${pr.length?bkMiniT([pl?(inc?bt("किससे","From"):bt("किसे","Paid to")):bt("किसके साथ","With"),bt("रक़म","Amount"),bt("हिस्सा","Share")],pr):""}
    ${kb?`<details style="margin-top:8px"><summary style="cursor:pointer"><b>📘 ${esc(bt("क़ानून और हिसाब","Law and treatment"))}</b></summary><div style="font-size:12.5px;line-height:1.6">Schedule III: ${esc(kb.h)}<br>TDS: ${esc(kb.tds)}<br>GST ITC: ${esc(kb.itc)}<br>${esc(bt("इनकम टैक्स: ","Income tax: "))}${esc(kb.it)}</div></details>`:""}</div>`}
@@ -10668,6 +10668,9 @@ bkExpDeep=function(){return""};
 /* back = the earlier screen with the period it had */
 {const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(bk._cur)bk._cur.per=bk.per?Object.assign({},bk.per):null}catch(e){}}}
 {const _b=bkBack;bkBack=function(){const s=bk.nav[bk.nav.length-1];const r=_b.apply(this,arguments);try{if(s&&s.per&&(s.per.fy!==bk.fy||s.per.pid!==bk.pid)&&s.per.pid===bk.pid)bkSetSpan(s.per.f,s.per.t)}catch(e){}return r}}
+
+/* print / PDF: warnings stay on screen only */
+{const _c=bkRepClone;bkRepClone=function(){const c=_c.apply(this,arguments);try{c.querySelectorAll(".warn,.bkWarn,.bkErrBox,.bkNoPrint").forEach(e=>e.remove());c.querySelectorAll(".note").forEach(e=>{if(/^\s*(⚠|🔴|✖)/.test(e.textContent||""))e.remove()})}catch(e){}return c}}
 
 paintStatic();render();init();
 </script>

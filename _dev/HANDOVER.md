@@ -648,3 +648,4 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (80) 10-Dec-2026 All-states view: the blue header only on overview / TB / BS as one line with state links; branch net shown only as a
   red warning in plain words when the states' mutual accounts do not cancel. Hard-coded client to-do list removed from the code
   (to-dos live on each book); history scrubbed.
+- (81) 10-Dec-2026 Print / PDF of reports drops warnings (.warn, .bkWarn, red notes, books-error boxes); they stay on screen.
