@@ -573,3 +573,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   parsing; months done are kept in book.tl.dbk[ym]=alterid (saved after tlApplyYear). First sync after this is slower (all months
   once). bkTlDisp also keeps refD, reg, rcm, pdc, pgin, buyer. Still from masters only partly: ledger opening bill-wise, cost
   centres, bank instrument on payments, ACTUALQTY vs BILLEDQTY, item costing method, godown/unit masters — next.
+- (64) 10-Dec-2026 More from Tally, used: bank details per voucher (BANKALLOCATIONS → rec.bd, printed), cost centres
+  (CATEGORYALLOCATIONS/COSTCENTREALLOCATIONS → rec.cc [{l,c,a}]), stock moves by ACTUALQTY (free qty), item COSTINGMETHOD (I.cm;
+  FIFO / Last Purchase Cost valued by bkCmVal, average unchanged), ledger master opening bills (BILLALLOCATIONS → L.obm string) and
+  continuous bill-wise opening (bkCarryBills: last year's pending bills → L.obw[y]); bkPartyBills uses them only when their total =
+  the ledger opening (balance never changes, only ageing). Suite 95/95. USER: does not want pending lists — just keep doing.
