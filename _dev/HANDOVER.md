@@ -561,3 +561,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   same GSTIN + month (bkBooksSalesOf: finds bk_books by gstin, loads that FY's vm, swaps state, bkGstDocs out, nil excluded, notes
   signed). On upload (checkFiles wrapper adds rows "Books (Accounts): ₹x" ✔/✖) and on opening an entry already filed (openDetail
   wrapper appends the rows to the shown table). HR Nov-26: books [amt] / [amt] = the filed GSTR-1. Suite 76/76.
+- (62) 10-Dec-2026 User: GST check rows must open; "problem hai to R1 match kaise?". (a) Check rows → voucher (bkCkVid: doc no + date),
+  ↗ marker, class bkV. (b) R1 = books ≠ right: filed-R1 panel and compliance proof rows add "books have N GST errors — they went into
+  the return too" (bkBooksSalesOf also runs bkGstChecks). (c) Root cause of HR "Wrong tax head" (a sample-debtors ledger, POS 06 with
+  IGST): Tally's PLACEOFSUPPLY was never synced; bkTlDisp now stores x.pos (PLACEOFSUPPLY → CONSIGNEESTATENAME → STATENAME via
+  bkStCode), check-sync re-imports vouchers missing it, and bkGstDocs uses the invoice's POS first. Suite 81/81.
