@@ -9885,6 +9885,15 @@ function bkTPl(R){const o=R,led=(g,sg)=>(R.G(g)||[]).map(l=>({n:l.n,v:r2(sg*(R.B
     return pre+bar+(bk.tab==="bs"?bkTBs(RR):bkTPl(RR))}catch(e){console.warn("T format",e);return h}}}
 {const _w=bkWire;bkWire=function(){_w();const b=$("#bkTF");if(b)b.onclick=()=>{bk.tFmt=bk.tFmt===false;renderBk()}}}
 
+/* Rule 19 — inventory at entry (as Tally warns): an item going out (sales, purchase return, stock journal consumption) more than is in
+   stock on that date → "negative stock" warning; quantity × rate not equal to the amount → warning. */
+{const _p=bkPost;bkPost=function(d){const p=_p.apply(this,arguments);try{if(!p||p.err||!d||!bk.book||bk.cons||!d.d)return p;const I=bk.book.I||{},w=[];
+    const out={};((d.gst&&d.gst.items)||[]).forEach(it=>{if(!it.it||!I[it.it])return;if(d.t==="sales"||d.t==="dn")out[it.it]=(out[it.it]||0)+Math.abs(+it.q||0);
+      if(+it.q&&+it.p&&Math.abs(Math.abs(+it.q)*Math.abs(+it.p)-Math.abs(+it.v))>1)w.push(bt(`${I[it.it].n}: मात्रा × रेट (${bkN(Math.abs(+it.q)*Math.abs(+it.p))}) रक़म ${bkN(Math.abs(+it.v))} से अलग`,`${I[it.it].n}: qty × rate (${bkN(Math.abs(+it.q)*Math.abs(+it.p))}) ≠ amount ${bkN(Math.abs(+it.v))}`))});
+    (d.inv||[]).forEach(it=>{if(it.it&&I[it.it]&&+it.q<0)out[it.it]=(out[it.it]||0)-(+it.q)});
+    const ids=Object.keys(out);if(ids.length){const S=bkStockAt(d.d,bk._editId).S;ids.forEach(id=>{const x=(S.list||[]).find(y=>y.id===id),have=x?+x.cq||0:0;if(out[id]-have>0.0005)w.push(bt(`नेगेटिव स्टॉक: ${I[id].n} — ${bkDt(d.d)} को बचा ${bkQ(have)}, जा रहा ${bkQ(out[id])}`,`Negative stock: ${I[id].n} — ${bkQ(have)} in stock on ${bkDt(d.d)}, going out ${bkQ(out[id])}`))})}
+    if(w.length)return Object.assign({},p,{warn:(p.warn?p.warn+" · ":"")+w.join(" · ")})}catch(e){console.warn("inventory rule",e)}return p}}
+
 paintStatic();render();init();
 </script>
 </body>

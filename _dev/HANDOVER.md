@@ -582,3 +582,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Tally keys: F2 → period From box, Esc → previous report (history in renderBk wrapper). Balance Sheet and P&L now open in Tally's
   horizontal T format by default (Liabilities | Assets with Tally primary groups; P&L Dr/Cr with Gross Profit c/o – b/f, Nett
   Profit); "↕ Vertical" / "⇆ Tally format" toggle (bk.tFmt), negatives as (-). Both sides equal on HR Nov-26. Suite 100/100.
+- (66) 10-Dec-2026 Rule 19 inventory at entry: item out (sales, debit note, stock-journal consumption) above stock on the date →
+  "Negative stock" warning; qty × rate ≠ amount (> ₹[amt]) → warning. Inventory rules now: valuation (average / batch-wise with Tally
+  opening batches / FIFO / last purchase), actual qty moves stock, item openings carried yearly, all-states = sum of states,
+  godown-wise, negative stock + qty×rate at entry. Suite 103/103.

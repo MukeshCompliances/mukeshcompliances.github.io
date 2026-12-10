@@ -82,6 +82,10 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
 {const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(D=>{show("bk");const pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=2026;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===2026)vm[k]=D.vm[k];bk.vm=vm;bk.per={fy:2026,pid,f:"2026-11-01",t:"2026-11-30"};
   bk.tab="pl";renderBk();const t1=$("#bkBody").innerText.match(/Total\s+([\d,.]+)/g)||[];bk.tab="bs";renderBk();const t2=$("#bkBody").innerText.match(/Total\s+([\d,.]+)/g)||[];return{t1,t2}},D);
  ok("R18 Tally format P&L: both sides equal",r.t1.length===2&&r.t1[0]===r.t1[1],JSON.stringify(r.t1));ok("R18 Tally format Balance Sheet: both sides equal",r.t2.length===2&&r.t2[0]===r.t2[1],JSON.stringify(r.t2));await p.close()}
+{const p=await fresh(b);const r=await p.evaluate(()=>{show("bk");bk.pid="x";bk.fy=2026;bk.book={pid:"x",name:"T",st:"06",L:{c:{n:"Cust",g:"sdr",st:"06"},sl:{n:"Sales",g:"sales"},ocgst:{n:"Output CGST",g:"dt"},osgst:{n:"Output SGST",g:"dt"},oigst:{n:"Output IGST",g:"dt"},round:{n:"Round Off",g:"iexp"}},I:{a:{n:"Alpha",u:"KGS",op:{2026:{q:10,v:1000}}}}};bk.vm={};bk._editId=null;
+  const S=(q,p,v)=>bkPost({t:"sales",d:"2026-06-01",no:"N"+Math.random(),gst:{party:"c",inv:"I"+Math.random(),items:[{it:"a",q,p,v,l:"sl",r:18}]}}).warn||"";
+  return{ok:S(5,100,500),neg:S(15,100,1500),rate:S(5,100,600)}});
+ ok("R19 stock within balance: no warning",!r.ok,r.ok);ok("R19 negative stock warned",/Negative stock|नेगेटिव/.test(r.neg),r.neg);ok("R19 qty × rate ≠ amount warned",/≠|अलग/.test(r.rate),r.rate);await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;
