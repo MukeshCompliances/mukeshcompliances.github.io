@@ -654,3 +654,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   A voucher is taken again whenever any detail field from Tally (gst.x) is new or different. E-way bill: number from any EWAY…NO tag,
   date, valid upto, distance, mode, transporter id / name, supply type, dispatch-from; shown in the invoice print's e-way box.
   Before each push: git grep -F -f <patterns built from the data files> must be empty (patterns file kept outside the repo).
+- (83) 10-Dec-2026 tlFixLink (runs before every sync): if the linked Tally company is a group company, has several GSTINs, is not
+  open, or lacks the book's GSTIN, the company holding only the book's GSTIN (this FY's by name when several) is linked by itself
+  (meta map + tl, tl.by="auto", tl.was = old). If none is open, the Tally box says which company to open.

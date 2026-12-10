@@ -147,6 +147,11 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
 {const p=await fresh(b);const r=await p.evaluate(()=>{const mk=x=>bkTlDisp(new DOMParser().parseFromString("<VOUCHER>"+x+"</VOUCHER>","text/xml").getElementsByTagName("VOUCHER")[0]);
   const a=mk("<EWAYBILLDETAILS.LIST><BILLNUMBER>111122223333</BILLNUMBER><BILLDATE>20261208</BILLDATE><VEHICLENUMBER>HR55AB1234</VEHICLENUMBER></EWAYBILLDETAILS.LIST>"),b2=mk("<EWAYBILLNO>123456789012</EWAYBILLNO>");return{a,b:b2}});
  ok("R35 e-way bill no, date and vehicle from EWAYBILLDETAILS",r.a.ewb==="111122223333"&&r.a.ewbD==="2026-12-08"&&r.a.veh==="HR55AB1234",JSON.stringify(r.a));ok("R35 e-way bill from another tag name",r.b.ewb==="123456789012",JSON.stringify(r.b));await p.close()}
+/* R36 (bk69): the Tally link corrects itself — from a group company to the company of the book's own GSTIN */
+{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",gstin:"06AAACX1234A1Z1",name:"A",tl:{co:"Demo Group Co"},L:{},I:{}};bkMeta.tally={};let put=null;bkMetaPut=async(k,v)=>{put=v};bkMerge=async()=>{};
+  tlCompanies=async()=>[{name:"Demo Group Co",gstins:["06AAACX1234A1Z1","27AAACX1234A1ZX"]},{name:"Demo FY 26-27 - HR",gstins:["06AAACX1234A1Z1"]},{name:"Demo FY 25-26 - HR",gstins:["06AAACX1234A1Z1"]},{name:"Demo FY 26-27 - MH",gstins:["27AAACX1234A1ZX"]}];
+  const a=await tlFixLink(),co1=bk.book.tl.co,b2=await tlFixLink();return{a,co1,b2,map:JSON.stringify(put)}});
+ ok("R36 group-company link moves to the book's own GSTIN company of this year",r.a&&r.co1==="Demo FY 26-27 - HR",JSON.stringify(r));ok("R36 a correct link is left alone",r.b2===false);await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;

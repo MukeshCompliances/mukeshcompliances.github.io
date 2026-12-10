@@ -10273,6 +10273,21 @@ bkExpDeep=function(){return""};
   if(l){const vu=g(l,"VALIDUPTO")||g(l,"EWAYBILLVALIDUPTO");if(vu)x.ewbV=dt(vu).slice(0,16);const ds=g(l,"DISTANCE");if(ds)x.dist=ds.slice(0,6);const md=g(l,"TRANSPORTMODE");if(md)x.mode=md.slice(0,20);
     const ti=g(l,"TRANSPORTERID");if(ti)x.trId=ti.slice(0,15);const tn=g(l,"TRANSPORTERNAME");if(tn)x.trN=tn.slice(0,60);const st=g(l,"SUBTYPE")||g(l,"SUPPLYTYPE");if(st)x.ewbT=st.slice(0,30)}
   const dn=[...v.children].filter(c=>/^DISPATCHFROM/.test(c.tagName)&&c.textContent.trim()).map(c=>c.textContent.trim());if(dn.length)x.from=dn.join(", ").slice(0,200)}catch(e){}return x}}
+/* Tally company link corrects itself: a book is synced only from the Tally company of its own GSTIN — never a group company, never
+   a company with several states. If the link points elsewhere (or the company is gone), the right company is found and linked. */
+const tlIsGrp=c=>!!c&&(/\bgroup\b|consolidat/i.test(c.name||"")||c.isGroup);
+function tlPickCo(cs,g,fy){g=String(g||"").toUpperCase();const mine=c=>(c.gstins||[]).map(x=>String(x).toUpperCase()).includes(g),taken=c=>{const o=(bkMeta.tally||{})[c.name];return o&&o.pid&&o.pid!==bk.pid};
+  let C=cs.filter(c=>!tlIsGrp(c)&&mine(c)&&!taken(c));if(C.length>1){const one=C.filter(c=>(c.gstins||[]).length===1);if(one.length)C=one}
+  if(C.length>1){const y=String(fy%100).padStart(2,"0")+"-"+String((fy+1)%100).padStart(2,"0"),y2=fy+"-"+String((fy+1)%100).padStart(2,"0");const f=C.filter(c=>c.name.includes(y)||c.name.includes(y2));if(f.length)C=f}
+  return C.length===1?C[0]:null}
+async function tlFixLink(){const B=bk.book;if(!B||!B.tl||!B.gstin)return false;const co=B.tl.co||"";let cs;try{cs=await tlCompanies()}catch(e){return false}if(!cs||!cs.length)return false;
+  const cur=cs.find(c=>c.name===co),g=String(B.gstin).toUpperCase(),ok=cur&&!tlIsGrp(cur)&&(cur.gstins||[]).map(x=>String(x).toUpperCase()).includes(g)&&(cur.gstins||[]).length===1;if(ok)return false;
+  const best=tlPickCo(cs,g,bkFyOfD(todayStr()));if(!best||best.name===co){if(cur&&tlIsGrp(cur)){tlState.msg=bt(`⛔ "${co}" ग्रुप कंपनी है और ${g} वाली अलग Tally कंपनी खुली नहीं मिली — Tally में उस राज्य की कंपनी खोलें, अपने-आप जुड़ जाएगी।`,`⛔ "${co}" is a group company and no separate Tally company of ${g} is open — open that state's company in Tally and it links itself.`);try{tlPaint()}catch(e){}}return false}
+  const tl={co:best.name,gstins:best.gstins,multi:(best.gstins||[]).length>1,force:false,at:new Date().toISOString(),by:"auto",was:co};
+  try{const mp={[best.name]:{pid:bk.pid,name:B.name||"",gstin:B.gstin||""}};if(co&&co!==best.name)mp[co]=null;await bkMetaPut("tally",{map:mp});await bkMerge("bk_books",bk.pid,{tl},true);Object.assign(B.tl,tl);
+    toast(bt(`Tally कंपनी अपने-आप ठीक की: "${co||"—"}" → "${best.name}"`,`Tally company corrected by itself: "${co||"—"}" → "${best.name}"`));return true}catch(e){return false}}
+{const _s=tlSync;tlSync=async function(manual){try{if(!tlState.busy&&bk.book&&bk.book.tl&&bk.book.tl.co)await tlFixLink()}catch(e){}return _s.apply(this,arguments)}}
+/* linking by hand: a group / several-state company is refused and the right one is suggested */
 /* print / PDF: warnings stay on screen only */
 {const _c=bkRepClone;bkRepClone=function(){const c=_c.apply(this,arguments);try{c.querySelectorAll(".warn,.bkWarn,.bkErrBox,.bkNoPrint").forEach(e=>e.remove());c.querySelectorAll(".note").forEach(e=>{if(/^\s*(⚠|🔴|✖)/.test(e.textContent||""))e.remove()})}catch(e){}return c}}
 
