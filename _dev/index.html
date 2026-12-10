@@ -9894,6 +9894,16 @@ function bkTPl(R){const o=R,led=(g,sg)=>(R.G(g)||[]).map(l=>({n:l.n,v:r2(sg*(R.B
     const ids=Object.keys(out);if(ids.length){const S=bkStockAt(d.d,bk._editId).S;ids.forEach(id=>{const x=(S.list||[]).find(y=>y.id===id),have=x?+x.cq||0:0;if(out[id]-have>0.0005)w.push(bt(`नेगेटिव स्टॉक: ${I[id].n} — ${bkDt(d.d)} को बचा ${bkQ(have)}, जा रहा ${bkQ(out[id])}`,`Negative stock: ${I[id].n} — ${bkQ(have)} in stock on ${bkDt(d.d)}, going out ${bkQ(out[id])}`))})}
     if(w.length)return Object.assign({},p,{warn:(p.warn?p.warn+" · ":"")+w.join(" · ")})}catch(e){console.warn("inventory rule",e)}return p}}
 
+/* Rule 20 — voucher types as in Tally: Contra only between cash / bank accounts (stop); Payment needs cash / bank on the credit side and
+   Receipt on the debit side (stop); cash / bank in a Journal → warning (Tally keeps them out of journals); round-off above ₹1 → warning. */
+{const _p=bkPost;bkPost=function(d){const p=_p.apply(this,arguments);try{if(!p||p.err||!d||!bk.book||bk.cons)return p;const L=bk.book.L||{},cb=id=>["cash","bank","bod"].includes((L[id]||{}).g),ln=p.ln||[],w=[];
+    if(d.t==="contra"&&ln.some(x=>!cb(x.l)))return Object.assign({},p,{err:bt("कॉन्ट्रा में सिर्फ़ कैश / बैंक खाते आते हैं — दूसरे खाते के लिए Payment / Receipt / Journal लें","Contra takes only cash / bank accounts — use Payment / Receipt / Journal for other accounts")});
+    if(d.t==="pay"&&!ln.some(x=>cb(x.l)&&x.a<0))return Object.assign({},p,{err:bt("पेमेंट में क्रेडिट तरफ़ कैश / बैंक होना चाहिए","A Payment needs cash / bank on the credit side")});
+    if(d.t==="rcpt"&&!ln.some(x=>cb(x.l)&&x.a>0))return Object.assign({},p,{err:bt("रसीद में डेबिट तरफ़ कैश / बैंक होना चाहिए","A Receipt needs cash / bank on the debit side")});
+    if(d.t==="jrnl"&&ln.some(x=>cb(x.l)))w.push(bt("जर्नल में कैश / बैंक — Tally में ये Payment / Receipt / Contra से होता है","Cash / bank in a Journal — in Tally this is a Payment / Receipt / Contra"));
+    const ro=ln.filter(x=>/round/i.test((L[x.l]||{}).n||"")||x.l==="round").reduce((a,x)=>a+Math.abs(+x.a||0),0);if(ro>1)w.push(bt(`राउंड ऑफ़ ₹${bkN(ro)} — ₹1 से ज़्यादा`,`Round off ₹${bkN(ro)} — more than ₹1`));
+    if(w.length)return Object.assign({},p,{warn:(p.warn?p.warn+" · ":"")+w.join(" · ")})}catch(e){console.warn("voucher type rule",e)}return p}}
+
 paintStatic();render();init();
 </script>
 </body>

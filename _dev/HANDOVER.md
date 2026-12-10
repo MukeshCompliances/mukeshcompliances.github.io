@@ -586,3 +586,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   "Negative stock" warning; qty × rate ≠ amount (> ₹[amt]) → warning. Inventory rules now: valuation (average / batch-wise with Tally
   opening batches / FIFO / last purchase), actual qty moves stock, item openings carried yearly, all-states = sum of states,
   godown-wise, negative stock + qty×rate at entry. Suite 103/103.
+- (67) 10-Dec-2026 Rule 20 voucher types (entry): Contra only cash/bank/OD (stop), Payment needs cash/bank Cr, Receipt cash/bank Dr
+  (stop), cash/bank in Journal → warning, round off > ₹[amt] → warning. Suite 110/110.
