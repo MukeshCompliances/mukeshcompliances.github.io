@@ -624,3 +624,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   IRNQRCODE / SIGNEDQRCODE, EWAYBILLDETAILS.LIST (falls back to smaller field sets if Tally rejects one) and appends them to each
   voucher by GUID before parsing; vouchers missing them are re-imported (existing irn/ewb trigger). Year fingerprint prefixed "e2|"
   so every year is brought once more. Not yet seen on the user's Tally — check the next data file for x.irn / x.ewb.
+- (77) 10-Dec-2026 To stop guessing which Tally fields exist: once a day, after the current year is applied, tlRawSample exports
+  Tally's complete object (TYPE Object, FETCH *) of the latest voucher of each voucher type + one debtor ledger + one stock item and
+  saves the raw XML in bk_vm <pid>_tlraw (comes with the data file). Compare every tag there with what bkTallyParse / bkTlDisp keep.
