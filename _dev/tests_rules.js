@@ -152,6 +152,11 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   tlCompanies=async()=>[{name:"Demo Group Co",gstins:["06AAACX1234A1Z1","27AAACX1234A1ZX"]},{name:"Demo FY 26-27 - HR",gstins:["06AAACX1234A1Z1"]},{name:"Demo FY 25-26 - HR",gstins:["06AAACX1234A1Z1"]},{name:"Demo FY 26-27 - MH",gstins:["27AAACX1234A1ZX"]}];
   const a=await tlFixLink(),co1=bk.book.tl.co,b2=await tlFixLink();return{a,co1,b2,map:JSON.stringify(put)}});
  ok("R36 group-company link moves to the book's own GSTIN company of this year",r.a&&r.co1==="Demo FY 26-27 - HR",JSON.stringify(r));ok("R36 a correct link is left alone",r.b2===false);await p.close()}
+/* R37 (bk70): FIFO — stock that came in by journal / stock journal is a cost layer (it was valued at 0) */
+{const p=await fresh(b);const r=await p.evaluate(()=>{bk.pid="x";bk.fy=2026;bk.cons=false;bk.book={pid:"x",L:{},I:{i1:{n:"I",u:"KG",cm:"FIFO Perpetual",op:{}}}};
+  bk.vm={a:{v:{j1:{d:"2026-10-07",t:"jrnl",ln:[],inv:[{it:"i1",q:3000,v:3000000}]},p1:{d:"2026-11-02",t:"purch",ln:[],gst:{items:[{it:"i1",q:100,v:120000}]}}}}};
+  return{a:bkCmVal("i1",3000,"2026-11-30"),b:bkCmVal("i1",50,"2026-11-30")}});
+ ok("R37 FIFO counts stock brought in by journal",r.a===100*1200+2900*1000,JSON.stringify(r));ok("R37 FIFO newest layer first",r.b===50*1200);await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;

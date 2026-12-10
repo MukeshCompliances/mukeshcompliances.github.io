@@ -657,3 +657,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (83) 10-Dec-2026 tlFixLink (runs before every sync): if the linked Tally company is a group company, has several GSTINs, is not
   open, or lacks the book's GSTIN, the company holding only the book's GSTIN (this FY's by name when several) is linked by itself
   (meta map + tl, tl.by="auto", tl.was = old). If none is open, the Tally box says which company to open.
+- (84) 10-Dec-2026 FIFO / last-purchase costing (bkCmVal): stock brought in by journal / stock journal / other inward lines with a
+  value is a cost layer (it was valued at 0, which cut closing stock and showed a false loss). No layer and no opening → average kept.
+  Raw sample: each voucher type (and 4 older sales invoices) is taken from the Day Book of its own date in Tally's full export
+  (the Object-by-GUID request is refused by Tally).

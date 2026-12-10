@@ -9833,9 +9833,11 @@ async function bkCarryBills(pid,y){if(!bk.book||bk.cons||bk.pid!==pid||bk.fy!==y
 
 /* Item costing method from Tally's item master: Average Cost (Tally's default — as calculated so far), FIFO, or Last Purchase Cost */
 function bkCmVal(id,cq,cut){const I=(bk.book.I||{})[id]||{},cm=String(I.cm||"").toLowerCase();if(!cm||/avg|average|^$/.test(cm)||!(cq>0))return null;
-  const ins=[];bkV().forEach(v=>{if(v.d>cut||v.d<bkFyS()||v.t!=="purch"||!v.gst)return;(v.gst.items||[]).forEach(it=>{if(it.it===id&&+it.q>0)ins.push({d:v.d,q:+it.q,r:(+it.v||0)/(+it.q)})})});ins.sort((a,b)=>a.d<b.d?-1:1);
-  const op=((I.op||{})[bk.fy])||{};if(/last\s*purchase/.test(cm)){const l=ins[ins.length-1];return l?r2(cq*l.r):null}
-  if(/fifo/.test(cm)){let left=cq,v=0;for(let k=ins.length-1;k>=0&&left>0;k--){const u=Math.min(left,ins[k].q);v+=u*ins[k].r;left-=u}if(left>0&&+op.q>0)v+=left*(+op.v/+op.q);return r2(v)}return null}
+  const ins=[],pur=[];bkV().forEach(v=>{if(v.d>cut||v.d<bkFyS())return;if(v.t==="purch"&&v.gst)(v.gst.items||[]).forEach(it=>{if(it.it===id&&+it.q>0){const x={d:v.d,q:+it.q,r:(+it.v||0)/(+it.q)};ins.push(x);pur.push(x)}});
+    /* stock that came in any other way with a value (journal, stock journal, material in, transfer) is a FIFO layer too, as in Tally */
+    else if(!["sales","cn","dn"].includes(v.t))(v.inv||[]).forEach(it=>{if(it.it===id&&+it.q>0&&+it.v>0)ins.push({d:v.d,q:+it.q,r:(+it.v)/(+it.q)})})});ins.sort((a,b)=>a.d<b.d?-1:1);pur.sort((a,b)=>a.d<b.d?-1:1);
+  const op=((I.op||{})[bk.fy])||{};if(/last\s*purchase/.test(cm)){const l=pur[pur.length-1]||ins[ins.length-1];return l?r2(cq*l.r):null}
+  if(/fifo/.test(cm)){if(!ins.length&&!(+op.q>0))return null;let left=cq,v=0;for(let k=ins.length-1;k>=0&&left>0;k--){const u=Math.min(left,ins[k].q);v+=u*ins[k].r;left-=u}if(left>0){const r=+op.q>0?(+op.v/+op.q):ins.length?ins[0].r:0;if(!r)return null;v+=left*r}return r2(v)}return null}
 {const _r=bkReport;bkReport=function(){const R=_r.apply(this,arguments);try{if(!R||!R.SK||bk.cons||R.__cm)return R;R.__cm=1;const I=bk.book.I||{};if(!Object.values(I).some(x=>x.cm&&!/avg|average/i.test(x.cm)))return R;
     const P=R.per||bkPer(),cut=P&&P.t||bkFyE();let ch=false;const list=R.SK.list.map(x=>{const v=bkCmVal(x.id,x.cq,cut);if(v==null||Math.abs(v-x.cv)<0.5)return x;ch=true;return Object.assign({},x,{cv:v,avg:x.cq?r2(v/x.cq):x.avg})});
     if(ch){const cv=r2(list.reduce((s,x)=>s+(+x.cv||0),0)),d=r2(cv-R.SK.cv);R.SK=Object.assign({},R.SK,{list,cv});R.cs=r2(R.cs+d);R.gp=r2(R.gp+d);R.np=r2(R.np+d)}}catch(e){console.warn("costing",e)}return R}}
@@ -10003,10 +10005,13 @@ async function tlVchEinv(co,y,Dc){if(y<bkFyOfD(todayStr())-1)return;const sets=[
 async function tlRawSample(co){if(!bk.book||!bk.pid)return;const k=bk.pid+"_tlraw",today=todayStr();if(bk._tlRawDay===today+"|"+bk.pid)return;bk._tlRawDay=today+"|"+bk.pid;
   const y=bkFyOfD(today),out={at:new Date().toISOString(),co,v:{},l:"",i:""},cut=x=>String(x||"").slice(0,60000);
   try{const d=tlDoc(await tlPost(tlEnvExport("MCRawV"+y,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCRawV${y}" ISMODIFY="No"><TYPE>Voucher</TYPE><FETCH>DATE,GUID,VOUCHERTYPENAME,ALTERID</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,tlSV(y)),60000));
-    const last={};[...d.getElementsByTagName("VOUCHER")].forEach(v=>{const t=bkTx(v,"VOUCHERTYPENAME")||v.getAttribute("VCHTYPE")||"",a=+bkTx(v,"ALTERID")||0;if(t&&(!last[t]||a>last[t].a))last[t]={g:bkTx(v,"GUID"),a}});
-    for(const t of Object.keys(last).slice(0,25)){const g=last[t].g;if(!g)continue;
-      const env=`<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Object</TYPE><SUBTYPE>Voucher</SUBTYPE><ID TYPE="Name">${xe(g)}</ID></HEADER><BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>${xe(co)}</SVCURRENTCOMPANY></STATICVARIABLES><FETCHLIST><FETCH>*</FETCH></FETCHLIST></DESC></BODY></ENVELOPE>`;
-      try{out.v[t]=cut(await tlPost(env,60000))}catch(e){out.v[t]="ERR "+e.message}}}catch(e){out.err=String(e.message||e)}
+    const last={},sal=[];[...d.getElementsByTagName("VOUCHER")].forEach(v=>{const t=bkTx(v,"VOUCHERTYPENAME")||v.getAttribute("VCHTYPE")||"",a=+bkTx(v,"ALTERID")||0,x={g:bkTx(v,"GUID"),a,d:bkTx(v,"DATE")};if(t&&(!last[t]||a>last[t].a))last[t]=x;if(/sale|invoice/i.test(t))sal.push(Object.assign({t},x))});
+    /* a few more sales invoices (older ones too), to see every field Tally keeps on them */
+    sal.sort((p,q)=>q.a-p.a);const pick=Object.entries(last).map(([t,x])=>[t,x]);[sal[3],sal[10],sal[25],sal[50]].filter(Boolean).forEach((x,k)=>pick.push([x.t+" #"+(k+2),x]));
+    /* the Day Book of that one date, in Tally's own full export, cut down to this voucher */
+    for(const [t,x] of pick.slice(0,30)){if(!x.g||!/^\d{8}$/.test(x.d||""))continue;
+      try{const tx=await tlPost(tlEnvExport("Day Book","Data","",co,`<SVFROMDATE TYPE="Date">${x.d}</SVFROMDATE><SVTODATE TYPE="Date">${x.d}</SVTODATE><EXPLODEFLAG>Yes</EXPLODEFLAG>`),120000);
+        const D=tlDoc(tx),V=[...D.getElementsByTagName("VOUCHER")].find(v=>bkTx(v,"GUID")===x.g);out.v[t]=cut(V?new XMLSerializer().serializeToString(V):"NOT FOUND in Day Book "+x.d+" ("+[...D.getElementsByTagName("VOUCHER")].length+" vouchers)")}catch(e){out.v[t]="ERR "+e.message}}}catch(e){out.err=String(e.message||e)}
   try{const L=bk.book.L||{},pid=Object.keys(L).find(id=>L[id].g==="sdr"&&L[id].src==="tally");if(pid)out.l=cut(await tlPost(`<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Object</TYPE><SUBTYPE>Ledger</SUBTYPE><ID TYPE="Name">${xe(L[pid].n)}</ID></HEADER><BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>${xe(co)}</SVCURRENTCOMPANY></STATICVARIABLES><FETCHLIST><FETCH>*</FETCH></FETCHLIST></DESC></BODY></ENVELOPE>`,60000))}catch(e){}
   try{const I=bk.book.I||{},iid=Object.keys(I).find(id=>!I[id].del);if(iid)out.i=cut(await tlPost(`<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Object</TYPE><SUBTYPE>Stock Item</SUBTYPE><ID TYPE="Name">${xe(I[iid].n)}</ID></HEADER><BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>${xe(co)}</SVCURRENTCOMPANY></STATICVARIABLES><FETCHLIST><FETCH>*</FETCH></FETCHLIST></DESC></BODY></ENVELOPE>`,60000))}catch(e){}
   try{await bkMerge("bk_vm",k,{pid:bk.pid,fy:0,ym:"tlraw",tlraw:out},false)}catch(e){console.warn("raw sample not saved",e)}}
