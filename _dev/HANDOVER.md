@@ -649,3 +649,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   red warning in plain words when the states' mutual accounts do not cancel. Hard-coded client to-do list removed from the code
   (to-dos live on each book); history scrubbed.
 - (81) 10-Dec-2026 Print / PDF of reports drops warnings (.warn, .bkWarn, red notes, books-error boxes); they stay on screen.
+- (82) 10-Dec-2026 Full vouchers per Tally company: Day Book "full" months are remembered in tl.dbk2 with tl.dbk2co (the Tally company
+  they came from); a different company (e.g. after re-linking from a group company) brings every month again, 6 months a run.
+  A voucher is taken again whenever any detail field from Tally (gst.x) is new or different. E-way bill: number from any EWAY…NO tag,
+  date, valid upto, distance, mode, transporter id / name, supply type, dispatch-from; shown in the invoice print's e-way box.
+  Before each push: git grep -F -f <patterns built from the data files> must be empty (patterns file kept outside the repo).

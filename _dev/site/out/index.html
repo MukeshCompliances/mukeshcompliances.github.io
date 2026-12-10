@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="65f276058672">
+<meta name="mc-build" content="7df46b10ddf7">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6508,7 +6508,7 @@ async function bkTallyApply(X,o){const chk={op:0,del:0,delHeld:0,ren:0},L=(bk.bo
   /* a ledger is known by its Tally GUID too, and by its old names — a rename in Tally renames it here (same ledger, same history) */
   Object.keys(L).filter(id=>!L[id].del).forEach(id=>{(L[id].gu||[]).forEach(g=>{if(g&&!byGu[g])byGu[g]=id});(L[id].aka||[]).forEach(a=>{const k=bkNK(a);if(!byName[k])byName[k]=id})});
   const key=v=>v.guid||(v.tn+"|"+v.no+"|"+v.d),have={};tlAllV().filter(v=>v.tk).forEach(v=>have[v.tk]=v);
-  const inFy=X.VS.filter(v=>v.t&&bkFyOfD(v.d)===bk.fy&&bkCgOk(v)),fresh=inFy.filter(v=>!have[key(v)]),changed=o.live?inFy.filter(v=>{const h=have[key(v)];return h&&!h.del&&((v.alt&&h.ta&&v.alt!==h.ta)||(v.bw&&v.bw.length&&!h.bw)||(v.sinv&&v.sinv.length&&!["sales","purch","cn","dn"].includes(v.t)&&!h.inv)||(v.sinv&&v.sinv.some(x=>x.bt&&x.bt.length)&&!h.bat)||(o.check&&bkTlSig(v)!==bkOurSig(h))||(o.check&&v.x&&Object.keys(v.x).length&&h.gst&&!h.gst.x)||(o.check&&v.lnar&&!h.lnar)||(o.check&&v.tn&&!h.vt)||(o.check&&v.x&&(v.x.pay||v.x.irn||v.x.ship||v.x.ewb||v.x.ref)&&h.gst&&!(h.gst.x&&(h.gst.x.pay||h.gst.x.irn||h.gst.x.ship||h.gst.x.ewb||h.gst.x.ref)))||(o.check&&v.x&&v.x.pos&&h.gst&&!(h.gst.x&&h.gst.x.pos)))}):[];
+  const inFy=X.VS.filter(v=>v.t&&bkFyOfD(v.d)===bk.fy&&bkCgOk(v)),fresh=inFy.filter(v=>!have[key(v)]),changed=o.live?inFy.filter(v=>{const h=have[key(v)];return h&&!h.del&&((v.alt&&h.ta&&v.alt!==h.ta)||(v.bw&&v.bw.length&&!h.bw)||(v.sinv&&v.sinv.length&&!["sales","purch","cn","dn"].includes(v.t)&&!h.inv)||(v.sinv&&v.sinv.some(x=>x.bt&&x.bt.length)&&!h.bat)||(o.check&&bkTlSig(v)!==bkOurSig(h))||(o.check&&v.x&&Object.keys(v.x).length&&h.gst&&!h.gst.x)||(o.check&&v.lnar&&!h.lnar)||(o.check&&v.tn&&!h.vt)||(o.check&&v.x&&h.gst&&Object.keys(v.x).some(k=>v.x[k]&&String(((h.gst.x||{})[k])||"")!==String(v.x[k])))||(o.check&&v.x&&v.x.pos&&h.gst&&!(h.gst.x&&h.gst.x.pos)))}):[];
   const use=fresh.concat(changed),missingL=[...new Set(use.flatMap(v=>v.ln.map(x=>x.n)).filter(n=>!byName[bkNK(n)]&&!X.LG.some(l=>l.n.toLowerCase()===n.toLowerCase())))];
   const Lp={},mk=()=>"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   X.LG.forEach(l=>{const gid=l.gu&&byGu[l.gu],nid0=byName[bkNK(l.n)],id=gid||nid0;if(id){if(!L[id])return;seenL[id]=1;{const dp={};if(gid&&bkNK(L[id].n)!==bkNK(l.n)&&(!nid0||nid0===gid)){dp.n=l.n.slice(0,80);dp.aka=[...new Set([...(L[id].aka||[]),L[id].n])].slice(-6);byName[bkNK(l.n)]=id;chk.ren++}if(l.gu&&!(L[id].gu||[]).includes(l.gu))dp.gu=[...(L[id].gu||[]),l.gu].slice(-6);if(L[id].tlGone)dp.tlGone=false;if(Object.keys(dp).length)Lp[id]=Object.assign(Lp[id]||{},dp)}if(l.op&&(o.takeOp||(o.live&&!(L[id].op&&+L[id].op[bk.fy]))))Lp[id]=Object.assign(Lp[id]||{},{op:{[bk.fy]:r2(l.op)}});else if(o.check&&Math.abs((+l.op||0)-(+((L[id].op||{})[bk.fy])||0))>0.005){Lp[id]=Object.assign(Lp[id]||{},{op:{[bk.fy]:r2(+l.op||0)}});chk.op++}{const dp={};if(l.gstin&&L[id].gstin!==l.gstin){dp.gstin=l.gstin;if(l.st)dp.st=l.st}else if(l.st&&!L[id].st)dp.st=l.st;BK_LDET.forEach(f=>{if(l[f]&&L[id][f]!==l[f])dp[f]=l[f]});if(l.addr&&(L[id].addr||"")!==l.addr.slice(0,250))dp.addr=l.addr.slice(0,250);if(l.g&&l.g!=="sus"&&L[id].g==="sus")dp.g=l.g;if(L[id].del&&L[id].src==="tally")dp.del=false;if(Object.keys(dp).length)Lp[id]=Object.assign(Lp[id]||{},dp)}}
@@ -6884,7 +6884,7 @@ function bkInvoiceHtml(v){const B=bk.book,f=B.info||{},g=v.gst||{},P=B.L[g.party
   <div style="display:flex;align-items:baseline;margin-bottom:3px"><div style="flex:1"></div><div style="font-size:14px;font-weight:700;flex:1;text-align:center">${title}</div><div style="flex:1;text-align:right;font-style:italic;${sm}">(ORIGINAL FOR RECIPIENT)</div></div>
   ${X.irn?`<div style="${sm};margin-bottom:4px">IRN&nbsp;&nbsp;&nbsp;&nbsp;: <b>${e(X.irn)}</b><br>Ack No.&nbsp;: <b>${e(X.ack||"")}</b><br>Ack Date : <b>${e(dd(X.ackD))}</b></div>`:""}
   <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr><td style="${c};width:50%" rowspan="4">${party("",f.name||B.name,[f.addr,f.udyam?"UDYAM : "+f.udyam:"",f.ph?"Ph: "+f.ph:"",f.em?"E-Mail: "+f.em:""].filter(Boolean).join("\n"),B.gstin,bs)}</td>${box("Invoice No.",g.inv||v.no)}${box("Dated",dd(v.d))}</tr>
-   <tr>${box("Delivery Note",X.del)}${box("Mode/Terms of Payment",X.pay)}</tr><tr>${box("Reference No. & Date.",X.ref)}${box("Other References",X.oref)}</tr><tr>${box("e-Way Bill No.",X.ewb)}${box("Vehicle No.",X.veh)}</tr>
+   <tr>${box("Delivery Note",X.del)}${box("Mode/Terms of Payment",X.pay)}</tr><tr>${box("Reference No. & Date.",X.ref)}${box("Other References",X.oref)}</tr><tr>${box("e-Way Bill No.",X.ewb?X.ewb+(X.ewbD?" dt. "+dd(X.ewbD):"")+(X.ewbV?"\nValid upto "+X.ewbV:"")+(X.trN?"\n"+X.trN+(X.trId?" ("+X.trId+")":""):""):X.ewb)}${box("Vehicle No.",X.veh)}</tr>
    <tr><td style="${c}" rowspan="3">${ship}</td>${box("Buyer's Order No.",X.ord)}${box("Dated",dd(X.ordD))}</tr><tr>${box("Dispatch Doc No.",X.dd)}${box("Delivery Note Date",dd(X.ddD))}</tr><tr>${box("Dispatched through",X.via)}${box("Destination",X.dest)}</tr>
    <tr><td style="${c}">${party("Buyer (Bill to)",P.n,P.addr,P.gstin,ps)}${ps&&ps!==bs?`<div>Place of Supply : ${e(STATES[ps]||ps)}</div>`:""}</td><td style="${c}" colspan="2"><div style="${sm}">Terms of Delivery</div><div style="white-space:pre-line">${e(X.tod||"")}</div></td></tr></table>
   <table style="width:100%;border-collapse:collapse;border-top:0"><tr style="${sm}"><th style="${c};width:4%">Sl<br>No.</th><th style="${c}">Description of Goods</th><th style="${c};width:10%">HSN/SAC</th><th style="${c};width:12%">Quantity</th><th style="${c};width:10%">Rate</th><th style="${c};width:5%">per</th><th style="${c};width:15%">Amount</th></tr>
@@ -10180,7 +10180,7 @@ Object.assign(I18N.hi,{fgBkErr:"किताब की GST जाँच"});Objec
    from Tally's Day Book export (whole voucher: place of supply, consignee, IRN / QR, e-way bill, order no., supplier bill date,
    registration type, reverse charge …) and replaces the short copy of those vouchers. Unchanged months keep what was stored. */
 async function tlVchFull(co,y,Dc){if(y<bkFyOfD(todayStr())-1||!bk.book)return[];const mx={};[...Dc.getElementsByTagName("VOUCHER")].forEach(v=>{const d=bkTx(v,"DATE");if(!/^\d{8}$/.test(d))return;const ym=d.slice(0,4)+"-"+d.slice(4,6);mx[ym]=Math.max(mx[ym]||0,+bkTx(v,"ALTERID")||0)});
-  const seen=((bk.book.tl||{}).dbk)||{},need=Object.keys(mx).filter(ym=>String(seen[ym])!==String(mx[ym])).sort().reverse().slice(0,3),full=[],ok={};
+  const _T=bk.book.tl||{},seen=(_T.dbk2co===co&&_T.dbk2)||{},need=Object.keys(mx).filter(ym=>String(seen[ym])!==String(mx[ym])).sort().reverse().slice(0,6),full=[],ok={};
   for(const ym of need){const last=bkMEnd(ym).slice(8),f=ym.replace("-","")+"01",t=ym.replace("-","")+last;try{tlState.msg=bt(`Tally से ${bkML(ym)} के पूरे वाउचर…`,`Full vouchers of ${bkML(ym)} from Tally…`);try{tlPaint()}catch(e){}}catch(e){}
     try{const d=tlDoc(await tlPost(tlEnvExport("Day Book","Data","",co,`<SVFROMDATE TYPE="Date">${f}</SVFROMDATE><SVTODATE TYPE="Date">${t}</SVTODATE><EXPLODEFLAG>Yes</EXPLODEFLAG>`),240000));
       if(d.getElementsByTagName("parsererror").length||!d.getElementsByTagName("VOUCHER").length)continue;full.push(d);ok[ym]=mx[ym]}catch(e){console.warn("day book",ym,e)}}
@@ -10188,7 +10188,7 @@ async function tlVchFull(co,y,Dc){if(y<bkFyOfD(todayStr())-1||!bk.book)return[];
   [...Dc.getElementsByTagName("VOUCHER")].forEach(v=>{if(gu.has(bkTx(v,"GUID"))&&v.parentNode)v.parentNode.removeChild(v)});
   bk._tlDbk=Object.assign(bk._tlDbk||{},ok);return full}
 /* remember which months came in full, once the year has been applied */
-{const _ap=tlApplyYear;tlApplyYear=async function(X,y){const r=await _ap.apply(this,arguments);try{const ok=bk._tlDbk;if(ok&&Object.keys(ok).length){bk._tlDbk=null;await bkMerge("bk_books",bk.pid,{tl:{dbk:ok}},true);bk.book.tl=bk.book.tl||{};bk.book.tl.dbk=Object.assign({},bk.book.tl.dbk||{},ok)}}catch(e){}return r}}
+{const _ap=tlApplyYear;tlApplyYear=async function(X,y){const r=await _ap.apply(this,arguments);try{const ok=bk._tlDbk;if(ok&&Object.keys(ok).length){bk._tlDbk=null;const T=bk.book.tl=bk.book.tl||{},co=T.co||"",nv=Object.assign({},T.dbk2co===co?(T.dbk2||{}):{},ok);if(T.dbk2co!==co)await bkMerge("bk_books",bk.pid,{tl:{dbk2:null}},true);await bkMerge("bk_books",bk.pid,{tl:{dbk2:nv,dbk2co:co}},true);T.dbk2=nv;T.dbk2co=co}}catch(e){}return r}}
 /* more of the voucher, as Tally has it */
 {const _d=bkTlDisp;bkTlDisp=function(v){const x=_d.apply(this,arguments);try{const g=n=>{const e=[...v.children].find(c=>c.tagName===n);return e?e.textContent.trim():""};
   const rd=g("REFERENCEDATE");if(/^\d{8}$/.test(rd))x.refD=rd.slice(0,4)+"-"+rd.slice(4,6)+"-"+rd.slice(6,8);const reg=g("GSTREGISTRATIONTYPE");if(reg)x.reg=reg.slice(0,30);
@@ -10327,7 +10327,7 @@ async function tlMastersSig(co){const c=bk._tlMS;if(c&&c.co===co&&Date.now()-c.t
     const vs=[...d.getElementsByTagName("VOUCHER")];vs.forEach(v=>{const dd=bkTx(v,"DATE");if(/^\d{8}$/.test(dd)){const ym=dd.slice(0,4)+"-"+dd.slice(4,6);mx[ym]=Math.max(mx[ym]||0,+bkTx(v,"ALTERID")||0)}});
     const ms=await tlMastersSig(co);sig=ms?"e2|"+co+"|"+vs.length+"|"+vs.reduce((m,v)=>Math.max(m,+bkTx(v,"ALTERID")||0),0)+"#"+ms:""}catch(e){sig=""}
   /* nothing changed in Tally for this year, and (for this / last year) every month already came in full → nothing to bring */
-  const ys=((bk.book&&bk.book.tl||{}).ysig)||{},dbk=((bk.book&&bk.book.tl||{}).dbk)||{},fullDone=y<now-1||Object.keys(mx).every(ym=>String(dbk[ym])===String(mx[ym]));
+  const ys=((bk.book&&bk.book.tl||{}).ysig)||{},dbk=(((bk.book&&bk.book.tl)||{}).dbk2co===co?(bk.book.tl.dbk2||{}):{}),fullDone=y<now-1||Object.keys(mx).every(ym=>String(dbk[ym])===String(mx[ym]));
   if(sig&&ys[y]===sig&&fullDone)return{G:{},LG:[],VS:[],IT:[],SGL:[],full:false,skip:true};
   const X=await _py.apply(this,arguments);if(sig)bk._tlYsig=Object.assign(bk._tlYsig||{},{[y]:sig});return X}}
 {const _ap=tlApplyYear;tlApplyYear=async function(X,y){if(X&&X.skip)return{l:0,i:0,v:0,u:0,chk:{n:0,fixed:0,fresh:0,op:0,del:0,held:0,full:true}};const r=await _ap.apply(this,arguments);try{const s=bk._tlYsig&&bk._tlYsig[y];if(s){await bkMerge("bk_books",bk.pid,{tl:{ysig:{[y]:s}}},true);bk.book.tl=bk.book.tl||{};bk.book.tl.ysig=Object.assign({},bk.book.tl.ysig||{},{[y]:s})}}catch(e){}return r}}
@@ -10669,8 +10669,19 @@ bkExpDeep=function(){return""};
 {const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(bk._cur)bk._cur.per=bk.per?Object.assign({},bk.per):null}catch(e){}}}
 {const _b=bkBack;bkBack=function(){const s=bk.nav[bk.nav.length-1];const r=_b.apply(this,arguments);try{if(s&&s.per&&(s.per.fy!==bk.fy||s.per.pid!==bk.pid)&&s.per.pid===bk.pid)bkSetSpan(s.per.f,s.per.t)}catch(e){}return r}}
 
+/* e-way bill and dispatch details, as on Tally's e-way bill copy */
+{const _d=bkTlDisp;bkTlDisp=function(v){const x=_d.apply(this,arguments);try{const l=v.getElementsByTagName("EWAYBILLDETAILS.LIST")[0],g=(el,n)=>{const e=el&&el.getElementsByTagName(n)[0];return e?e.textContent.trim():""},dt=s=>/^\d{8}/.test(s)?s.slice(0,4)+"-"+s.slice(4,6)+"-"+s.slice(6,8):s;
+  if(l){const vu=g(l,"VALIDUPTO")||g(l,"EWAYBILLVALIDUPTO");if(vu)x.ewbV=dt(vu).slice(0,16);const ds=g(l,"DISTANCE");if(ds)x.dist=ds.slice(0,6);const md=g(l,"TRANSPORTMODE");if(md)x.mode=md.slice(0,20);
+    const ti=g(l,"TRANSPORTERID");if(ti)x.trId=ti.slice(0,15);const tn=g(l,"TRANSPORTERNAME");if(tn)x.trN=tn.slice(0,60);const st=g(l,"SUBTYPE")||g(l,"SUPPLYTYPE");if(st)x.ewbT=st.slice(0,30)}
+  const dn=[...v.children].filter(c=>/^DISPATCHFROM/.test(c.tagName)&&c.textContent.trim()).map(c=>c.textContent.trim());if(dn.length)x.from=dn.join(", ").slice(0,200)}catch(e){}return x}}
 /* print / PDF: warnings stay on screen only */
 {const _c=bkRepClone;bkRepClone=function(){const c=_c.apply(this,arguments);try{c.querySelectorAll(".warn,.bkWarn,.bkErrBox,.bkNoPrint").forEach(e=>e.remove());c.querySelectorAll(".note").forEach(e=>{if(/^\s*(⚠|🔴|✖)/.test(e.textContent||""))e.remove()})}catch(e){}return c}}
+
+/* e-way bill: read it from whichever tag Tally used; say plainly when Tally has not sent it yet */
+{const _d=bkTlDisp;bkTlDisp=function(v){const x=_d.apply(this,arguments);try{if(!x.ewb){const e=[...v.getElementsByTagName("*")].find(e=>/EWAY.*(BILLNO|BILLNUMBER|NUMBER|NO)$/i.test(e.tagName)&&/^\d{12}$/.test(e.textContent.trim()));if(e)x.ewb=e.textContent.trim()}
+  if(!x.ewbD){const l=v.getElementsByTagName("EWAYBILLDETAILS.LIST")[0];if(l){const d=(l.getElementsByTagName("BILLDATE")[0]||{}).textContent||"";if(/^\d{8}$/.test(d.trim()))x.ewbD=d.trim().slice(0,4)+"-"+d.trim().slice(4,6)+"-"+d.trim().slice(6,8);const vh=(l.getElementsByTagName("VEHICLENUMBER")[0]||{}).textContent||"";if(vh.trim()&&!x.veh)x.veh=vh.trim().slice(0,20)}}}catch(e){}return x}}
+{const _c=bkGstChecks;bkGstChecks=function(D,C,H){const out=_c.apply(this,arguments);try{const E=out.find(x=>x.k==="ewb");if(E){const any=bkV().some(v=>v.gst&&v.gst.x&&(v.gst.x.ewb||v.gst.x.veh));const tl=!!(bk.book&&bk.book.tl&&bk.book.tl.co);
+  if(tl&&!any)E.title=bt("ई-वे बिल नंबर Tally से अभी नहीं आए — अगले sync में मिलेंगे; तब तक ये बिल जाँच में दिखेंगे (₹50,000 से ऊपर के माल के बिल)","E-way bill numbers have not come from Tally yet — they arrive with the next sync; until then these goods invoices over ₹50,000 are listed")}}catch(e){}return out}}
 
 paintStatic();render();init();
 </script>

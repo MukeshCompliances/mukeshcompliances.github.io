@@ -50,7 +50,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
  ok("R12 Tally place of supply read on sync",r.pos==="27",JSON.stringify(r));ok("R12 invoice's place of supply used for GST",r.dpos==="27");ok("R12 IGST with POS other state: no wrong-head error",r.head===0);ok("R12 check row opens its voucher",r.vid==="s");await p.close()}
 {const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C"},L:{},I:{}};const calls=[];
   tlPost=async(xml)=>{calls.push(/Day Book/.test(xml)?"daybook":"other");return '<ENVELOPE><TALLYMESSAGE><VOUCHER REMOTEID="r1" VCHTYPE="Sales"><DATE>20261102</DATE><GUID>G1</GUID><ALTERID>55</ALTERID><VOUCHERTYPENAME>Sales</VOUCHERTYPENAME><VOUCHERNUMBER>S1</VOUCHERNUMBER><PLACEOFSUPPLY>Maharashtra</PLACEOFSUPPLY><REFERENCEDATE>20261101</REFERENCEDATE><GSTREGISTRATIONTYPE>Unregistered/Consumer</GSTREGISTRATIONTYPE></VOUCHER></TALLYMESSAGE></ENVELOPE>'};
-  const Dc=new DOMParser().parseFromString('<E><VOUCHER><DATE>20261102</DATE><GUID>G1</GUID><ALTERID>55</ALTERID></VOUCHER><VOUCHER><DATE>20261005</DATE><GUID>G2</GUID><ALTERID>9</ALTERID></VOUCHER></E>',"text/xml");bk.book.tl.dbk={"2026-10":9};
+  const Dc=new DOMParser().parseFromString('<E><VOUCHER><DATE>20261102</DATE><GUID>G1</GUID><ALTERID>55</ALTERID></VOUCHER><VOUCHER><DATE>20261005</DATE><GUID>G2</GUID><ALTERID>9</ALTERID></VOUCHER></E>',"text/xml");bk.book.tl.dbk2={"2026-10":9};bk.book.tl.dbk2co="C";
   const full=await tlVchFull("C",2026,Dc);const left=[...Dc.getElementsByTagName("VOUCHER")].map(v=>bkTx(v,"GUID"));const x=bkTlDisp(full[0].getElementsByTagName("VOUCHER")[0]);
   return{calls:calls.join(","),left:left.join(","),pos:x.pos,refD:x.refD,reg:x.reg,dbk:JSON.stringify(bk._tlDbk)}});
  ok("R13 only changed months fetched in full (Day Book)",r.calls==="daybook",JSON.stringify(r));ok("R13 full copy replaces the short copy",r.left==="G2");ok("R13 full voucher fields kept (POS, supplier bill date, registration type)",r.pos==="27"&&r.refD==="2026-11-01"&&/Unregistered/.test(r.reg));ok("R13 month remembered",r.dbk==='{"2026-11":55}');await p.close()}
@@ -99,9 +99,9 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
 {const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C"},L:{},I:{}};const tab=sessionStorage.getItem("__tl_tab");tlState.busy=false;
   localStorage.setItem("__tl_lock_x",Date.now()+"|"+tab);let ran=false;const o=tlPull,g=tlGuard;tlGuard=async()=>{};tlPull=async()=>{ran=true;return{l:0,i:0,v:0,u:0}};try{await tlSync(false)}catch(e){}tlPull=o;tlGuard=g;return{ran,lock:localStorage.getItem("__tl_lock_x")}});
  ok("R22 after a reload / update the same tab syncs at once",r.ran,JSON.stringify(r));ok("R22 lock released after the sync",!r.lock);await p.close()}
-{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C",ysig:{2026:"e2|C|2|40#0.0/0.0"},dbk:{"2026-05":40,"2026-06":12}},L:{},I:{}};bk._tlDet={a:1};bk._tlMS=null;
+{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C",ysig:{2026:"e2|C|2|40#0.0/0.0"},dbk2:{"2026-05":40,"2026-06":12},dbk2co:"C"},L:{},I:{}};bk._tlDet={a:1};bk._tlMS=null;
   tlPost=async()=>'<E><VOUCHER><DATE>20260501</DATE><ALTERID>40</ALTERID></VOUCHER><VOUCHER><DATE>20260601</DATE><ALTERID>12</ALTERID></VOUCHER></E>';const a=await tlPullYear("C",2026);
-  bk.book.tl.dbk={"2026-05":40};const b2=await tlPullYear("C",2026);return{a:!!a.skip,b:!!b2.skip}});
+  bk.book.tl.dbk2={"2026-05":40};const b2=await tlPullYear("C",2026);return{a:!!a.skip,b:!!b2.skip}});
  ok("R23 this year unchanged and fully brought → nothing to bring",r.a,JSON.stringify(r));ok("R23 this year with a month not yet in full → brought",!r.b);await p.close()}
 {const p=await fresh(b);const r=await p.evaluate(()=>[bkStateInText("Being sample sent to a buyer at Dadra & Nagar Haveli","06"),bkStateInText("sent to a buyer at Chennai, Tamil Nadu 600001","06"),bkStateInText("Sample to Gurgaon, Haryana","06")]);
  ok("R24 place of delivery read from narration (DNH, Tamil Nadu; own state ignored)",r[0]==="26"&&r[1]==="33"&&r[2]==="",JSON.stringify(r));await p.close()}
@@ -143,6 +143,10 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   bk.per={fy:2026,pid,f:"2026-04-01",t:"2026-11-30"};for(const g of ["iexp","sales","bank"]){bk.tab="led";bk.led=pick(g);renderBk();out[g]=!!document.querySelector(".bkStory li")}
   bk.tab="pl";bk.led="";renderBk();bk.tab="led";bk.led=pick("iexp");renderBk();bk.per={fy:2026,pid,f:"2026-06-01",t:"2026-06-30"};renderBk();bkBack();out.back=bk.tab+"|"+bkPer().f+"|"+bkPer().t;return out},D);
  ok("R34 expense, sales and bank ledgers each show the plain-words card",r.iexp&&r.sales&&r.bank,JSON.stringify(r));ok("R34 back keeps the earlier screen's period",r.back==="pl|2026-04-01|2026-11-30",r.back);await p.close()}
+/* R35 (bk68): e-way bill read from Tally whichever tag it is in; a voucher whose e-way bill is new is taken again */
+{const p=await fresh(b);const r=await p.evaluate(()=>{const mk=x=>bkTlDisp(new DOMParser().parseFromString("<VOUCHER>"+x+"</VOUCHER>","text/xml").getElementsByTagName("VOUCHER")[0]);
+  const a=mk("<EWAYBILLDETAILS.LIST><BILLNUMBER>111122223333</BILLNUMBER><BILLDATE>20261208</BILLDATE><VEHICLENUMBER>HR55AB1234</VEHICLENUMBER></EWAYBILLDETAILS.LIST>"),b2=mk("<EWAYBILLNO>123456789012</EWAYBILLNO>");return{a,b:b2}});
+ ok("R35 e-way bill no, date and vehicle from EWAYBILLDETAILS",r.a.ewb==="111122223333"&&r.a.ewbD==="2026-12-08"&&r.a.veh==="HR55AB1234",JSON.stringify(r.a));ok("R35 e-way bill from another tag name",r.b.ewb==="123456789012",JSON.stringify(r.b));await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;
