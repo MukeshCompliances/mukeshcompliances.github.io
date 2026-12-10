@@ -588,3 +588,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   godown-wise, negative stock + qty×rate at entry. Suite 103/103.
 - (67) 10-Dec-2026 Rule 20 voucher types (entry): Contra only cash/bank/OD (stop), Payment needs cash/bank Cr, Receipt cash/bank Dr
   (stop), cash/bank in Journal → warning, round off > ₹[amt] → warning. Suite 110/110.
+- (68) 10-Dec-2026 User: sync too slow, "baar baar shuru se". Fixes: (1) past years (< this FY−1) unchanged in Tally are skipped — quick
+  Voucher DATE,ALTERID collection → "count|maxAlterId" vs book.tl.ysig[y] (saved after apply); (2) Day Book full months capped at 3 per
+  run, newest first — the rest follow in later runs (tl.dbk keeps finished months, so nothing restarts); (3) one sync at a time: lock
+  __tl_lock_<pid> with 30 s heartbeat (90 s expiry), also tlState.busy; manual press while running → toast. Suite 113/113.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="fa53364f390c">
+<meta name="mc-build" content="78f41617c146">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9956,9 +9956,9 @@ tlStockMonths=async function(){return{}};tlLedMonths=async function(){};
    automatic is ON by default once a company is linked (it can still be switched off), and only one open tab syncs at a time. */
 function tlAutoOn(){if(!bk.book||!bk.book.tl||!bk.book.tl.co)return false;let o={};try{o=JSON.parse(localStorage.getItem(tlKey())||"{}")}catch(e){}return o.auto!==false}
 {const _g=tlGet;window.__tlGet0=_g}
-{const _s=tlSync;tlSync=async function(manual){const k="__tl_lock_"+bk.pid;if(!manual){try{const t=+localStorage.getItem(k)||0;if(Date.now()-t<240000)return}catch(e){}}
+{const _s=tlSync;tlSync=async function(manual){const k="__tl_lock_"+bk.pid;if(tlState.busy)return;try{const t=+localStorage.getItem(k)||0;if(Date.now()-t<90000){if(manual)toast(bt("सिंक पहले से चल रहा है…","A sync is already running…"));return}}catch(e){}const hb=setInterval(()=>{try{localStorage.setItem(k,String(Date.now()))}catch(e){}},30000);
   let o=null;try{o=JSON.parse(localStorage.getItem(tlKey())||"{}")}catch(e){o={}}const tmp=!manual&&o.auto===undefined&&o.dir!=="pull";/* automatic by default only brings from Tally; sending to Tally stays on the user's own choice */
-  try{localStorage.setItem(k,String(Date.now()));if(tmp)localStorage.setItem(tlKey(),JSON.stringify(Object.assign({},o,{dir:"pull"})))}catch(e){}try{return await _s.apply(this,arguments)}finally{try{localStorage.removeItem(k);if(tmp)localStorage.setItem(tlKey(),JSON.stringify(o))}catch(e){}}}}
+  try{localStorage.setItem(k,String(Date.now()));if(tmp)localStorage.setItem(tlKey(),JSON.stringify(Object.assign({},o,{dir:"pull"})))}catch(e){}try{return await _s.apply(this,arguments)}finally{clearInterval(hb);try{localStorage.removeItem(k);if(tmp)localStorage.setItem(tlKey(),JSON.stringify(o))}catch(e){}}}}
 {let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(!TL_AGENT&&bk.book&&bk.pid&&done!==bk.pid+"|"+bk.fy&&tlAutoOn()){done=bk.pid+"|"+bk.fy;setTimeout(()=>{if(bk.book&&!tlState.busy)tlSync(false)},3000)}}catch(e){}}}
 /* the tick box shows ON unless it was switched off */
 {const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const a=document.querySelector("#tlBox #tlAuto");if(a)a.checked=tlAutoOn()}}
@@ -10170,7 +10170,7 @@ Object.assign(I18N.hi,{fgBkErr:"किताब की GST जाँच"});Objec
    from Tally's Day Book export (whole voucher: place of supply, consignee, IRN / QR, e-way bill, order no., supplier bill date,
    registration type, reverse charge …) and replaces the short copy of those vouchers. Unchanged months keep what was stored. */
 async function tlVchFull(co,y,Dc){if(y<bkFyOfD(todayStr())-1||!bk.book)return[];const mx={};[...Dc.getElementsByTagName("VOUCHER")].forEach(v=>{const d=bkTx(v,"DATE");if(!/^\d{8}$/.test(d))return;const ym=d.slice(0,4)+"-"+d.slice(4,6);mx[ym]=Math.max(mx[ym]||0,+bkTx(v,"ALTERID")||0)});
-  const seen=((bk.book.tl||{}).dbk)||{},need=Object.keys(mx).filter(ym=>String(seen[ym])!==String(mx[ym])).sort(),full=[],ok={};
+  const seen=((bk.book.tl||{}).dbk)||{},need=Object.keys(mx).filter(ym=>String(seen[ym])!==String(mx[ym])).sort().reverse().slice(0,3),full=[],ok={};
   for(const ym of need){const last=bkMEnd(ym).slice(8),f=ym.replace("-","")+"01",t=ym.replace("-","")+last;try{tlState.msg=bt(`Tally से ${bkML(ym)} के पूरे वाउचर…`,`Full vouchers of ${bkML(ym)} from Tally…`);try{tlPaint()}catch(e){}}catch(e){}
     try{const d=tlDoc(await tlPost(tlEnvExport("Day Book","Data","",co,`<SVFROMDATE TYPE="Date">${f}</SVFROMDATE><SVTODATE TYPE="Date">${t}</SVTODATE><EXPLODEFLAG>Yes</EXPLODEFLAG>`),240000));
       if(d.getElementsByTagName("parsererror").length||!d.getElementsByTagName("VOUCHER").length)continue;full.push(d);ok[ym]=mx[ym]}catch(e){console.warn("day book",ym,e)}}
@@ -10304,6 +10304,15 @@ function bkTPl(R){const o=R,led=(g,sg)=>(R.G(g)||[]).map(l=>({n:l.n,v:r2(sg*(R.B
     if(d.t==="jrnl"&&ln.some(x=>cb(x.l)))w.push(bt("जर्नल में कैश / बैंक — Tally में ये Payment / Receipt / Contra से होता है","Cash / bank in a Journal — in Tally this is a Payment / Receipt / Contra"));
     const ro=ln.filter(x=>/round/i.test((L[x.l]||{}).n||"")||x.l==="round").reduce((a,x)=>a+Math.abs(+x.a||0),0);if(ro>1)w.push(bt(`राउंड ऑफ़ ₹${bkN(ro)} — ₹1 से ज़्यादा`,`Round off ₹${bkN(ro)} — more than ₹1`));
     if(w.length)return Object.assign({},p,{warn:(p.warn?p.warn+" · ":"")+w.join(" · ")})}catch(e){console.warn("voucher type rule",e)}return p}}
+
+/* Years that did not change in Tally are not brought again: a quick look (number of vouchers + last ALTERID of the year) is compared with
+   what was stored after the last full pull of that year. This and last year are always checked fully (and finish their Day Book months). */
+{const _py=tlPullYear;tlPullYear=async function(co,y){const now=bkFyOfD(todayStr());let sig="";
+  try{const d=tlDoc(await tlPost(tlEnvExport("MCVchSig"+y,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCVchSig${y}" ISMODIFY="No"><TYPE>Voucher</TYPE><FETCH>DATE,ALTERID</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,tlSV(y)),60000));
+    const vs=[...d.getElementsByTagName("VOUCHER")];sig=vs.length+"|"+vs.reduce((m,v)=>Math.max(m,+bkTx(v,"ALTERID")||0),0)}catch(e){sig=""}
+  const ys=((bk.book&&bk.book.tl||{}).ysig)||{};if(sig&&y<now-1&&ys[y]===sig)return{G:{},LG:[],VS:[],IT:[],SGL:[],full:false,skip:true};
+  const X=await _py.apply(this,arguments);if(sig)bk._tlYsig=Object.assign(bk._tlYsig||{},{[y]:sig});return X}}
+{const _ap=tlApplyYear;tlApplyYear=async function(X,y){if(X&&X.skip)return{l:0,i:0,v:0,u:0,chk:{n:0,fixed:0,fresh:0,op:0,del:0,held:0,full:true}};const r=await _ap.apply(this,arguments);try{const s=bk._tlYsig&&bk._tlYsig[y];if(s){await bkMerge("bk_books",bk.pid,{tl:{ysig:{[y]:s}}},true);bk.book.tl=bk.book.tl||{};bk.book.tl.ysig=Object.assign({},bk.book.tl.ysig||{},{[y]:s})}}catch(e){}return r}}
 
 paintStatic();render();init();
 </script>
