@@ -9686,6 +9686,51 @@ const BK_GST_RATES=[0,0.1,0.25,1,1.5,3,5,6,7.5,12,18,28,40];
       if(!bl)w.push(bt(`${bkLN(l)}: बिल "${ref}" बाक़ी नहीं है`,`${bkLN(l)}: bill "${ref}" is not pending`));else if(used[k]-bl.left>0.005)w.push(bt(`${bkLN(l)}: बिल ${bl.no} पर बाक़ी सिर्फ़ ₹${bkN(bl.left)}`,`${bkLN(l)}: only ₹${bkN(bl.left)} pending on bill ${bl.no}`))});
     if(w.length)return Object.assign({},p,{warn:(p.warn?p.warn+" · ":"")+w.join(" · ")})}catch(e){console.warn("bill rule",e)}return p}}
 
+/* ===== Filed GSTR-1 ↔ books: upload the portal's GSTR-1 (JSON / ZIP) — the system compares every invoice, note and table itself ===== */
+const JSZIP_SRC="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+function bkR1fParse(J){if(J&&J.data&&!J.b2b&&!J.b2cs)J=J.data;const inv=[],cs=[],n=x=>r2(+x||0),dd=s=>{const m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(String(s||""));return m?m[3]+"-"+m[2]+"-"+m[1]:String(s||"")};
+  const sumI=its=>(its||[]).reduce((a,t)=>{const x=t.itm_det||t;a.tv+=n(x.txval);a.i+=n(x.iamt);a.c+=n(x.camt);a.s+=n(x.samt);a.x+=n(x.csamt);return a},{tv:0,i:0,c:0,s:0,x:0});
+  const push=(sec,ctin,no,d,val,pos,its)=>{const t=sumI(its);inv.push({sec,ctin:String(ctin||"").toUpperCase(),no:String(no||""),d:dd(d),val:n(val),pos:String(pos||""),tv:r2(t.tv),i:r2(t.i),c:r2(t.c),s:r2(t.s),x:r2(t.x)})};
+  (J.b2b||[]).forEach(p=>(p.inv||[]).forEach(v=>push("B2B",p.ctin,v.inum,v.idt,v.val,v.pos,v.itms)));
+  (J.b2cl||[]).forEach(p=>(p.inv||[]).forEach(v=>push("B2CL","",v.inum,v.idt,v.val,p.pos,v.itms)));
+  (J.exp||[]).forEach(p=>(p.inv||[]).forEach(v=>push("EXP","",v.inum,v.idt,v.val,"96",v.itms)));
+  (J.cdnr||[]).forEach(p=>(p.nt||[]).forEach(v=>push("CDNR",p.ctin,v.nt_num,v.nt_dt,v.val,v.pos,v.itms)));
+  (J.cdnur||[]).forEach(v=>push("CDNUR","",v.nt_num,v.nt_dt,v.val,v.pos,v.itms));
+  (J.b2cs||[]).forEach(x=>cs.push({pos:String(x.pos||""),r:+x.rt||0,tv:n(x.txval),i:n(x.iamt),c:n(x.camt),s:n(x.samt),x:n(x.csamt)}));
+  const hs={tv:0,i:0,c:0,s:0,x:0};const H=J.hsn||{};[].concat(H.data||[],H.hsn_b2b||[],H.hsn_b2c||[]).forEach(x=>{hs.tv+=n(x.txval);hs.i+=n(x.iamt);hs.c+=n(x.camt);hs.s+=n(x.samt);hs.x+=n(x.csamt)});
+  return{gstin:String(J.gstin||"").toUpperCase(),fp:String(J.fp||""),inv,cs,hsn:{tv:r2(hs.tv),i:r2(hs.i),c:r2(hs.c),s:r2(hs.s),x:r2(hs.x)}}}
+async function bkR1fUpload(f,C){const rp=C.P.t.slice(0,7),k=C.pid+"_r1f_"+rp;let J=null;
+  try{if(/\.zip$/i.test(f.name)){await loadScript(JSZIP_SRC);const z=await JSZip.loadAsync(await f.arrayBuffer());const e=Object.values(z.files).find(x=>/\.json$/i.test(x.name));if(!e)throw 0;J=JSON.parse(await e.async("string"))}else J=JSON.parse(await f.text())}
+  catch(e){toast(bt("फ़ाइल नहीं पढ़ी गई — पोर्टल से GSTR-1 की JSON / ZIP डालें","Could not read the file — upload the GSTR-1 JSON / ZIP from the portal"));return}
+  const P=bkR1fParse(J);if(!P.inv.length&&!P.cs.length){toast(bt("फ़ाइल में GSTR-1 का कोई बिल नहीं मिला","No GSTR-1 data found in the file"));return}
+  if(P.fp&&P.fp!==rp.slice(5,7)+rp.slice(0,4)){toast(bt(`ये GSTR-1 ${P.fp.slice(0,2)}/${P.fp.slice(2)} का है — ऊपर वही महीना चुनें`,`This GSTR-1 is for ${P.fp.slice(0,2)}/${P.fp.slice(2)} — choose that month above`));return}
+  const r1f=Object.assign(P,{at:new Date().toISOString(),name:f.name.slice(0,80)});r1f.inv=r1f.inv.slice(0,5000);
+  try{await bkMerge("bk_vm",k,{pid:C.pid,fy:0,ym:"r1f",r1f},false)}catch(e){toast(t("saveFail"));return}bk._r1f={k,d:r1f,load:false};toast(bt(`GSTR-1 डाला: ${P.inv.length} बिल / नोट`,`GSTR-1 uploaded: ${P.inv.length} invoices / notes`));renderBk()}
+function bkR1fRecon(F,R1){const nk=s=>String(s||"").toUpperCase().replace(/\s+/g,""),T=o=>({tv:Math.abs(o.tv),i:Math.abs(o.tax.i),c:Math.abs(o.tax.c),s:Math.abs(o.tax.s),x:Math.abs(o.tax.x||0)});
+  const B=[];[["B2B",R1.b2b],["B2CL",R1.b2cl],["EXP",R1.exp],["CDNR",R1.cdnr],["CDNUR",R1.cdnur]].forEach(([sec,a])=>(a||[]).forEach(o=>B.push(Object.assign({sec,ctin:String(o.gin||"").toUpperCase(),no:String(o.no),d:o.d,val:Math.abs(o.val),party:o.party,id:o.id||(o.v&&o.v.id)},T(o)))));
+  const fm={};F.inv.forEach(x=>{(fm[x.sec+"|"+nk(x.no)]=fm[x.sec+"|"+nk(x.no)]||[]).push(x)});const res=[];
+  B.forEach(b=>{const a=fm[b.sec+"|"+nk(b.no)];const f=a&&a.shift();if(!f){res.push({st:"onlyB",b});return}const why=[];if(f.ctin&&b.ctin&&f.ctin!==b.ctin)why.push("GSTIN");if(f.d&&b.d&&f.d!==b.d)why.push(bt("तारीख़","date"));
+    ["tv","i","c","s"].forEach(h=>{if(Math.abs(Math.abs(f[h])-b[h])>1)why.push({tv:bt("टैक्सेबल","taxable"),i:"IGST",c:"CGST",s:"SGST"}[h])});res.push({st:why.length?"diff":"ok",b,f,why})});
+  Object.values(fm).forEach(a=>a.forEach(f=>res.push({st:"onlyF",f})));
+  const tot=a=>a.reduce((s,x)=>({tv:s.tv+Math.abs(x.tv),i:s.i+Math.abs(x.i),c:s.c+Math.abs(x.c),s:s.s+Math.abs(x.s)}),{tv:0,i:0,c:0,s:0});
+  const secs=["B2B","B2CL","EXP","CDNR","CDNUR"].map(sec=>({sec,f:tot(F.inv.filter(x=>x.sec===sec)),b:tot(B.filter(x=>x.sec===sec))}));
+  const bcs=Object.values(R1.b2cs).filter(x=>Math.abs(x.tv)>0.004);secs.push({sec:"B2CS",f:tot(F.cs),b:tot(bcs)});
+  const hb=[R1.hsnB,R1.hsnC].reduce((s,o)=>{Object.values(o||{}).forEach(x=>{s.tv+=x.tv;s.i+=x.i;s.c+=x.c;s.s+=x.s});return s},{tv:0,i:0,c:0,s:0});secs.push({sec:"HSN",f:F.hsn,b:hb});
+  return{res,secs:secs.filter(x=>x.f.tv||x.b.tv)}}
+function bkR1fHtml(C,R1,sec){const rp=C.P.t.slice(0,7),k=C.pid+"_r1f_"+rp;if(!bk._r1f||bk._r1f.k!==k){bk._r1f={k,d:null,load:true};(async()=>{let d=null;try{if(mode==="db"){const x=await appDb.collection("bk_vm").doc(k).get();d=x.exists?x.data().r1f:null}else d=((bkLocal().vm||{})[k]||{}).r1f||null}catch(e){}if(bk._r1f&&bk._r1f.k===k){bk._r1f.d=d;bk._r1f.load=false;if(bk.tab==="gst"&&(bk.gsub||"r1")==="r1")renderBk()}})()}
+  const N=x=>bkN(r2(x)),up=`<label class="btn ghost" style="cursor:pointer;margin:0">⬆ ${esc(bt(`फ़ाइल किया GSTR-1 (${bkML(rp)}) डालें — JSON / ZIP`,`Upload filed GSTR-1 (${bkML(rp)}) — JSON / ZIP`))}<input type="file" id="r1fF" accept=".json,.zip" style="display:none"></label> <span class="m">${esc(bt("पोर्टल: Returns Dashboard → GSTR-1 → View → Download JSON","Portal: Returns Dashboard → GSTR-1 → View → Download JSON"))}</span>`;
+  if(bk._r1f.load)return sec(bt("फ़ाइल किया GSTR-1 ↔ किताब","Filed GSTR-1 ↔ books"),up+`<div class="m">${esc(bt("लोड हो रहा है…","Loading…"))}</div>`);const F=bk._r1f.d;
+  if(!F)return sec(bt("फ़ाइल किया GSTR-1 ↔ किताब","Filed GSTR-1 ↔ books"),up,false);
+  const X=bkR1fRecon(F,R1),bad=X.res.filter(x=>x.st!=="ok"),secBad=X.secs.filter(x=>["tv","i","c","s"].some(h=>Math.abs(x.f[h]-x.b[h])>1));
+  const head=!bad.length&&!secBad.length?`<div style="color:#008a17;font-weight:700;margin:6px 0">✔ ${esc(bt(`फ़ाइल किया GSTR-1 किताब से पूरा मिलता है — ${X.res.length} बिल / नोट`,`Filed GSTR-1 matches the books — ${X.res.length} invoices / notes`))}</div>`:`<div style="color:#dc3c3d;font-weight:700;margin:6px 0">✖ ${esc(bt(`${bad.length} बिल / नोट में फ़र्क़`,`${bad.length} invoices / notes differ`))}${secBad.length?" · "+esc(bt("टेबल: ","tables: "))+secBad.map(x=>x.sec).join(", "):""}</div>`;
+  const st={onlyB:bt("किताब में है, GSTR-1 में नहीं","In books, not in GSTR-1"),onlyF:bt("GSTR-1 में है, किताब में नहीं","In GSTR-1, not in books"),diff:bt("फ़र्क़","Differs")};
+  const secT=bkTbl(X.secs.map(x=>`<tr>${bkTd(esc(x.sec))}${["tv","i","c","s"].map(h=>bkTd(N(x.f[h])+(Math.abs(x.f[h]-x.b[h])>1?`<div style="color:#dc3c3d;font-size:11px">${esc(bt("किताब","books"))} ${N(x.b[h])}</div>`:""),1)).join("")}${bkTd(["tv","i","c","s"].some(h=>Math.abs(x.f[h]-x.b[h])>1)?"✖":"✔",1)}</tr>`),[bt("टेबल","Table"),bt("टैक्सेबल","Taxable"),"IGST","CGST","SGST",""]);
+  const badT=bad.length?bkTbl(bad.slice(0,300).map(x=>{const o=x.b||x.f;return `<tr${x.b&&x.b.id?` class="bkV" data-id="${esc(x.b.id)}" style="cursor:pointer"`:""}>${bkTd(esc(o.sec))}${bkTd(esc(o.no)+`<div class="m">${esc(bkDt(o.d))}</div>`)}${bkTd(esc(o.ctin||"—")+(x.b&&x.b.party?`<div class="m">${esc(x.b.party)}</div>`:""))}${bkTd(x.f?N(x.f.tv):"—",1)}${bkTd(x.b?N(x.b.tv):"—",1)}${bkTd(x.f?N(x.f.i+x.f.c+x.f.s):"—",1)}${bkTd(x.b?N(x.b.i+x.b.c+x.b.s):"—",1)}${bkTd(`<span style="color:#dc3c3d">${esc(st[x.st])}${x.why&&x.why.length?": "+esc(x.why.join(", ")):""}</span>`)}</tr>`}),[bt("टेबल","Table"),bt("बिल","Invoice"),"GSTIN",bt("टैक्सेबल (R1)","Taxable (R1)"),bt("टैक्सेबल (किताब)","Taxable (books)"),bt("टैक्स (R1)","Tax (R1)"),bt("टैक्स (किताब)","Tax (books)"),""]):"";
+  return sec(bt("फ़ाइल किया GSTR-1 ↔ किताब","Filed GSTR-1 ↔ books"),up+`<div class="m">${esc(bt("डाला","Uploaded"))}: ${esc(F.name||"")} · ${esc(F.at?bkDt(F.at.slice(0,10)):"")}${F.gstin&&F.gstin!==C.gstin?` · ⚠ ${esc(bt(`फ़ाइल का GSTIN ${F.gstin}, किताब ${C.gstin}`,`file GSTIN ${F.gstin}, books ${C.gstin}`))}`:""}</div>`+head+secT+badT)}
+{const _gp=bkGstPage;bkGstPage=function(){let h=_gp.apply(this,arguments);try{if((bk.gsub||"r1")==="r1"&&bk._gLast&&!/Loading…|लोड हो रहा/.test(h.slice(0,300))){const {C,R1}=bk._gLast;const sec=(t,body,open)=>`<details${open===false?"":" open"} class="misSec" style="border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:0 0 12px;background:var(--card)"><summary style="font-weight:700">${t}</summary>${body}</details>`;
+    const blk=bkR1fHtml(C,R1,sec),mk='<div class="note">';const i=h.indexOf(mk);h=i>=0?h.slice(0,i)+blk+h.slice(i):h+blk}}catch(e){console.warn("r1f",e)}return h};bkGstHtml=bkGstPage}
+{const _w=bkGstWire;bkGstWire=function(){_w.apply(this,arguments);const f=$("#r1fF");if(f)f.onchange=()=>{const C=bk._gLast&&bk._gLast.C;if(f.files[0]&&C)bkR1fUpload(f.files[0],C)}}}
+
 paintStatic();render();init();
 </script>
 </body>

@@ -36,6 +36,10 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   const R=(ref,a)=>bkPost({t:"rcpt",d:"2026-06-01",no:"R"+Math.random(),ln:[{l:"bn",a},{l:"c1",a:-a}],bw:[{l:"c1",tp:"agst",ref,a:-a}]});
   return{ok:R("INV-1",600).warn||"",over:R("INV-1",1500).warn||"",none:R("INV-9",100).warn||""}});
  ok("R9 receipt within the pending bill: no warning",!r.ok,r.ok);ok("R9 more than pending → warning",/1,000/.test(r.over),r.over);ok("R9 unknown bill → warning",/INV-9|inv-9/.test(r.none),r.none);await p.close()}
+{const p=await fresh(b);const r=await p.evaluate(()=>{const R1={b2b:[{gin:"08AAACZ9012C1ZJ",no:"A/1",d:"2026-11-02",val:1180,tv:1000,tax:{i:180,c:0,s:0,x:0},party:"P"},{gin:"06AAACY5678B1ZA",no:"A/2",d:"2026-11-03",val:118,tv:100,tax:{i:0,c:9,s:9,x:0},party:"Q"}],b2cl:[],exp:[],cdnr:[],cdnur:[],b2cs:{},hsnB:{},hsnC:{}};
+  const F=bkR1fParse({gstin:"06X",fp:"112026",b2b:[{ctin:"08AAACZ9012C1ZJ",inv:[{inum:"a/1",idt:"02-11-2026",val:1180,pos:"08",itms:[{num:1,itm_det:{txval:1000,iamt:180}}]}]},{ctin:"07AAAAA0000A1Z5",inv:[{inum:"X9",idt:"05-11-2026",val:50,pos:"07",itms:[{itm_det:{txval:50,iamt:0}}]}]}]});
+  const X=bkR1fRecon(F,R1);return X.res.map(x=>x.st+":"+((x.b||x.f).no)).sort().join(",")});
+ ok("R10 filed GSTR-1 vs books: match / only in books / only in R1",r==="ok:A/1,onlyB:A/2,onlyF:X9",r);await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;

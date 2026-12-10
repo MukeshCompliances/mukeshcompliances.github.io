@@ -552,3 +552,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   = inter-state, non-GST rate warned (BK_GST_RATES), bad party GSTIN warned, GST on purchase from unregistered → "no ITC".
   R8 TDS: expense (194C/J/I/H/A by ledger name) to a supplier without a TDS line crossing the single-bill / yearly / monthly(194I)
   limit (BK_TDS) → "TDS 194x @r% ≈ ₹x due". R9 bill-wise: Agst Ref must be a pending bill of that party and not more than pending.
+- (60) 10-Dec-2026 Filed GSTR-1 ↔ books (user: "system se hi karwani hai"): GST → GSTR-1 tab, block "Filed GSTR-1 ↔ books" with upload
+  (portal JSON or ZIP via JSZip 3.10.1). bkR1fParse (b2b, b2cl, exp, cdnr, cdnur, b2cs, hsn) → bk_vm doc <pid>_r1f_<yyyy-mm> {r1f};
+  bkR1fRecon matches invoice by table + number (case/space-insensitive): ok / differs (GSTIN, date, taxable, IGST/CGST/SGST > ₹[amt]) /
+  in books not in R1 / in R1 not in books, plus table totals (B2B…B2CS, HSN). Note: bkTab renders GST through bkGstHtml — every
+  bkGstPage wrapper must end with bkGstHtml=bkGstPage. Tested on HR Nov-26 (tampered portal JSON caught both changes); suite 73/73.
