@@ -641,3 +641,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
     time limit from "within N days" or the usual legal limit; template reply draft when Claude is not available.
   * Dashboard: "Close these first" ranked list (notices → late filings with fee → due this week → books errors grouped per party → to-dos
     → approvals); approvals list folded.
+- (79) 10-Dec-2026 bk66 — every ledger (P&L and Balance Sheet, not only expenses) shows "What this ledger tells you": plain sentences
+  (amount, monthly pattern fixed / variable / one-off, spikes, main parties, per ₹100 of sales, effect of 10% saving; for BS ledgers
+  opening → closing balance, in / out, lowest month-end, tax / suspense / cash warnings), a labelled monthly chart and the top parties.
+  Party ledgers keep their own card. Back (Esc) now returns to the earlier screen with the period it had (renderBk stores bk._cur.per).

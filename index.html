@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="78d84c85e03b">
+<meta name="mc-build" content="2912bc7caa00">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -10608,6 +10608,62 @@ function dsPaint(BKS,busy){const d=$("#dash");if(!d)return;const P=dsPrio(BKS),o
   /* approvals: a short closed list, not a long page */
   [...d.querySelectorAll(".grp")].forEach(g=>{const h=g.querySelector(".grph b");if(h&&h.textContent.includes(t("apprT"))&&!g.closest("details")){const det=document.createElement("details");det.className="dsAppr";const n=(g.querySelector(".grph .badge")||{}).textContent||"";det.innerHTML=`<summary style="cursor:pointer;padding:8px 4px;font-weight:700">✅ ${esc(t("apprT"))} (${esc(n)})</summary>`;g.before(det);det.appendChild(g)}});
   dsPaint(DS_BK,!DS_BK);if(!DS_BK&&!dsPaint.busy){dsPaint.busy=true;dsBooksScan().then(B=>{dsPaint.busy=false;if(show.cur==="dash"||$("#dash").offsetParent)dsPaint(B,false)}).catch(()=>{dsPaint.busy=false})}}catch(e){console.warn("dsPrio",e)}}}
+
+
+/* ===== bk66: every ledger (P&L and Balance Sheet) explains itself in plain words; going back keeps the earlier screen's period ===== */
+const bkSh=x=>{x=+x||0;const a=Math.abs(x),s=x<0?"-":"";return a>=1e7?s+"₹"+(a/1e7).toFixed(2)+" Cr":a>=1e5?s+"₹"+(a/1e5).toFixed(2)+" L":s+"₹"+Math.round(a).toLocaleString("en-IN")};
+const bkDrCr=x=>bkSh(Math.abs(x))+(Math.abs(x)<0.5?"":x>0?" Dr":" Cr");
+function bkLedStory(R0,lid){const L=bk.book.L||{},Lg=L[lid];if(!Lg||["sdr","scr"].includes(Lg.g))return"";const P=bkPer(),g=Lg.g,pl=["dexp","iexp","dinc","iinc","sales","purch"].includes(g),inc=["dinc","iinc","sales"].includes(g),sg=inc?-1:1;
+  const V=(R0.V||bkV()).filter(v=>v.d>=P.f&&v.d<=P.t&&(v.ln||[]).some(x=>x.l===lid));if(!V.length)return"";
+  const end=(P.t<todayStr()?P.t:todayStr()).slice(0,7),months=[];{let d=new Date(P.f.slice(0,7)+"-01T00:00:00");while(months.length<36){const ym=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");if(ym>end)break;months.push(ym);d.setMonth(d.getMonth()+1)}}
+  const ms={},pay={},sm={};let tot=0,dr=0,cr=0,big=null;
+  (R0.V||bkV()).forEach(v=>{if(v.d<P.f||v.d>P.t)return;(v.ln||[]).forEach(x=>{if((L[x.l]||{}).g==="sales")sm[v.d.slice(0,7)]=(sm[v.d.slice(0,7)]||0)-(+x.a||0)})});
+  V.forEach(v=>{const a=r2((v.ln||[]).filter(x=>x.l===lid).reduce((s,x)=>s+(+x.a||0),0));if(!a)return;const m=v.d.slice(0,7);ms[m]=(ms[m]||0)+a;tot+=a;if(a>0)dr+=a;else cr-=a;if(!big||Math.abs(a)>Math.abs(big.a))big={a,v};
+    const o=(v.ln||[]).filter(x=>x.l!==lid&&!BK_TAXL.test(x.l)&&(L[x.l]||{}).g!=="dt"&&(+x.a||0)*a<0).sort((p,q)=>Math.abs(q.a)-Math.abs(p.a))[0];if(o)pay[o.l]=(pay[o.l]||0)+Math.abs(a)});
+  tot=r2(tot);const n=V.length,nm=Math.max(1,months.length),S=[],warn=[],ML=m=>bkLinkLabel(m),top=Object.keys(pay).sort((a,b)=>pay[b]-pay[a]),tp=top[0],tpS=tp?pay[tp]/Math.max(1,Math.abs(dr)+Math.abs(cr))*100:0;
+  let chart="",tiles="";
+  if(pl){const amt=sg*tot,mm=months.map(m=>sg*(ms[m]||0)),act=mm.filter(x=>Math.abs(x)>0.5).length,avg=amt/nm,last=months[months.length-1],cur=sg*(ms[last]||0),hi=months.reduce((b,m)=>sg*(ms[m]||0)>sg*(ms[b]||0)?m:b,months[0]);
+    const sales=R0.sales||Object.values(sm).reduce((a,b)=>a+b,0),grpT=r2(R0.L.filter(l=>l.g===g).reduce((s,l)=>{const b=(R0.before&&R0.before.B)?(R0.B[l.id]||0)-(R0.before.B[l.id]||0):(R0.B[l.id]||0);return s+sg*b},0)),
+      np=R0.before&&R0.np!=null&&R0.before.np!=null?R0.np-R0.before.np:R0.np;
+    const xs=months.map(m=>sm[m]||0),mx=xs.reduce((a,b)=>a+b,0)/nm,my=mm.reduce((a,b)=>a+b,0)/nm;let sxy=0,sxx=0,syy=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(mm[i]-my);sxx+=(x-mx)**2;syy+=(mm[i]-my)**2});const cor=sxx&&syy?sxy/Math.sqrt(sxx*syy):0;
+    const what=g==="sales"?bt("बिक्री","sold"):g==="purch"?bt("ख़रीद","bought"):inc?bt("आय","earned"):bt("ख़र्च","spent");
+    S.push(bt(`${bkDt(P.f)} से ${bkDt(P.t)} तक ${bkSh(amt)} ${what} — ${n} एंट्री में (औसत ${bkSh(amt/Math.max(1,n))} की एक)।`,`${bkSh(amt)} ${what} from ${bkDt(P.f)} to ${bkDt(P.t)} — in ${n} entries (${bkSh(amt/Math.max(1,n))} each on average).`));
+    if(nm>=3){if(act<=Math.max(1,Math.floor(nm/3))){const share=Math.round(sg*(ms[hi]||0)/(amt||1)*100);S.push(bt(`ये हर महीने का ख़र्च नहीं — ${nm} में से सिर्फ़ ${act} महीने में आया; ${share}% अकेले ${ML(hi)} में।`,`Not a monthly item — it came in only ${act} of ${nm} months; ${share}% in ${ML(hi)} alone.`))}
+      else if(cor>0.6&&g!=="sales")S.push(bt("बिक्री के साथ घटता-बढ़ता है (बिक्री बढ़ी तो ये भी बढ़ा) — यानी वेरिएबल।","Rises and falls with sales — a variable item."));
+      else if(Math.sqrt(syy/nm)<0.35*Math.abs(my))S.push(bt(`लगभग हर महीने बराबर — क़रीब ${bkSh(avg)} महीना (फ़िक्स्ड)।`,`About the same every month — around ${bkSh(avg)} a month (fixed).`));
+      else S.push(bt(`महीने का औसत ${bkSh(avg)}; सबसे ज़्यादा ${ML(hi)} में ${bkSh(sg*(ms[hi]||0))}।`,`Average ${bkSh(avg)} a month; highest in ${ML(hi)} at ${bkSh(sg*(ms[hi]||0))}.`))}
+    if(avg>0&&cur>2*avg&&act>1)warn.push(bt(`${ML(last)} में ${bkSh(cur)} — आम महीने से ${(cur/avg).toFixed(1)} गुना; एंट्री जाँचें।`,`${ML(last)}: ${bkSh(cur)} — ${(cur/avg).toFixed(1)}× a normal month; check the entries.`));
+    if(tp&&g!=="sales")S.push(bt(`${Math.round(tpS)}% पैसा ${bkLN(tp)} को / से।`,`${Math.round(tpS)}% of it with ${bkLN(tp).replace(/\.$/,"")}.`));
+    if(tp&&g==="sales")S.push(bt(`सबसे बड़ा ग्राहक ${bkLN(tp)} — ${Math.round(tpS)}% बिक्री।`,`Biggest customer ${bkLN(tp)} — ${Math.round(tpS)}% of sales.`)),tpS>40&&warn.push(bt("एक ही ग्राहक पर 40% से ज़्यादा निर्भरता — जोखिम।","Over 40% from one customer — a concentration risk."));
+    if(g!=="sales"&&sales>0)S.push(bt(`हर ₹100 की बिक्री पर ₹${(amt/sales*100).toFixed(2)}${grpT?`; ${bkGN(g)} का ${Math.round(amt/grpT*100)}%`:""}।`,`₹${(amt/sales*100).toFixed(2)} for every ₹100 of sales${grpT?`; ${Math.round(amt/grpT*100)}% of all ${bkGN(g)}`:""}.`));
+    if(g==="sales"&&nm>=2){const prev=months[months.length-2],pv=sg*(ms[prev]||0);if(pv)S.push(bt(`${ML(last)} की बिक्री ${ML(prev)} से ${cur>=pv?"▲":"▼"} ${Math.abs(Math.round((cur/pv-1)*100))}%।`,`${ML(last)} sales ${cur>=pv?"▲ up":"▼ down"} ${Math.abs(Math.round((cur/pv-1)*100))}% on ${ML(prev)}.`))}
+    if(!inc&&g!=="purch"&&amt>0)S.push(bt(`ये 10% कम होता तो मुनाफ़ा ${bkSh(amt*0.1)} ज़्यादा होता${np?` (${Math.abs(np)?Math.round(amt*0.1/Math.abs(np)*100):0}% बढ़त)`:""}।`,`10% less of this would add ${bkSh(amt*0.1)} to profit${np?` (${Math.round(amt*0.1/Math.abs(np)*100)}% more)`:""}.`));
+    const mxm=Math.max(1,...mm.map(Math.abs));chart=`<div style="display:flex;align-items:flex-end;gap:4px;height:92px;margin-top:10px">${months.map((m,i)=>`<div title="${esc(ML(m))}: ${esc(bkSh(mm[i]))}" style="flex:1;max-width:46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><div style="font-size:9px;color:var(--mute);white-space:nowrap">${Math.abs(mm[i])>0.5?esc(bkSh(mm[i]).replace("₹","")):""}</div><div style="width:100%;background:${mm[i]>avg*1.5&&act>1?"#e37400":"var(--brand)"};border-radius:3px 3px 0 0;height:${Math.max(2,Math.abs(mm[i])/mxm*60)}px"></div><div class="m" style="font-size:10px">${esc(MON[+m.slice(5,7)-1].slice(0,3))}</div></div>`).join("")}</div><div class="m" style="font-size:11px">${esc(bt("हर महीने की रक़म; नारंगी = औसत से 1.5 गुना से ज़्यादा","Amount each month; orange = over 1.5× the average"))}</div>`}
+  else{/* balance sheet ledger: where the balance stood, what came in and went out */
+    const close=r2(R0.B[lid]||0),moveAll=r2(V.reduce((s,v)=>s+(v.ln||[]).filter(x=>x.l===lid).reduce((a,x)=>a+(+x.a||0),0),0)),open=r2(R0.before&&R0.before.B?(R0.before.B[lid]||0):close-moveAll);
+    const bal=[];let run=open;months.forEach(m=>{run=r2(run+(ms[m]||0));bal.push(run)});const lo=bal.length?Math.min(...bal):0,loM=months[bal.indexOf(lo)];
+    S.push(bt(`बैलेंस ${bkDt(P.f)} को ${bkDrCr(open)} था, ${bkDt(P.t)} को ${bkDrCr(close)}${Math.abs(close-open)>0.5?` — ${bkSh(Math.abs(close-open))} ${(close-open)>0?"Dr की तरफ़ बढ़ा":"Cr की तरफ़ गया"}`:""}।`,`The balance was ${bkDrCr(open)} on ${bkDt(P.f)} and ${bkDrCr(close)} on ${bkDt(P.t)}${Math.abs(close-open)>0.5?` — moved ${bkSh(Math.abs(close-open))} towards ${(close-open)>0?"Dr":"Cr"}`:""}.`));
+    S.push(bt(`${n} एंट्री: ${bkSh(dr)} Dr में आया, ${bkSh(cr)} Cr में गया।`,`${n} entries: ${bkSh(dr)} debited, ${bkSh(cr)} credited.`));
+    if(tp)S.push(bt(`सबसे ज़्यादा लेन-देन ${bkLN(tp)} से (${Math.round(tpS)}%)।`,`Most of the movement is with ${bkLN(tp)} (${Math.round(tpS)}%).`));
+    if(["bank","cash"].includes(g)&&loM)S.push(bt(`सबसे कम महीने-अंत बैलेंस ${ML(loM)} में ${bkDrCr(lo)}।`,`Lowest month-end balance: ${bkDrCr(lo)} in ${ML(loM)}.`)),g==="cash"&&close<-0.5&&warn.push(bt("कैश का बैलेंस Cr (माइनस) — कैश कभी माइनस नहीं हो सकता; एंट्री जाँचें।","Cash shows a Cr (negative) balance — cash cannot go below zero; check the entries."));
+    if(g==="dt"&&Math.abs(close)>0.5)S.push(bt(`टैक्स लेजर में ${bkDrCr(close)} बाक़ी — रिटर्न / चालान के बाद ये शून्य या अगले महीने की देनदारी के बराबर होना चाहिए।`,`${bkDrCr(close)} left in this tax ledger — after the return / challan it should be zero or equal to the next month's liability.`));
+    if(/suspense/i.test(Lg.n||"")&&Math.abs(close)>0.5)warn.push(bt("Suspense में बैलेंस नहीं रहना चाहिए — सही लेजर में डालें।","Suspense should not keep a balance — move it to the right ledger."));
+    if(g==="fa")S.push(bt(`इस अवधि में ${bkSh(dr)} की नई ख़रीद, ${bkSh(cr)} घटा (बिक्री / डेप्रिसिएशन)।`,`${bkSh(dr)} added in the period, ${bkSh(cr)} reduced (sale / depreciation).`));
+    if(["sec","uns","loan","la"].includes(g)&&cr>0)S.push(bt("उधार / लोन: ब्याज की एंट्री और TDS (194A) देखें।","Loan: check the interest entries and TDS (s.194A)."));
+    const mxm=Math.max(1,...bal.map(Math.abs));chart=`<div style="display:flex;align-items:flex-end;gap:4px;height:92px;margin-top:10px">${months.map((m,i)=>`<div title="${esc(ML(m))}: ${esc(bkDrCr(bal[i]))}" style="flex:1;max-width:46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%"><div style="font-size:9px;color:var(--mute);white-space:nowrap">${esc(bkSh(Math.abs(bal[i])).replace("₹",""))}</div><div style="width:100%;background:${bal[i]>=0?"var(--brand)":"#1e8e3e"};border-radius:3px 3px 0 0;height:${Math.max(2,Math.abs(bal[i])/mxm*60)}px"></div><div class="m" style="font-size:10px">${esc(MON[+m.slice(5,7)-1].slice(0,3))}</div></div>`).join("")}</div><div class="m" style="font-size:11px">${esc(bt("हर महीने के आख़िर का बैलेंस; नीला = Dr, हरा = Cr","Balance at each month end; blue = Dr, green = Cr"))}</div>`}
+  if(big)S.push(bt(`सबसे बड़ी एंट्री ${bkSh(Math.abs(big.a))} — ${bkDt(big.v.d)}, ${big.v.no||""}।`,`Largest entry ${bkSh(Math.abs(big.a))} — ${bkDt(big.v.d)}, ${big.v.no||""}.`));
+  const kb=pl&&!inc?(BK_EXKB.find(x=>x[0].test(Lg.n||""))||[])[1]:null;
+  const pr=top.slice(0,6).map(k=>[`<span class="bkLg" data-id="${esc(k)}" style="cursor:pointer;color:var(--brand)">${esc(bkLN(k))}</span>`,bkSh(pay[k]),bkP5(pay[k],Math.abs(dr)+Math.abs(cr))]);
+  return `<div class="bkStory" style="border:1px solid var(--line);border-left:5px solid ${pl?(inc?"#1e8e3e":"#e37400"):"#257de0"};border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--card)"><b>📊 ${esc(bt("ये लेजर क्या बता रहा है","What this ledger tells you"))}</b> <span class="m">${esc(bkDt(P.f)+" – "+bkDt(P.t))} · ${esc(bkGN(g))}</span>
+   ${warn.map(w=>`<div style="margin:6px 0;padding:6px 9px;border-radius:8px;background:#fff4e5;color:#8a4b00">⚠ ${esc(w)}</div>`).join("")}
+   <ul style="margin:6px 0 0 18px;padding:0;line-height:1.6">${S.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>${chart}
+   ${pr.length?bkMiniT([pl?(inc?bt("किससे","From"):bt("किसे","Paid to")):bt("किसके साथ","With"),bt("रक़म","Amount"),bt("हिस्सा","Share")],pr):""}
+   ${kb?`<details style="margin-top:8px"><summary style="cursor:pointer"><b>📘 ${esc(bt("क़ानून और हिसाब","Law and treatment"))}</b></summary><div style="font-size:12.5px;line-height:1.6">Schedule III: ${esc(kb.h)}<br>TDS: ${esc(kb.tds)}<br>GST ITC: ${esc(kb.itc)}<br>${esc(bt("इनकम टैक्स: ","Income tax: "))}${esc(kb.it)}</div></details>`:""}</div>`}
+bkExpDeep=function(){return""};
+{const _t=bkTab;bkTab=function(R0){const h=_t.apply(this,arguments);if(bk.tab!=="led"||!bk.led||bk.ledM)return h;let c="";try{c=bkLedStory(R0||{},bk.led)}catch(e){console.warn("story",e)}if(!c)return h;const i=h.indexOf('<div style="overflow-x:auto">');return i>=0?h.slice(0,i)+c+h.slice(i):h+c}}
+/* back = the earlier screen with the period it had */
+{const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(bk._cur)bk._cur.per=bk.per?Object.assign({},bk.per):null}catch(e){}}}
+{const _b=bkBack;bkBack=function(){const s=bk.nav[bk.nav.length-1];const r=_b.apply(this,arguments);try{if(s&&s.per&&(s.per.fy!==bk.fy||s.per.pid!==bk.pid)&&s.per.pid===bk.pid)bkSetSpan(s.per.f,s.per.t)}catch(e){}return r}}
 
 paintStatic();render();init();
 </script>

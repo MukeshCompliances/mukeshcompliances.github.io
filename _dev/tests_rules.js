@@ -137,6 +137,12 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
  ok("R31 3B proof: RCM same → ✔, ITC differs → ✖, cash same → ✔",r.rcm===true&&r.itc===false&&r.cash===true,JSON.stringify([r.rcm,r.itc,r.cash]));ok("R31 'figures in the file' row replaced, not doubled",r.dupRcm===0);
  ok("R32 notices: form / section → the rule and time limit",r.K[0]==="asmt10"&&r.K2.includes("156")&&r.dl==="2026-12-16",JSON.stringify([r.K,r.K2,r.dl]));ok("R32 reply draft without Claude",r.tpl);
  ok("R33 dashboard: notice due today first, then the late filing",r.first==="📮"&&r.second==="⏰",JSON.stringify([r.first,r.second]));await p.close()}
+/* R34 (bk66): every ledger explains itself; back keeps the earlier screen's period */
+{const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const pid=Object.keys(D.books)[0];setPart("bk");bk.pid=pid;bk.fy=2026;bkLoadLocal();await new Promise(r=>setTimeout(r,1500));
+  const L=bk.book.L,pick=g=>{const c={};bkV().forEach(v=>(v.ln||[]).forEach(x=>{if((L[x.l]||{}).g===g)c[x.l]=(c[x.l]||0)+1}));return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]};const out={};
+  bk.per={fy:2026,pid,f:"2026-04-01",t:"2026-11-30"};for(const g of ["iexp","sales","bank"]){bk.tab="led";bk.led=pick(g);renderBk();out[g]=!!document.querySelector(".bkStory li")}
+  bk.tab="pl";bk.led="";renderBk();bk.tab="led";bk.led=pick("iexp");renderBk();bk.per={fy:2026,pid,f:"2026-06-01",t:"2026-06-30"};renderBk();bkBack();out.back=bk.tab+"|"+bkPer().f+"|"+bkPer().t;return out},D);
+ ok("R34 expense, sales and bank ledgers each show the plain-words card",r.iexp&&r.sales&&r.bank,JSON.stringify(r));ok("R34 back keeps the earlier screen's period",r.back==="pl|2026-04-01|2026-11-30",r.back);await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;
