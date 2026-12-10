@@ -592,3 +592,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Voucher DATE,ALTERID collection → "count|maxAlterId" vs book.tl.ysig[y] (saved after apply); (2) Day Book full months capped at 3 per
   run, newest first — the rest follow in later runs (tl.dbk keeps finished months, so nothing restarts); (3) one sync at a time: lock
   __tl_lock_<pid> with 30 s heartbeat (90 s expiry), also tlState.busy; manual press while running → toast. Suite 113/113.
+- (69) 10-Dec-2026 "Update karte hi sync band": the reload left the sync lock behind, so the same tab skipped syncing for up to 3 min.
+  Lock now "time|tabId" (tab id in sessionStorage survives reloads); a lock from this same tab is ignored; a lock from another tab
+  → retry after 95 s. A reload mid-sync no longer leaves the direction stuck on "pull" (__tl_dirbak_ restored on load). Suite 115/115.

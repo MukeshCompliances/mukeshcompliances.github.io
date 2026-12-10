@@ -96,6 +96,9 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   tlState.busy=false;localStorage.setItem("__tl_lock_x",String(Date.now()));let ran=false;const o=tlPull;tlPull=async()=>{ran=true;return{l:0,i:0,v:0,u:0}};await tlSync(true);tlPull=o;localStorage.removeItem("__tl_lock_x");
   return{skip:!!X.skip,n1,full:!X2.skip&&calls.length>1,locked:!ran}});
  ok("R21 a past year unchanged in Tally is not brought again",r.skip&&r.n1===1,JSON.stringify(r));ok("R21 a changed year is brought in full",r.full);ok("R21 no second sync while one is running",r.locked);await p.close()}
+{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C"},L:{},I:{}};const tab=sessionStorage.getItem("__tl_tab");tlState.busy=false;
+  localStorage.setItem("__tl_lock_x",Date.now()+"|"+tab);let ran=false;const o=tlPull,g=tlGuard;tlGuard=async()=>{};tlPull=async()=>{ran=true;return{l:0,i:0,v:0,u:0}};try{await tlSync(false)}catch(e){}tlPull=o;tlGuard=g;return{ran,lock:localStorage.getItem("__tl_lock_x")}});
+ ok("R22 after a reload / update the same tab syncs at once",r.ran,JSON.stringify(r));ok("R22 lock released after the sync",!r.lock);await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;

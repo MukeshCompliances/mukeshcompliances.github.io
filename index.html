@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="78f41617c146">
+<meta name="mc-build" content="07ff5a9f933d">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9956,9 +9956,15 @@ tlStockMonths=async function(){return{}};tlLedMonths=async function(){};
    automatic is ON by default once a company is linked (it can still be switched off), and only one open tab syncs at a time. */
 function tlAutoOn(){if(!bk.book||!bk.book.tl||!bk.book.tl.co)return false;let o={};try{o=JSON.parse(localStorage.getItem(tlKey())||"{}")}catch(e){}return o.auto!==false}
 {const _g=tlGet;window.__tlGet0=_g}
-{const _s=tlSync;tlSync=async function(manual){const k="__tl_lock_"+bk.pid;if(tlState.busy)return;try{const t=+localStorage.getItem(k)||0;if(Date.now()-t<90000){if(manual)toast(bt("सिंक पहले से चल रहा है…","A sync is already running…"));return}}catch(e){}const hb=setInterval(()=>{try{localStorage.setItem(k,String(Date.now()))}catch(e){}},30000);
+{const TAB=(()=>{try{let t=sessionStorage.getItem("__tl_tab");if(!t){t=Math.random().toString(36).slice(2);sessionStorage.setItem("__tl_tab",t)}return t}catch(e){return"x"}})();
+ const _s=tlSync;tlSync=async function(manual){const k="__tl_lock_"+bk.pid;if(tlState.busy)return;
+  /* a lock left by this same tab before a reload / update is not "another sync" */
+  try{const[t0,tab]=String(localStorage.getItem(k)||"").split("|"),t=+t0||0;if(Date.now()-t<90000&&tab!==TAB){if(manual)toast(bt("सिंक दूसरी टैब में चल रहा है…","A sync is running in another tab…"));else{const pid=bk.pid;setTimeout(()=>{if(bk.pid===pid)tlSync(false)},95000)}return}}catch(e){}
+  const mark=()=>{try{localStorage.setItem(k,Date.now()+"|"+TAB)}catch(e){}};const hb=setInterval(mark,30000);
   let o=null;try{o=JSON.parse(localStorage.getItem(tlKey())||"{}")}catch(e){o={}}const tmp=!manual&&o.auto===undefined&&o.dir!=="pull";/* automatic by default only brings from Tally; sending to Tally stays on the user's own choice */
-  try{localStorage.setItem(k,String(Date.now()));if(tmp)localStorage.setItem(tlKey(),JSON.stringify(Object.assign({},o,{dir:"pull"})))}catch(e){}try{return await _s.apply(this,arguments)}finally{clearInterval(hb);try{localStorage.removeItem(k);if(tmp)localStorage.setItem(tlKey(),JSON.stringify(o))}catch(e){}}}}
+  try{mark();if(tmp){localStorage.setItem("__tl_dirbak_"+tlKey(),JSON.stringify(o));localStorage.setItem(tlKey(),JSON.stringify(Object.assign({},o,{dir:"pull"})))}}catch(e){}try{return await _s.apply(this,arguments)}finally{clearInterval(hb);try{localStorage.removeItem(k);if(tmp){localStorage.setItem(tlKey(),JSON.stringify(o));localStorage.removeItem("__tl_dirbak_"+tlKey())}}catch(e){}}}
+ /* a reload in the middle of a sync: put the user's own direction back */
+ try{Object.keys(localStorage).filter(x=>x.startsWith("__tl_dirbak_")).forEach(x=>{localStorage.setItem(x.slice(12),localStorage.getItem(x));localStorage.removeItem(x)})}catch(e){}}
 {let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(!TL_AGENT&&bk.book&&bk.pid&&done!==bk.pid+"|"+bk.fy&&tlAutoOn()){done=bk.pid+"|"+bk.fy;setTimeout(()=>{if(bk.book&&!tlState.busy)tlSync(false)},3000)}}catch(e){}}}
 /* the tick box shows ON unless it was switched off */
 {const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const a=document.querySelector("#tlBox #tlAuto");if(a)a.checked=tlAutoOn()}}
