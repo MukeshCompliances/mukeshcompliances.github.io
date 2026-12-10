@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="1f4c31d6f431">
+<meta name="mc-build" content="c13da5d82ad1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -6026,7 +6026,7 @@ function bkPost(d){if(!["sales","purch","cn","dn"].includes(d.t)){const ln=(d.ln
     if(tx){if(inter){add(pre+"igst",-realSgn*tx)}else{const h=r2(tx/2);add(pre+"cgst",-realSgn*h);add(pre+"sgst",-realSgn*r2(tx-h))}taxT+=tx}});
   let gross=r2(tot+taxT);if(g.ro!==false){const rr=Math.round(gross);const diff=r2(rr-gross);if(diff){add("round",-realSgn*diff);gross=rr}}
   add(g.party,realSgn*gross);
-  for(const k of Object.keys(m))if(!bk.book.L[k]&&BK_DEF[k]&&!bk.cons)return{err:bt("GST / Round Off लेजर नहीं मिला — लेजर सूची देखें","GST / Round Off ledger missing — check the ledger list")};
+  for(const k of Object.keys(m))if(!bk.book.L[k]&&BK_DEF[k]&&!bk.cons&&!(bk.book.tl&&bk.book.tl.co))return{err:bt("GST / Round Off लेजर नहीं मिला — लेजर सूची देखें","GST / Round Off ledger missing — check the ledger list")};
   return{ln:Object.keys(m).filter(k=>Math.abs(m[k])>=0.005).map(k=>({l:k,a:m[k]})),items:items.map(it=>Object.assign({l:it.l,v:r2(it.v),r:+it.r||0},it.it?{it:it.it,q:+it.q,p:r2(it.p)}:{})),ps,inter}}
 /* which month document gets this voucher (a new part when one grows past ~700 KB) */
 function bkDocFor(d,sz){const base=bk.pid+"_"+bkFyOfD(d)+"_"+d.slice(5,7);for(let k=1;k<50;k++){const id=k===1?base:base+"_"+k,doc=bk.vm[id];if(!doc)return{id,exists:false};if(JSON.stringify(doc).length+sz<700000)return{id,exists:true}}return{id:base+"_x"+Date.now(),exists:false}}
@@ -6868,7 +6868,7 @@ function bkInvoiceHtml(v){const B=bk.book,f=B.info||{},g=v.gst||{},P=B.L[g.party
    taxRows.forEach(t=>{const h=/^IGST/.test(t[0])?"igst|integrated":/^CGST/.test(t[0])?"cgst|central":"sgst|utgst|state";const n=pick(h,t[1]);if(n)t[0]=n})}
   const units=[...new Set(items.filter(x=>x.q).map(x=>x.u))],tq=units.length===1?r2(items.reduce((s,x)=>s+x.q,0)):0;
   const hs={};items.forEach(x=>{const k=(x.hsn||"-")+"|"+x.r;(hs[k]=hs[k]||{h:x.hsn||"",r:x.r,v:0,t:0});hs[k].v=r2(hs[k].v+x.v);hs[k].t=r2(hs[k].t+x.tx)});const HS=Object.values(hs);
-  const ps=g.ps||P.st||"",bs=B.st||"",pan=(B.gstin||"").slice(2,12),title=v.t==="cn"?"Credit Note":v.t==="dn"?"Debit Note":"Tax Invoice";
+  const ps=(String(P.gstin||"").match(/^\d{2}/)||[""])[0]||P.st||g.ps||"",bs=B.st||"",pan=(B.gstin||"").slice(2,12),title=v.t==="cn"?"Credit Note":v.t==="dn"?"Debit Note":"Tax Invoice";
   const c="border:1px solid #000;padding:2px 4px;vertical-align:top",R="text-align:right;white-space:nowrap",sm="font-size:10px";
   const box=(lab,val,b)=>`<td style="${c};width:25%"><div style="${sm}">${e(lab)}</div><div style="font-weight:700;min-height:13px">${e(val||"")}</div></td>`;
   const dd=s=>s?bkDt(s):"";const party=(lab,n,addr,gstin,st)=>`<div style="${sm}">${e(lab)}</div><div style="font-weight:700">${e(n)}</div><div style="white-space:pre-line">${e(addr)}</div>${gstin?`<div>GSTIN/UIN&nbsp;&nbsp;&nbsp;&nbsp;: ${e(gstin)}</div>`:""}${st?`<div>State Name&nbsp;&nbsp;: ${e(STATES[st]||"")}, Code : ${e(st)}</div>`:""}`;
@@ -8641,7 +8641,7 @@ function bkGstChecks(D,C,H){const out=[],L=bk.book.L||{},I=bk.book.I||{},big=(H.
   const fy=bkFyOfD(C.P.f),seen={},dup=[];(bk.cons?bkV().filter(v=>!C.mem||v.id.startsWith(C.mem.id+":")):bkV()).forEach(v=>{if(bkFyOfD(v.d)!==fy||!(v.t==="sales"||v.t==="cn"))return;const k=v.t+"|"+bkInvK((v.gst&&v.gst.inv)||v.no);if(seen[k])dup.push([(v.gst&&v.gst.inv)||v.no,v.d,bt("पहले: ","first: ")+bkDt(seen[k])]);else seen[k]=v.d});
   add("err","dup",bt("एक ही साल में बिल नंबर दोबारा","Same invoice number twice in the financial year"),"Rule 46(b) — unique for a financial year",dup);
   const need=big?6:4;add(big?"err":"warn","hsn",bt(`HSN ग़ायब या ${need} अंक से कम`,`HSN missing or under ${need} digits`),"Notification 78/2020-CT; Table 12 (phase-3)",D.out.flatMap(o=>o.items.filter(it=>{const h=(it.it&&I[it.it]&&I[it.it].hsn)||((L[it.l]||{}).hsn)||bk.book.hsnDef||"";return !h||h.length<(o.gin?need:4)}).map(it=>[o.no,o.d,(it.it&&I[it.it]?I[it.it].n:(L[it.l]||{}).n)||"?"])));
-  add("info","ewb",bt("₹50,000 से ज़्यादा के माल के बिल — Tally में गाड़ी / ई-वे बिल नंबर नहीं भरा (ई-वे बिल बना हो तो ठीक)","Goods invoice over ₹50,000 — no vehicle / e-way bill no in Tally (fine if the e-way bill was made)"),"Rule 138",D.out.filter(o=>o.t==="sales"&&o.val>50000&&o.items.some(it=>it.it)&&!(o.x&&(o.x.veh||o.x.ewb))).map(o=>[o.no,o.d,o.party+" · ₹"+bkN(o.val)]));
+  add("info","ewb",bt("₹50,000 से ज़्यादा के माल के बिल — Tally में गाड़ी / ई-वे बिल नंबर नहीं भरा (ई-वे बिल बना हो तो ठीक)","Goods invoice over ₹50,000 — no vehicle / e-way bill no in Tally (fine if the e-way bill was made)"),"Rule 138",D.out.filter(o=>o.t==="sales"&&o.val>50000&&o.items.some(it=>it.it)&&!(o.x&&(o.x.veh||o.x.ewb))&&!bkEwbHas(o.no)).map(o=>[o.no,o.d,o.party+" · ₹"+bkN(o.val)]));
   add("err","pos",bt("सप्लाई की जगह (POS) ग़ायब","Place of supply missing"),"IGST Act s.10/12",D.out.filter(o=>!o.pos||!STATES[o.pos]&&o.pos!=="96"&&o.pos!=="97").map(o=>[o.no,o.d,o.party]));
   /* inward */
   const pfy=bkFyOfD(C.P.t),lim=d=>{const f=bkFyOfD(d);return (f+1)+"-11-30"};add("err","164",bt("ITC की समय-सीमा निकल गई (अगले साल 30 नवंबर के बाद)","ITC time limit passed (after 30 Nov of the next year)"),"CGST s.16(4)",D.inw.filter(b=>b.tt||bkGSum(b.tax)).filter(b=>C.P.t>lim(b.d)).map(b=>[b.no,b.d,b.party+" · ITC ₹"+bkN(bkGSum(b.tax))]));
@@ -10349,6 +10349,39 @@ function bkPosGuess(v,g,P,own,tx){try{if((P.gstin||"").trim()||!(tx&&Math.abs(+t
   if(co&&/\bgroup\b|consolidat/i.test(co)){if(!w){w=document.createElement("div");w.id="tlGrpW";w.style.cssText="margin:8px 0;padding:8px 10px;border-radius:8px;background:#fdecec;color:#a11;font-weight:600";el.insertBefore(w,el.children[2]||null)}
     w.textContent=bt(`⛔ "${co}" Tally की ग्रुप कंपनी है — इससे सिंक नहीं होगा। 🔓 Unlink दबाएँ, फिर ऊपर इस राज्य की अपनी कंपनी चुनकर जोड़ें।`,`⛔ "${co}" is a Tally group company — this book will not sync from it. Press 🔓 Unlink, then choose this state's own company above and link it.`)}else if(w)w.remove()}}
 {const _s=tlSync;tlSync=async function(manual){const co=(bk.book&&bk.book.tl&&bk.book.tl.co)||"";if(co&&/\bgroup\b|consolidat/i.test(co)){tlState.ok=false;tlState.msg="";try{tlPaint()}catch(e){}return}return _s.apply(this,arguments)}}
+
+/* ===== E-way bills: the e-way bill portal's list ("EWBs generated", Excel / CSV) is matched with the invoices by document number —
+   an invoice with its e-way bill found there is not listed in the check ===== */
+const bkEwbNk=x=>String(x||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+function bkEwbHas(no){const E=bk._ewb&&bk._ewb.pid===bk.pid&&bk._ewb.d;return !!(E&&E[bkEwbNk(no)])}
+async function bkEwbLoad(){const pid=bk.pid;if(!pid||bk.cons||(bk._ewb&&bk._ewb.pid===pid))return;bk._ewb={pid,d:null};let d=null;try{const k=pid+"_ewb";if(mode==="db"){const x=await appDb.collection("bk_vm").doc(k).get();d=x.exists?x.data().ewb:null}else d=((bkLocal().vm||{})[k]||{}).ewb||null}catch(e){}if(bk._ewb&&bk._ewb.pid===pid){bk._ewb.d=d||{};if(bk.tab==="gst")renderBk()}}
+async function bkEwbUpload(f){let rows=[];try{if(!window.XLSX)await loadScript(XLSX_SRC);const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});wb.SheetNames.forEach(n=>{rows=rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false}))})}catch(e){toast(bt("फ़ाइल नहीं पढ़ी गई — ई-वे बिल पोर्टल की Excel / CSV डालें","Could not read the file — upload the e-way bill portal's Excel / CSV"));return}
+  {const hx=rows.findIndex(r=>r&&r.some(c=>/^\s*irn\s*$/i.test(String(c||"")))&&r.some(c=>/doc(ument)?\.?\s*no/i.test(String(c||""))));if(hx>=0)return bkEinvRows(rows,hx)}
+  const hi=rows.findIndex(r=>r&&r.some(c=>/doc(ument)?\.?\s*no/i.test(String(c||"")))&&r.some(c=>/ewb|e-?way/i.test(String(c||""))));if(hi<0){toast(bt("फ़ाइल में ‘EWB No’ और ‘Doc No’ कॉलम नहीं मिले","No ‘EWB No’ / ‘Doc No’ columns in the file"));return}
+  const H=rows[hi].map(c=>String(c||"").toLowerCase()),ci=re=>H.findIndex(c=>re.test(c)),cE=ci(/ewb\s*no|e-?way\s*bill\s*no|ewb\s*number/),cD=ci(/doc(ument)?\.?\s*no/),cT=ci(/ewb\s*date|generat/);if(cE<0||cD<0){toast(bt("कॉलम पहचान में नहीं आए","Columns not recognised"));return}
+  const add={};let n=0;rows.slice(hi+1).forEach(r=>{const e=String((r||[])[cE]||"").replace(/\D/g,""),dn=bkEwbNk((r||[])[cD]);if(e.length>=10&&dn){add[dn]=[e.slice(0,12),String((r||[])[cT]||"").slice(0,20)];n++}});if(!n){toast(bt("कोई ई-वे बिल नहीं मिला","No e-way bills found"));return}
+  const k=bk.pid+"_ewb";try{await bkMerge("bk_vm",k,{pid:bk.pid,fy:0,ym:"ewb",ewb:add},false)}catch(e){toast(t("saveFail"));return}bk._ewb={pid:bk.pid,d:Object.assign({},(bk._ewb&&bk._ewb.d)||{},add)};toast(bt(`${n} ई-वे बिल मिलाए`,`${n} e-way bills matched`));renderBk()}
+{const _gp=bkGstPage;bkGstPage=function(){bkEwbLoad();let h=_gp.apply(this,arguments);try{if((bk.gsub||"r1")==="ck"&&!bk.cons){const n=Object.keys((bk._ewb&&bk._ewb.d)||{}).length;
+    const up=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><label class="btn ghost" style="cursor:pointer;margin:0">⬆ ${esc(bt("ई-वे बिल / ई-इनवॉइस की लिस्ट डालें (Excel / CSV)","Upload the e-way bill / e-invoice list (Excel / CSV)"))}<input type="file" id="ewbF" accept=".xlsx,.xls,.csv" style="display:none"></label><span class="m">${esc(bt("ई-वे बिल पोर्टल: Reports → EWBs generated by me → Excel; ई-इनवॉइस पोर्टल (IRP): Search / Bulk download → Excel। बिल नंबर से मिलान, बिल के प्रिंट पर IRN / QR / ई-वे बिल नं. आ जाते हैं।","E-way bill portal: Reports → EWBs generated by me → Excel; e-invoice portal (IRP): search / bulk download → Excel. Matched by invoice number; the bill print then shows IRN / QR / e-way bill no."))}${n?" · "+esc(bt(`${n} ई-वे बिल पहले से मिले`,`${n} e-way bills on record`)):""}</span></div>`;
+    const mk='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px">',i=h.indexOf(mk),j=i>=0?h.indexOf("</div>",i)+6:-1;if(j>0)h=h.slice(0,j)+up+h.slice(j)}}catch(e){}return h};bkGstHtml=bkGstPage}
+{const _w=bkGstWire;bkGstWire=function(){_w.apply(this,arguments);const f=$("#ewbF");if(f)f.onchange=()=>{if(f.files[0])bkEwbUpload(f.files[0])}}}
+
+/* the party of a bill can be opened and changed from the bill itself (Tally: Ctrl+Enter on the ledger = alter its master) */
+{const _vf=bkVForm;bkVForm=function(id,draft){const r=_vf.apply(this,arguments);try{const np=$("#bvNewP"),pi=$("#bvParty");if(np&&pi&&!$("#bvEdP")){
+    np.insertAdjacentHTML("beforebegin",`<button type="button" class="btn ghost" id="bvEdP" style="white-space:nowrap" title="Ctrl+Enter">✏️ ${esc(bt("पार्टी बदलें","Edit party"))}</button>`);
+    const go=()=>{const pid=bkIdOf((pi.value||"").trim());if(!pid){toast(bt("पहले सूची से पार्टी चुनें","Pick the party from the list first"));return}const keep=bkGrab?bkGrab():{};bkLForm(pid,()=>bkVForm(id,keep))};
+    $("#bvEdP").onclick=go;pi.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="Enter"){e.preventDefault();go()}})}}catch(e){console.warn(e)}return r}}
+
+/* e-invoice list (IRN, Ack No, Ack Date, signed QR) by invoice number — used on the bill print when Tally does not hold them */
+async function bkEinvRows(rows,hi){const H=rows[hi].map(c=>String(c||"").toLowerCase().trim()),ci=re=>H.findIndex(c=>re.test(c)),cI=ci(/^irn$/),cD=ci(/doc(ument)?\.?\s*no/),cA=ci(/ack\.?\s*no/),cT=ci(/ack\.?\s*(date|dt)/),cQ=ci(/signed\s*qr|qr\s*code/),cE=ci(/ewb\s*no|e-?way/);
+  const add={};let n=0;rows.slice(hi+1).forEach(r=>{const irn=String((r||[])[cI]||"").trim(),dn=bkEwbNk((r||[])[cD]);if(irn.length>=40&&dn){add[dn]=[irn.slice(0,80),String((r||[])[cA]||"").slice(0,20),String((r||[])[cT]||"").slice(0,25),cQ>=0?String((r||[])[cQ]||"").slice(0,4000):"",cE>=0?String((r||[])[cE]||"").replace(/\D/g,"").slice(0,12):""];n++}});
+  if(!n){toast(bt("कोई IRN नहीं मिला","No IRN found"));return}try{await bkMerge("bk_vm",bk.pid+"_einv",{pid:bk.pid,fy:0,ym:"einv",einv:add},false)}catch(e){toast(t("saveFail"));return}
+  bk._einv={pid:bk.pid,d:Object.assign({},(bk._einv&&bk._einv.d)||{},add)};const ew={};Object.keys(add).forEach(k=>{if(add[k][4])ew[k]=[add[k][4],""]});if(Object.keys(ew).length){try{await bkMerge("bk_vm",bk.pid+"_ewb",{pid:bk.pid,fy:0,ym:"ewb",ewb:ew},false)}catch(e){}bk._ewb={pid:bk.pid,d:Object.assign({},(bk._ewb&&bk._ewb.d)||{},ew)}}
+  toast(bt(`${n} ई-इनवॉइस (IRN) मिलाए`,`${n} e-invoices (IRN) matched`));renderBk()}
+async function bkEinvLoad(){const pid=bk.pid;if(!pid||bk.cons||(bk._einv&&bk._einv.pid===pid))return;bk._einv={pid,d:null};let d=null;try{const k=pid+"_einv";if(mode==="db"){const x=await appDb.collection("bk_vm").doc(k).get();d=x.exists?x.data().einv:null}else d=((bkLocal().vm||{})[k]||{}).einv||null}catch(e){}if(bk._einv&&bk._einv.pid===pid)bk._einv.d=d||{}}
+{const _rb=renderBk;renderBk=function(){const r=_rb.apply(this,arguments);try{if(bk.book&&!bk.cons&&!bk._noRender){bkEinvLoad();bkEwbLoad()}}catch(e){}return r}}
+{const _ih=bkInvoiceHtml;bkInvoiceHtml=function(v){try{const k=bkEwbNk((v.gst&&v.gst.inv)||v.no),E=bk._einv&&bk._einv.pid===bk.pid&&bk._einv.d&&bk._einv.d[k],W=bk._ewb&&bk._ewb.pid===bk.pid&&bk._ewb.d&&bk._ewb.d[k],X=Object.assign({},(v.gst&&v.gst.x)||{});
+    if(E&&!X.irn){X.irn=E[0];if(E[1])X.ack=E[1];if(E[2])X.ackD=E[2];if(E[3])X.qr=E[3]}if(!X.ewb&&(W&&W[0]||E&&E[4]))X.ewb=(W&&W[0])||E[4];if(X.irn!==((v.gst&&v.gst.x)||{}).irn||X.ewb!==((v.gst&&v.gst.x)||{}).ewb)v=Object.assign({},v,{gst:Object.assign({},v.gst,{x:X})})}catch(e){}return _ih.call(this,v)}}
 
 paintStatic();render();init();
 </script>

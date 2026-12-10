@@ -613,3 +613,9 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (74) 10-Dec-2026 A book still linked to a group company: sync stops before starting and the Tally box shows a red line "group company
   — Unlink, then link this state's own company". Automatic runs paint one steady line ("checking with Tally (automatic)") instead of
   every year flashing by (bk._tlAuto).
+- (75) 10-Dec-2026 (a) Tally-linked books without the starter GST ledgers could not save GST bills ("GST / Round Off ledger missing"):
+  starter-ledger check skipped when the book is Tally-linked (bkTaxLed maps to Tally's own GST ledgers). (b) "✏️ Edit party" button
+  + Ctrl+Enter on the party field opens the ledger master from the bill. (c) E-way bills / e-invoices: Checks tab upload takes the
+  EWB portal list or the IRP e-invoice list (Excel/CSV, matched by invoice no. → bk_vm <pid>_ewb / <pid>_einv); the EWB check skips
+  matched invoices; the bill print shows IRN / Ack / QR / e-way bill no. from them when Tally has none. Most bills in Tally carry no
+  IRN / EWB (made on the portals). (d) Print: buyer / consignee state from the party (GSTIN → state field), not the voucher's stored ps.
