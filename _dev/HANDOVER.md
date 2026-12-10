@@ -578,3 +578,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   FIFO / Last Purchase Cost valued by bkCmVal, average unchanged), ledger master opening bills (BILLALLOCATIONS → L.obm string) and
   continuous bill-wise opening (bkCarryBills: last year's pending bills → L.obw[y]); bkPartyBills uses them only when their total =
   the ledger opening (balance never changes, only ageing). Suite 95/95. USER: does not want pending lists — just keep doing.
+- (65) 10-Dec-2026 Cost Centre Break-up report (tab "cc", 🎯, period-based, centre → ledgers Dr/Cr, Excel) from rec.cc.
+  Tally keys: F2 → period From box, Esc → previous report (history in renderBk wrapper). Balance Sheet and P&L now open in Tally's
+  horizontal T format by default (Liabilities | Assets with Tally primary groups; P&L Dr/Cr with Gross Profit c/o – b/f, Nett
+  Profit); "↕ Vertical" / "⇆ Tally format" toggle (bk.tFmt), negatives as (-). Both sides equal on HR Nov-26. Suite 100/100.

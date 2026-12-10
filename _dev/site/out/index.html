@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="33d87cdacf32">
+<meta name="mc-build" content="833fc3186311">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -10230,6 +10230,61 @@ function bkCmVal(id,cq,cut){const I=(bk.book.I||{})[id]||{},cm=String(I.cm||"").
 {const _r=bkReport;bkReport=function(){const R=_r.apply(this,arguments);try{if(!R||!R.SK||bk.cons||R.__cm)return R;R.__cm=1;const I=bk.book.I||{};if(!Object.values(I).some(x=>x.cm&&!/avg|average/i.test(x.cm)))return R;
     const P=R.per||bkPer(),cut=P&&P.t||bkFyE();let ch=false;const list=R.SK.list.map(x=>{const v=bkCmVal(x.id,x.cq,cut);if(v==null||Math.abs(v-x.cv)<0.5)return x;ch=true;return Object.assign({},x,{cv:v,avg:x.cq?r2(v/x.cq):x.avg})});
     if(ch){const cv=r2(list.reduce((s,x)=>s+(+x.cv||0),0)),d=r2(cv-R.SK.cv);R.SK=Object.assign({},R.SK,{list,cv});R.cs=r2(R.cs+d);R.gp=r2(R.gp+d);R.np=r2(R.np+d)}}catch(e){console.warn("costing",e)}return R}}
+
+/* ===== Cost Centre Break-up (Tally: Display → Statements of Accounts → Cost Centres) — from the cost centres on each voucher line ===== */
+if(!BK_PER_TABS.includes("cc"))BK_PER_TABS.push("cc");
+{const _m=bkMenu;bkMenu=function(tabs){const t=tabs.slice();if(!t.some(x=>x[0]==="cc")){const i=t.findIndex(x=>x[0]==="out");t.splice(i<0?t.length:i+1,0,["cc",bt("कॉस्ट सेंटर","Cost centres")])}return _m(t).replace('data-t="cc"><span class="bkIc"></span>','data-t="cc"><span class="bkIc">🎯</span>')}}
+function bkCcHtml(R){const P=bkPer(),L=bk.book.L||{},C={};let any=false;
+  (R.V||bkV()).forEach(v=>{if(!v.cc||!v.cc.length)return;any=true;if(v.d<P.f||v.d>P.t)return;v.cc.forEach(c=>{const z=C[c.c]=C[c.c]||{dr:0,cr:0,L:{}};const a=+c.a||0;if(a>0)z.dr+=a;else z.cr-=a;const y=z.L[c.l]=z.L[c.l]||{dr:0,cr:0};if(a>0)y.dr+=a;else y.cr-=a})});
+  const head=`<div class="filters" style="align-items:center"><b>🎯 ${esc(bt("कॉस्ट सेंटर ब्रेक-अप","Cost Centre Break-up"))}</b><span class="m">${esc(bkDt(P.f))} – ${esc(bkDt(P.t))}</span><button type="button" class="btn ghost" id="ccXl" style="padding:5px 10px;font-size:12.5px">⬇ Excel</button></div>`;
+  if(!any)return head+`<div class="empty">${esc(bt("Tally के वाउचरों में कोई कॉस्ट सेंटर नहीं मिला। Tally में कॉस्ट सेंटर लगाए हों तो अगले सिंक में यहाँ आ जाएँगे।","No cost centres on the vouchers from Tally. If cost centres are used in Tally, they appear here after the next sync."))}</div>`;
+  const N=x=>Math.abs(x)<0.005?"":bkN(r2(x)),rows=[];let td=0,tc=0;
+  Object.keys(C).sort().forEach(c=>{const z=C[c];td+=z.dr;tc+=z.cr;rows.push(`<tr style="background:var(--grey-soft)">${bkTd(esc(c),0,1)}${bkTd(N(z.dr),1,1)}${bkTd(N(z.cr),1,1)}${bkTd(N(z.dr-z.cr)+(z.dr-z.cr>=0?" Dr":" Cr"),1,1)}</tr>`);
+    Object.keys(z.L).sort((a,b)=>((L[a]||{}).n||"")<((L[b]||{}).n||"")?-1:1).forEach(id=>{const y=z.L[id];rows.push(`<tr class="bkLg" data-id="${esc(id)}" style="cursor:pointer">${bkTd("<span style='padding-left:18px'>"+esc((L[id]||{}).n||id)+"</span>")}${bkTd(N(y.dr),1)}${bkTd(N(y.cr),1)}${bkTd("")}</tr>`)})});
+  rows.push(`<tr>${bkTd(esc(bt("कुल","Grand Total")),0,1)}${bkTd(N(td),1,1)}${bkTd(N(tc),1,1)}${bkTd(N(td-tc)+(td-tc>=0?" Dr":" Cr"),1,1)}</tr>`);
+  return head+`<div id="ccT">`+bkTbl(rows,[bt("विवरण","Particulars"),bt("डेबिट","Debit"),bt("क्रेडिट","Credit"),bt("बाक़ी","Closing")])+`</div>`}
+{const _t=bkTab;bkTab=function(R){if(bk.tab==="cc"&&bk.book&&R)return bkCcHtml(R);return _t.apply(this,arguments)}}
+{const _w=bkWire;bkWire=function(){_w();const x=$("#ccXl");if(x)x.onclick=()=>bkTblXl("#ccT","Cost Centre Break-up "+bkPer().f+" to "+bkPer().t).catch(()=>{})}}
+/* Tally keys in reports: F2 = change the period (From date), Esc = back to the previous report */
+{let hist=[];const _rb=renderBk;renderBk=function(){if(!bk._noRender&&!bk._inState&&bk.tab&&hist[hist.length-1]!==bk.tab&&!bk._escBack){hist.push(bk.tab);if(hist.length>30)hist.shift()}bk._escBack=false;return _rb.apply(this,arguments)};
+  window.addEventListener("keydown",e=>{const on=$("#bk")&&!$("#bk").hidden&&bk.book&&!bkSheetOn()&&!$("#bkPrint");if(!on)return;const tg=(e.target&&e.target.tagName)||"";
+    if(e.key==="F2"&&!e.altKey&&!e.ctrlKey){const f=document.querySelector(".bkPer .bkDT")||$("#bkPf");if(f){e.preventDefault();f.focus();try{f.select()}catch(x){}}return}
+    if(e.key==="Escape"&&!/INPUT|SELECT|TEXTAREA/.test(tg)&&hist.length>1){hist.pop();const prev=hist[hist.length-1];if(prev&&prev!==bk.tab){e.preventDefault();bk._escBack=true;bk.tab=prev;renderBk()}}})}
+
+/* ===== Tally's horizontal (T) format for Balance Sheet and Profit & Loss — Tally's default look; "Vertical" switches back ===== */
+const BK_TPRI={L:[["Capital Account",["cap","res"]],["Loans (Liability)",["bod","sec","unsec"]],["Current Liabilities",["cl","dt","prov","scr"]],["Branch / Divisions",["br"]],["Suspense A/c",["sus"]]],
+  A:[["Fixed Assets",["fa"]],["Investments",["inv"]],["Current Assets",["stock","dep","la","sdr","cash","bank","ca"]],["Misc. Expenses (ASSET)",["misc"]]]};
+const bkTNeg=v=>v==null?"":(v<0?"(-)"+bkN(-v):bkN(v));
+function bkTSide(rows){return rows.map(r=>r.h?`<tr><td style="padding:4px 8px;font-weight:700">${esc(r.n)}</td><td></td><td style="padding:4px 8px;text-align:right;font-weight:700">${bkTNeg(r.v)}</td></tr>`
+  :`<tr${r.id?` class="${r.cls||"bkLg"}" data-id="${esc(r.id)}" style="cursor:pointer"`:""}><td style="padding:2px 8px 2px 22px;font-style:italic">${esc(r.n)}</td><td style="padding:2px 8px;text-align:right;font-style:italic">${bkTNeg(r.v)}</td><td></td></tr>`).join("")}
+function bkTTable(lt,rt,left,right,tl,tr){const n=Math.max(left.length,right.length);
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);font-size:13px">
+   <div style="border-right:1px solid var(--line)"><div style="padding:6px 8px;font-weight:800;border-bottom:1px solid var(--line);background:var(--grey-soft)">${esc(lt)}</div><table style="width:100%;border-collapse:collapse">${bkTSide(left)}</table></div>
+   <div><div style="padding:6px 8px;font-weight:800;border-bottom:1px solid var(--line);background:var(--grey-soft)">${esc(rt)}</div><table style="width:100%;border-collapse:collapse">${bkTSide(right)}</table></div>
+   <div style="border-top:2px solid var(--line);border-right:1px solid var(--line);padding:6px 8px;display:flex;justify-content:space-between;font-weight:800"><span>${esc(bt("कुल","Total"))}</span><span>${bkN(tl)}</span></div>
+   <div style="border-top:2px solid var(--line);padding:6px 8px;display:flex;justify-content:space-between;font-weight:800"><span>${esc(bt("कुल","Total"))}</span><span>${bkN(tr)}</span></div></div>`}
+function bkTBs(R){const side=(nat,sg)=>{const out=[];let tot=0;BK_TPRI[nat].forEach(([pn,gs])=>{const sub=[];let pt=0;gs.forEach(g=>{if(g==="stock"){if(R.cs){sub.push({n:bt("क्लोज़िंग स्टॉक","Closing Stock"),v:r2(R.cs)});pt+=R.cs}return}
+      const ls=(R.G(g)||[]);const v=r2(sg*ls.reduce((a,l)=>a+(R.B[l.id]||0),0));if(Math.abs(v)<0.005)return;pt+=v;const gn=(BK_GM[g]||{}).en||g;if(gs.length===1&&ls.length)ls.forEach(l=>{const lv=r2(sg*(R.B[l.id]||0));if(Math.abs(lv)>=0.005)sub.push({n:l.n,v:lv,id:l.id})});else sub.push({n:bt((BK_GM[g]||{}).hi||gn,gn),v,id:g,cls:"bkGrpR"})});
+    if(!sub.length)return;pt=r2(pt);tot+=pt;out.push({h:1,n:pn,v:pt},...sub)});return{out,tot:r2(tot)}};
+  const L=side("L",-1),A=side("A",1);L.out.push({h:1,n:bt("लाभ-हानि खाता","Profit & Loss A/c"),v:r2(R.np)});let tl=r2(L.tot+R.np),ta=A.tot;const d=r2(ta-tl);
+  if(Math.abs(d)>=0.005){if(d>0){L.out.push({h:1,n:bt("ओपनिंग बैलेंस का फ़र्क़","Diff. in Opening Balances"),v:d});tl=ta}else{A.out.push({h:1,n:bt("ओपनिंग बैलेंस का फ़र्क़","Diff. in Opening Balances"),v:-d});ta=tl}}
+  return bkTTable(bt("देनदारियाँ","Liabilities"),bt("संपत्तियाँ","Assets"),L.out,A.out,tl,ta)}
+function bkTPl(R){const o=R,led=(g,sg)=>(R.G(g)||[]).map(l=>({n:l.n,v:r2(sg*(R.B[l.id]||0)),id:l.id})).filter(x=>Math.abs(x.v)>=0.005);
+  const Dr=[],Cr=[];const H=(a,n,v,sub)=>{if(Math.abs(v||0)<0.005&&!(sub&&sub.length))return;a.push({h:1,n,v:r2(v)},...(sub||[]))};
+  H(Dr,bt("ओपनिंग स्टॉक","Opening Stock"),o.os);H(Dr,bt("ख़रीद","Purchase Accounts"),o.purch,led("purch",1));H(Dr,bt("प्रत्यक्ष ख़र्च","Direct Expenses"),o.dexp,led("dexp",1));
+  H(Cr,bt("बिक्री","Sales Accounts"),o.sales,led("sales",-1));H(Cr,bt("प्रत्यक्ष आय","Direct Incomes"),o.dinc,led("dinc",-1));H(Cr,bt("क्लोज़िंग स्टॉक","Closing Stock"),o.cs);
+  const gp=r2(o.gp);if(gp>=0)Dr.push({h:1,n:bt("सकल लाभ आगे ले गए","Gross Profit c/o"),v:gp});else Cr.push({h:1,n:bt("सकल हानि आगे ले गए","Gross Loss c/o"),v:-gp});
+  const t1=r2(o.os+o.purch+o.dexp+Math.max(gp,0)),t1c=r2(o.sales+o.dinc+o.cs+Math.max(-gp,0));const sep={h:1,n:"",v:null};Dr.push(sep);Cr.push(sep);
+  if(gp<0)Dr.push({h:1,n:bt("सकल हानि पिछली","Gross Loss b/f"),v:-gp});H(Dr,bt("अप्रत्यक्ष ख़र्च","Indirect Expenses"),o.iexp,led("iexp",1));
+  if(gp>=0)Cr.push({h:1,n:bt("सकल लाभ पिछला","Gross Profit b/f"),v:gp});H(Cr,bt("अप्रत्यक्ष आय","Indirect Incomes"),o.iinc,led("iinc",-1));
+  const np=r2(o.np);if(np>=0)Dr.push({h:1,n:bt("शुद्ध लाभ","Nett Profit"),v:np});else Cr.push({h:1,n:bt("शुद्ध हानि","Nett Loss"),v:-np});
+  const t2=r2(Math.max(-gp,0)+o.iexp+Math.max(np,0)),t2c=r2(Math.max(gp,0)+o.iinc+Math.max(-np,0));
+  return bkTTable(bt("विवरण","Particulars"),bt("विवरण","Particulars"),Dr,Cr,r2(t1+t2),r2(t1c+t2c))}
+{const _t=bkTab;bkTab=function(R){const h=_t.apply(this,arguments);try{if(!R||!bk.book||!["pl","bs"].includes(bk.tab)||bk.colM||bk.tFmt===false)return(["pl","bs"].includes(bk.tab)&&!bk.colM?h.replace('<button type="button" class="btn ghost" id="bkColM"','<button type="button" class="btn ghost" id="bkTF" style="padding:5px 10px;font-size:12.5px">⇆ '+esc(bt("Tally जैसा (आमने-सामने)","Tally format (side by side)"))+'</button><button type="button" class="btn ghost" id="bkColM"'):h);
+    const i=h.indexOf('<div class="filters noPrint"'),j=i>=0?h.indexOf("</div>",i)+6:0;const bar=i>=0?h.slice(i,j).replace('<button type="button" class="btn ghost" id="bkColM"','<button type="button" class="btn ghost" id="bkTF" style="padding:5px 10px;font-size:12.5px">↕ '+esc(bt("ऊपर-नीचे","Vertical"))+'</button><button type="button" class="btn ghost" id="bkColM"'):"";
+    const pre=i>0?h.slice(0,i):"";let RR=R;if(bk.tab==="pl"){const P=R.per||bkPer();if(R.before&&P&&P.f>bkFyS())RR=Object.assign({},R,bkPerPL(R))}
+    return pre+bar+(bk.tab==="bs"?bkTBs(RR):bkTPl(RR))}catch(e){console.warn("T format",e);return h}}}
+{const _w=bkWire;bkWire=function(){_w();const b=$("#bkTF");if(b)b.onclick=()=>{bk.tFmt=bk.tFmt===false;renderBk()}}}
 
 paintStatic();render();init();
 </script>
