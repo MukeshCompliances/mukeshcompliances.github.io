@@ -595,3 +595,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (69) 10-Dec-2026 "Update karte hi sync band": the reload left the sync lock behind, so the same tab skipped syncing for up to 3 min.
   Lock now "time|tabId" (tab id in sessionStorage survives reloads); a lock from this same tab is ignored; a lock from another tab
   → retry after 95 s. A reload mid-sync no longer leaves the direction stuck on "pull" (__tl_dirbak_ restored on load). Suite 115/115.
+- (70) 10-Dec-2026 Still "baar baar": every 3-min run re-read and re-applied this and last year in full. Now every year (current too)
+  is skipped when Tally's vouchers (count|max ALTERID) + masters fingerprint (tlMastersSig: ledgers & stock items count.maxAlter,
+  cached 60 s) equal book.tl.ysig[y] and, for this/last year, every month is already in tl.dbk. Status shows "checking FY…" while the
+  quick look runs. An idle sync = a few small requests. Suite 117/117.

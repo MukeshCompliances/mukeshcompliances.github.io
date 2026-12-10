@@ -9912,10 +9912,18 @@ function bkTPl(R){const o=R,led=(g,sg)=>(R.G(g)||[]).map(l=>({n:l.n,v:r2(sg*(R.B
 
 /* Years that did not change in Tally are not brought again: a quick look (number of vouchers + last ALTERID of the year) is compared with
    what was stored after the last full pull of that year. This and last year are always checked fully (and finish their Day Book months). */
-{const _py=tlPullYear;tlPullYear=async function(co,y){const now=bkFyOfD(todayStr());let sig="";
+/* masters' fingerprint (ledgers + stock items: count and last ALTERID) — a change there brings the years again */
+async function tlMastersSig(co){const c=bk._tlMS;if(c&&c.co===co&&Date.now()-c.t<60000)return c.s;let s="";
+  try{for(const [n,t] of [["MCLedSig","Ledger"],["MCItSig","StockItem"]]){const d=tlDoc(await tlPost(tlEnvExport(n,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="${n}" ISMODIFY="No"><TYPE>${t}</TYPE><FETCH>NAME,ALTERID</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,""),60000));const a=[...d.getElementsByTagName(t.toUpperCase())];s+=(s?"/":"")+a.length+"."+a.reduce((m,x)=>Math.max(m,+bkTx(x,"ALTERID")||0),0)}}catch(e){s=""}
+  bk._tlMS={co,t:Date.now(),s};return s}
+{const _py=tlPullYear;tlPullYear=async function(co,y){const now=bkFyOfD(todayStr());let sig="",mx={};
+  try{tlState.msg=bt(`Tally: FY ${y}-${String(y+1).slice(2)} जाँच रहे हैं…`,`Tally: checking FY ${y}-${String(y+1).slice(2)}…`);try{tlPaint()}catch(e){}}catch(e){}
   try{const d=tlDoc(await tlPost(tlEnvExport("MCVchSig"+y,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCVchSig${y}" ISMODIFY="No"><TYPE>Voucher</TYPE><FETCH>DATE,ALTERID</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,tlSV(y)),60000));
-    const vs=[...d.getElementsByTagName("VOUCHER")];sig=vs.length+"|"+vs.reduce((m,v)=>Math.max(m,+bkTx(v,"ALTERID")||0),0)}catch(e){sig=""}
-  const ys=((bk.book&&bk.book.tl||{}).ysig)||{};if(sig&&y<now-1&&ys[y]===sig)return{G:{},LG:[],VS:[],IT:[],SGL:[],full:false,skip:true};
+    const vs=[...d.getElementsByTagName("VOUCHER")];vs.forEach(v=>{const dd=bkTx(v,"DATE");if(/^\d{8}$/.test(dd)){const ym=dd.slice(0,4)+"-"+dd.slice(4,6);mx[ym]=Math.max(mx[ym]||0,+bkTx(v,"ALTERID")||0)}});
+    const ms=await tlMastersSig(co);sig=ms?vs.length+"|"+vs.reduce((m,v)=>Math.max(m,+bkTx(v,"ALTERID")||0),0)+"#"+ms:""}catch(e){sig=""}
+  /* nothing changed in Tally for this year, and (for this / last year) every month already came in full → nothing to bring */
+  const ys=((bk.book&&bk.book.tl||{}).ysig)||{},dbk=((bk.book&&bk.book.tl||{}).dbk)||{},fullDone=y<now-1||Object.keys(mx).every(ym=>String(dbk[ym])===String(mx[ym]));
+  if(sig&&ys[y]===sig&&fullDone)return{G:{},LG:[],VS:[],IT:[],SGL:[],full:false,skip:true};
   const X=await _py.apply(this,arguments);if(sig)bk._tlYsig=Object.assign(bk._tlYsig||{},{[y]:sig});return X}}
 {const _ap=tlApplyYear;tlApplyYear=async function(X,y){if(X&&X.skip)return{l:0,i:0,v:0,u:0,chk:{n:0,fixed:0,fresh:0,op:0,del:0,held:0,full:true}};const r=await _ap.apply(this,arguments);try{const s=bk._tlYsig&&bk._tlYsig[y];if(s){await bkMerge("bk_books",bk.pid,{tl:{ysig:{[y]:s}}},true);bk.book.tl=bk.book.tl||{};bk.book.tl.ysig=Object.assign({},bk.book.tl.ysig||{},{[y]:s})}}catch(e){}return r}}
 
