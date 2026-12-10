@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="90d11c1eb07e">
+<meta name="mc-build" content="1f4c31d6f431">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -9962,7 +9962,7 @@ function tlAutoOn(){if(!bk.book||!bk.book.tl||!bk.book.tl.co)return false;let o=
   try{const[t0,tab]=String(localStorage.getItem(k)||"").split("|"),t=+t0||0;if(Date.now()-t<90000&&tab!==TAB){if(manual)toast(bt("सिंक दूसरी टैब में चल रहा है…","A sync is running in another tab…"));else{const pid=bk.pid;setTimeout(()=>{if(bk.pid===pid)tlSync(false)},95000)}return}}catch(e){}
   const mark=()=>{try{localStorage.setItem(k,Date.now()+"|"+TAB)}catch(e){}};const hb=setInterval(mark,30000);
   let o=null;try{o=JSON.parse(localStorage.getItem(tlKey())||"{}")}catch(e){o={}}const tmp=!manual&&o.auto===undefined&&o.dir!=="pull";/* automatic by default only brings from Tally; sending to Tally stays on the user's own choice */
-  try{mark();if(tmp){localStorage.setItem("__tl_dirbak_"+tlKey(),JSON.stringify(o));localStorage.setItem(tlKey(),JSON.stringify(Object.assign({},o,{dir:"pull"})))}}catch(e){}try{return await _s.apply(this,arguments)}finally{clearInterval(hb);try{localStorage.removeItem(k);if(tmp){localStorage.setItem(tlKey(),JSON.stringify(o));localStorage.removeItem("__tl_dirbak_"+tlKey())}}catch(e){}}}
+  bk._tlAuto=!manual;try{mark();if(tmp){localStorage.setItem("__tl_dirbak_"+tlKey(),JSON.stringify(o));localStorage.setItem(tlKey(),JSON.stringify(Object.assign({},o,{dir:"pull"})))}}catch(e){}try{return await _s.apply(this,arguments)}finally{clearInterval(hb);bk._tlAuto=false;try{localStorage.removeItem(k);if(tmp){localStorage.setItem(tlKey(),JSON.stringify(o));localStorage.removeItem("__tl_dirbak_"+tlKey())}}catch(e){}}}
  /* a reload in the middle of a sync: put the user's own direction back */
  try{Object.keys(localStorage).filter(x=>x.startsWith("__tl_dirbak_")).forEach(x=>{localStorage.setItem(x.slice(12),localStorage.getItem(x));localStorage.removeItem(x)})}catch(e){}}
 {let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(!TL_AGENT&&bk.book&&bk.pid&&done!==bk.pid+"|"+bk.fy&&tlAutoOn()){done=bk.pid+"|"+bk.fy;setTimeout(()=>{if(bk.book&&!tlState.busy)tlSync(false)},3000)}}catch(e){}}}
@@ -10341,6 +10341,14 @@ function bkPosGuess(v,g,P,own,tx){try{if((P.gstin||"").trim()||!(tx&&Math.abs(+t
     if(g&&X&&X.VS&&!multi){const other=X.VS.filter(v=>v.cg&&v.cg!==g);if(other.length>Math.max(2,X.VS.length*0.05)){const gs=[...new Set(other.map(v=>v.cg))].slice(0,3).join(", ");
         throw new Error(bt(`⛔ जुड़ी Tally कंपनी के वाउचर दूसरे GSTIN (${gs}) के हैं — ये ग्रुप कंपनी या दूसरे राज्य की कंपनी है। इस किताब (${g}) की अपनी कंपनी जोड़ें।`,`⛔ The linked Tally company has vouchers of another GSTIN (${gs}) — it is a group company or the other state's company. Link this book's own company (${g}).`))}}}
   catch(e){tlState.ok=false;tlState.msg=e.message;try{tlPaint()}catch(x){}throw e}return _ap.apply(this,arguments)}}
+
+/* the automatic check every 3 minutes runs quietly: one steady line instead of each year flashing by; a wrong (group) company is said plainly */
+{const _tp=tlPaint;tlPaint=function(){_tp.apply(this,arguments);const el=$("#tlBox");if(!el)return;const m=el.querySelector("#tlMsg"),st=el.querySelector("#tlSt");
+  if(bk._tlAuto&&tlState.busy){if(st)st.innerHTML="🟢 "+esc(bt("जुड़ा — Tally से मिलान हो रहा है (अपने-आप)","Connected — checking with Tally (automatic)"));if(m)m.textContent=""}
+  const co=(bk.book&&bk.book.tl&&bk.book.tl.co)||"";let w=el.querySelector("#tlGrpW");
+  if(co&&/\bgroup\b|consolidat/i.test(co)){if(!w){w=document.createElement("div");w.id="tlGrpW";w.style.cssText="margin:8px 0;padding:8px 10px;border-radius:8px;background:#fdecec;color:#a11;font-weight:600";el.insertBefore(w,el.children[2]||null)}
+    w.textContent=bt(`⛔ "${co}" Tally की ग्रुप कंपनी है — इससे सिंक नहीं होगा। 🔓 Unlink दबाएँ, फिर ऊपर इस राज्य की अपनी कंपनी चुनकर जोड़ें।`,`⛔ "${co}" is a Tally group company — this book will not sync from it. Press 🔓 Unlink, then choose this state's own company above and link it.`)}else if(w)w.remove()}}
+{const _s=tlSync;tlSync=async function(manual){const co=(bk.book&&bk.book.tl&&bk.book.tl.co)||"";if(co&&/\bgroup\b|consolidat/i.test(co)){tlState.ok=false;tlState.msg="";try{tlPaint()}catch(e){}return}return _s.apply(this,arguments)}}
 
 paintStatic();render();init();
 </script>

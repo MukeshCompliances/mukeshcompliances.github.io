@@ -610,3 +610,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   tlCheck blocks any company named group / consolidated; tlApplyYear refuses a pull whose vouchers carry another GSTIN (> 5 %,
   unless the book is a real multi-GSTIN company). Year fingerprint now starts with the company name, so re-linking the state's own
   company brings every year again and Tally's correct openings overwrite the wrong ones. Suite 121/121.
+- (74) 10-Dec-2026 A book still linked to a group company: sync stops before starting and the Tally box shows a red line "group company
+  — Unlink, then link this state's own company". Automatic runs paint one steady line ("checking with Tally (automatic)") instead of
+  every year flashing by (bk._tlAuto).
