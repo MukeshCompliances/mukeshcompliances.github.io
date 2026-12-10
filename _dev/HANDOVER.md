@@ -619,3 +619,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   EWB portal list or the IRP e-invoice list (Excel/CSV, matched by invoice no. → bk_vm <pid>_ewb / <pid>_einv); the EWB check skips
   matched invoices; the bill print shows IRN / Ack / QR / e-way bill no. from them when Tally has none. Most bills in Tally carry no
   IRN / EWB (made on the portals). (d) Print: buyer / consignee state from the party (GSTIN → state field), not the voucher's stored ps.
+- (76) 10-Dec-2026 User: e-invoices / e-way bills ARE made in Tally and print there, but did not reach the books. Neither the voucher
+  collection nor the Day Book export carried them. tlVchEinv asks separately (this + last FY) for GUID + IRN, IRNACKNO, IRNACKDATE,
+  IRNQRCODE / SIGNEDQRCODE, EWAYBILLDETAILS.LIST (falls back to smaller field sets if Tally rejects one) and appends them to each
+  voucher by GUID before parsing; vouchers missing them are re-imported (existing irn/ewb trigger). Year fingerprint prefixed "e2|"
+  so every year is brought once more. Not yet seen on the user's Tally — check the next data file for x.irn / x.ewb.

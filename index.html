@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="c13da5d82ad1">
+<meta name="mc-build" content="028bf9216306">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -7979,7 +7979,7 @@ async function tlPullYear(co,y){if(!bk._tlDet||!Object.keys(bk._tlDet).length)aw
   docs.push(tlDoc(await tlPost(C("MCGroups","Group","NAME,PARENT"))));
   docs.push(tlDoc(await tlPost(C("MCLedgers","Ledger","NAME,GUID,PARENT,OPENINGBALANCE,PARTYGSTIN,LEDSTATENAME,ADDRESS,LEDGSTREGDETAILS,INCOMETAXNUMBER"))));
   docs.push(tlDoc(await tlPost(C("MCItems","StockItem","NAME,GUID,PARENT,BASEUNITS,OPENINGBALANCE,OPENINGVALUE,GSTDETAILS,HSNDETAILS,COSTINGMETHOD,BATCHALLOCATIONS.LIST,BatchAllocations.BatchName,BatchAllocations.GodownName,BatchAllocations.OpeningBalance,BatchAllocations.OpeningValue"))));docs.push(tlDoc(await tlPost(C("MCSGroups","StockGroup","NAME,PARENT"))));docs.push(tlDoc(await tlPost(C("MCVTypes","VoucherType","NAME,PARENT"))));
-  {const Dc=tlDoc(await tlPost(C("MCVch","Voucher","DATE,VOUCHERTYPENAME,VOUCHERNUMBER,REFERENCE,GUID,ALTERID,NARRATION,PARTYLEDGERNAME,CMPGSTIN,ISCANCELLED,ISOPTIONAL,ISDELETED,ALLLEDGERENTRIES.LIST,LEDGERENTRIES.LIST,ALLINVENTORYENTRIES.LIST,INVENTORYENTRIESIN.LIST,INVENTORYENTRIESOUT.LIST,AllInventoryEntries.BatchAllocations.GodownName,InventoryEntriesIn.BatchAllocations.GodownName,InventoryEntriesOut.BatchAllocations.GodownName,AllInventoryEntries.GSTHSNName,AllInventoryEntries.HSNSourceType,AllLedgerEntries.BillAllocations.Name,AllLedgerEntries.BillAllocations.BillType,AllLedgerEntries.BillAllocations.Amount,AllLedgerEntries.BillAllocations.BillCreditPeriod,BASICSHIPPEDBY,BASICSHIPDOCUMENTNO,BASICFINALDESTINATION,INVOICEORDERLIST.LIST,EWAYBILLDETAILS.LIST"),240000));docs.push(Dc);try{for(const d of await tlVchFull(co,y,Dc))docs.push(d)}catch(e){console.warn("full vouchers",e)}}
+  {const Dc=tlDoc(await tlPost(C("MCVch","Voucher","DATE,VOUCHERTYPENAME,VOUCHERNUMBER,REFERENCE,GUID,ALTERID,NARRATION,PARTYLEDGERNAME,CMPGSTIN,ISCANCELLED,ISOPTIONAL,ISDELETED,ALLLEDGERENTRIES.LIST,LEDGERENTRIES.LIST,ALLINVENTORYENTRIES.LIST,INVENTORYENTRIESIN.LIST,INVENTORYENTRIESOUT.LIST,AllInventoryEntries.BatchAllocations.GodownName,InventoryEntriesIn.BatchAllocations.GodownName,InventoryEntriesOut.BatchAllocations.GodownName,AllInventoryEntries.GSTHSNName,AllInventoryEntries.HSNSourceType,AllLedgerEntries.BillAllocations.Name,AllLedgerEntries.BillAllocations.BillType,AllLedgerEntries.BillAllocations.Amount,AllLedgerEntries.BillAllocations.BillCreditPeriod,BASICSHIPPEDBY,BASICSHIPDOCUMENTNO,BASICFINALDESTINATION,INVOICEORDERLIST.LIST,EWAYBILLDETAILS.LIST"),240000));docs.push(Dc);try{await tlVchEinv(co,y,Dc)}catch(e){console.warn("e-invoice fields",e)}try{for(const d of await tlVchFull(co,y,Dc))docs.push(d)}catch(e){console.warn("full vouchers",e)}}
   const X=bkTallyParse(docs);X.VS=X.VS.filter(v=>!/^mcbk-/.test(v.remote)&&!/^mcbk-/.test(v.guid));X.full=!docs.some(d=>d.getElementsByTagName("parsererror").length);return X}
 /* apply one year's Tally data into that year's books (the screen stays on the year being viewed) */
 async function tlApplyYear(X,y){const keepFy=bk.fy,keepVm=bk.vm,keepTo=bk.fyTo;let vm={};
@@ -10321,7 +10321,7 @@ async function tlMastersSig(co){const c=bk._tlMS;if(c&&c.co===co&&Date.now()-c.t
   try{tlState.msg=bt(`Tally: FY ${y}-${String(y+1).slice(2)} जाँच रहे हैं…`,`Tally: checking FY ${y}-${String(y+1).slice(2)}…`);try{tlPaint()}catch(e){}}catch(e){}
   try{const d=tlDoc(await tlPost(tlEnvExport("MCVchSig"+y,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCVchSig${y}" ISMODIFY="No"><TYPE>Voucher</TYPE><FETCH>DATE,ALTERID</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,tlSV(y)),60000));
     const vs=[...d.getElementsByTagName("VOUCHER")];vs.forEach(v=>{const dd=bkTx(v,"DATE");if(/^\d{8}$/.test(dd)){const ym=dd.slice(0,4)+"-"+dd.slice(4,6);mx[ym]=Math.max(mx[ym]||0,+bkTx(v,"ALTERID")||0)}});
-    const ms=await tlMastersSig(co);sig=ms?co+"|"+vs.length+"|"+vs.reduce((m,v)=>Math.max(m,+bkTx(v,"ALTERID")||0),0)+"#"+ms:""}catch(e){sig=""}
+    const ms=await tlMastersSig(co);sig=ms?"e2|"+co+"|"+vs.length+"|"+vs.reduce((m,v)=>Math.max(m,+bkTx(v,"ALTERID")||0),0)+"#"+ms:""}catch(e){sig=""}
   /* nothing changed in Tally for this year, and (for this / last year) every month already came in full → nothing to bring */
   const ys=((bk.book&&bk.book.tl||{}).ysig)||{},dbk=((bk.book&&bk.book.tl||{}).dbk)||{},fullDone=y<now-1||Object.keys(mx).every(ym=>String(dbk[ym])===String(mx[ym]));
   if(sig&&ys[y]===sig&&fullDone)return{G:{},LG:[],VS:[],IT:[],SGL:[],full:false,skip:true};
@@ -10382,6 +10382,18 @@ async function bkEinvLoad(){const pid=bk.pid;if(!pid||bk.cons||(bk._einv&&bk._ei
 {const _rb=renderBk;renderBk=function(){const r=_rb.apply(this,arguments);try{if(bk.book&&!bk.cons&&!bk._noRender){bkEinvLoad();bkEwbLoad()}}catch(e){}return r}}
 {const _ih=bkInvoiceHtml;bkInvoiceHtml=function(v){try{const k=bkEwbNk((v.gst&&v.gst.inv)||v.no),E=bk._einv&&bk._einv.pid===bk.pid&&bk._einv.d&&bk._einv.d[k],W=bk._ewb&&bk._ewb.pid===bk.pid&&bk._ewb.d&&bk._ewb.d[k],X=Object.assign({},(v.gst&&v.gst.x)||{});
     if(E&&!X.irn){X.irn=E[0];if(E[1])X.ack=E[1];if(E[2])X.ackD=E[2];if(E[3])X.qr=E[3]}if(!X.ewb&&(W&&W[0]||E&&E[4]))X.ewb=(W&&W[0])||E[4];if(X.irn!==((v.gst&&v.gst.x)||{}).irn||X.ewb!==((v.gst&&v.gst.x)||{}).ewb)v=Object.assign({},v,{gst:Object.assign({},v.gst,{x:X})})}catch(e){}return _ih.call(this,v)}}
+
+/* e-invoice and e-way bill details made in Tally (IRN, Ack no / date, signed QR, e-way bill no / date, vehicle) — asked for separately
+   for this and last year and put into each voucher (by GUID) before reading; if Tally does not know a field, nothing breaks */
+async function tlVchEinv(co,y,Dc){if(y<bkFyOfD(todayStr())-1)return;const sets=[
+   "GUID,IRN,IRNACKNO,IRNACKDATE,IRNQRCODE,SIGNEDQRCODE,EWAYBILLDETAILS.LIST,EWayBillDetails.BillNumber,EWayBillDetails.BillDate,EWayBillDetails.VehicleNumber,EWayBillDetails.TransporterName",
+   "GUID,IRNACKNO,IRNACKDATE,IRN","GUID,EWAYBILLDETAILS.LIST"];
+  const byG={};[...Dc.getElementsByTagName("VOUCHER")].forEach(v=>{const g=bkTx(v,"GUID");if(g)byG[g]=v});if(!Object.keys(byG).length)return;let got=0;
+  for(const f of sets){let d=null;try{d=tlDoc(await tlPost(tlEnvExport("MCVchEi"+y,"Collection",`<TDL><TDLMESSAGE><COLLECTION NAME="MCVchEi${y}" ISMODIFY="No"><TYPE>Voucher</TYPE><FETCH>${f}</FETCH></COLLECTION></TDLMESSAGE></TDL>`,co,tlSV(y)),240000))}catch(e){continue}
+    if(!d||d.getElementsByTagName("parsererror").length||d.getElementsByTagName("LINEERROR").length)continue;
+    [...d.getElementsByTagName("VOUCHER")].forEach(v=>{const tgt=byG[bkTx(v,"GUID")];if(!tgt)return;[...v.children].forEach(c=>{if(/^(GUID|DATE|VOUCHERTYPENAME|VOUCHERNUMBER|ALTERID)$/.test(c.tagName)||!c.textContent.trim())return;if([...tgt.children].some(x=>x.tagName===c.tagName))return;tgt.appendChild(c.cloneNode(true));got++})});
+    if(got)break}
+  if(got)console.log("e-invoice / e-way bill fields:",got)}
 
 paintStatic();render();init();
 </script>

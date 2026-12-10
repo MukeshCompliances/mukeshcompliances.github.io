@@ -90,7 +90,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   const P=(t,ln)=>{const x=bkPost({t,d:"2026-06-01",no:"Q"+Math.random(),ln});return x.err||x.warn||""};
   return{contraOk:P("contra",[{l:"bn",a:500},{l:"cash",a:-500}]),contraBad:P("contra",[{l:"rent",a:500},{l:"cash",a:-500}]),payOk:P("pay",[{l:"rent",a:500},{l:"cash",a:-500}]),payBad:P("pay",[{l:"rent",a:500},{l:"c",a:-500}]),rcptBad:P("rcpt",[{l:"rent",a:500},{l:"c",a:-500}]),jv:P("jrnl",[{l:"rent",a:500},{l:"cash",a:-500}]),ro:P("jrnl",[{l:"rent",a:500},{l:"round",a:5},{l:"c",a:-505}])}});
  ok("R20 contra between cash and bank: fine",!r.contraOk,r.contraOk);ok("R20 contra with another account stopped",/Contra|कॉन्ट्रा/.test(r.contraBad));ok("R20 payment from cash: fine",!r.payOk,r.payOk);ok("R20 payment without cash / bank stopped",/Payment|पेमेंट/.test(r.payBad));ok("R20 receipt without cash / bank stopped",/Receipt|रसीद/.test(r.rcptBad));ok("R20 cash in a journal warned",/Journal|जर्नल/.test(r.jv));ok("R20 round off above ₹1 warned",/Round off|राउंड/.test(r.ro));await p.close()}
-{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C",ysig:{2022:"C|2|40#0.0/0.0"}},L:{},I:{}};bk._tlDet={a:1};const calls=[];
+{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C",ysig:{2022:"e2|C|2|40#0.0/0.0"}},L:{},I:{}};bk._tlDet={a:1};const calls=[];
   tlPost=async(xml)=>{calls.push((xml.match(/<ID>([^<]*)<\/ID>/)||[])[1]);return '<E><VOUCHER><DATE>20220501</DATE><ALTERID>40</ALTERID></VOUCHER><VOUCHER><DATE>20220601</DATE><ALTERID>12</ALTERID></VOUCHER></E>'};
   const X=await tlPullYear("C",2022);const n1=calls.length;bk.book.tl.ysig={};calls.length=0;const X2=await tlPullYear("C",2022);
   tlState.busy=false;localStorage.setItem("__tl_lock_x",String(Date.now()));let ran=false;const o=tlPull;tlPull=async()=>{ran=true;return{l:0,i:0,v:0,u:0}};await tlSync(true);tlPull=o;localStorage.removeItem("__tl_lock_x");
@@ -99,7 +99,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
 {const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C"},L:{},I:{}};const tab=sessionStorage.getItem("__tl_tab");tlState.busy=false;
   localStorage.setItem("__tl_lock_x",Date.now()+"|"+tab);let ran=false;const o=tlPull,g=tlGuard;tlGuard=async()=>{};tlPull=async()=>{ran=true;return{l:0,i:0,v:0,u:0}};try{await tlSync(false)}catch(e){}tlPull=o;tlGuard=g;return{ran,lock:localStorage.getItem("__tl_lock_x")}});
  ok("R22 after a reload / update the same tab syncs at once",r.ran,JSON.stringify(r));ok("R22 lock released after the sync",!r.lock);await p.close()}
-{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C",ysig:{2026:"C|2|40#0.0/0.0"},dbk:{"2026-05":40,"2026-06":12}},L:{},I:{}};bk._tlDet={a:1};bk._tlMS=null;
+{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",tl:{co:"C",ysig:{2026:"e2|C|2|40#0.0/0.0"},dbk:{"2026-05":40,"2026-06":12}},L:{},I:{}};bk._tlDet={a:1};bk._tlMS=null;
   tlPost=async()=>'<E><VOUCHER><DATE>20260501</DATE><ALTERID>40</ALTERID></VOUCHER><VOUCHER><DATE>20260601</DATE><ALTERID>12</ALTERID></VOUCHER></E>';const a=await tlPullYear("C",2026);
   bk.book.tl.dbk={"2026-05":40};const b2=await tlPullYear("C",2026);return{a:!!a.skip,b:!!b2.skip}});
  ok("R23 this year unchanged and fully brought → nothing to bring",r.a,JSON.stringify(r));ok("R23 this year with a month not yet in full → brought",!r.b);await p.close()}
@@ -119,6 +119,10 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   bk._einv={pid:"x",d:{[bkEwbNk("INV/MH/84")]:["a".repeat(64),"112233445566","06-11-2026","",""]}};bk._ewb={pid:"x",d:{[bkEwbNk("INV/MH/84")]:["123456789012",""]}};const h=bkInvoiceHtml(v);
   return{irn:h.includes("a".repeat(64)),ack:h.includes("112233445566"),ewb:h.includes("123456789012"),st:/Haryana, Code : 06/.test(h)}});
  ok("R27 e-invoice IRN / Ack from the uploaded list on the bill print",r.irn&&r.ack,JSON.stringify(r));ok("R27 e-way bill no. on the bill print",r.ewb);ok("R27 buyer's state from the party, not our state",r.st);await p.close()}
+{const p=await fresh(b);const r=await p.evaluate(async()=>{bk.pid="x";bk.fy=2026;bk.book={pid:"x",L:{},I:{}};
+  tlPost=async()=>'<E><VOUCHER><GUID>G1</GUID><IRN>'+"b".repeat(64)+'</IRN><IRNACKNO>1122</IRNACKNO><IRNACKDATE>20261106</IRNACKDATE><EWAYBILLDETAILS.LIST><BILLNUMBER>341234567890</BILLNUMBER><VEHICLENUMBER>HR55AB1234</VEHICLENUMBER></EWAYBILLDETAILS.LIST></VOUCHER></E>';
+  const Dc=new DOMParser().parseFromString('<E><VOUCHER><DATE>20261106</DATE><GUID>G1</GUID><VOUCHERNUMBER>84</VOUCHERNUMBER></VOUCHER></E>',"text/xml");await tlVchEinv("C",2026,Dc);const x=bkTlDisp(Dc.getElementsByTagName("VOUCHER")[0]);return{irn:(x.irn||"").length,ack:x.ack,ewb:x.ewb,veh:x.veh}});
+ ok("R28 e-invoice / e-way bill made in Tally reach the voucher",r.irn===64&&r.ack==="1122"&&r.ewb==="341234567890"&&r.veh==="HR55AB1234",JSON.stringify(r));await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;
