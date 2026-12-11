@@ -35,7 +35,8 @@ for f in sys.argv[1:]:
       X=((v.get('gst') or {}).get('x') or {})
       for k in ('ewb','irn','ack'):
         if X.get(k): P.add(str(X[k]))
-print("\n".join(sorted(p for p in P if len(p)>=6 and p.strip().lower() not in gen)))
+P={" ".join(str(p).split()) for p in P}  # names can hold line breaks; one pattern per name
+print("\n".join(sorted(p for p in P if len(p)>=6 and p.lower() not in gen)))
 PY
 fi
 [ -s "$LEAK_PATTERNS" ] || fail "leak pattern list is empty"
