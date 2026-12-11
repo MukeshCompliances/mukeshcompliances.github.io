@@ -2,7 +2,7 @@
 const fs=require('fs');const {chromium}=require('playwright');
 const HR=process.env.BOOK_A,MH=process.env.BOOK_B; /* paths of two state data files (kept outside the repo) */
 let pass=0,fail=0;const ok=(name,c,info)=>{if(c){pass++}else{fail++;console.log("✖ "+name+(info?"  → "+info:""))}};
-const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>p.__errs.push(e.message.slice(0,140)));await p.goto('file:///home/claude/compliance.html');await p.waitForTimeout(2000);return p};
+const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>p.__errs.push(e.message.slice(0,140)));await p.goto('file://'+(process.env.APP||'/home/claude/compliance.html'));await p.waitForTimeout(2000);return p};
 (async()=>{const b=await chromium.launch();
 /* ---- unit rules ---- */
 {const p=await fresh(b);const r=await p.evaluate(async()=>{const S={books:{x:{pid:"x",name:"T",L:{cash:{n:"Cash",g:"cash",op:{2025:1000}},capital:{n:"Capital",g:"cap",op:{2025:-1000}},sales:{n:"Sales",g:"sales",op:{}},c1:{n:"Cust",g:"sdr",op:{}},rent:{n:"Rent",g:"iexp",op:{}}},I:{a:{n:"Alpha",u:"KGS",op:{2025:{q:10,v:1000}}}}}},vm:{x_25:{pid:"x",fy:2025,v:{v1:{d:"2025-06-01",t:"sales",no:"1",gst:{party:"c1",items:[{it:"a",q:4,v:600,l:"sales",r:0}]},ln:[{l:"c1",a:600},{l:"sales",a:-600}]},v2:{d:"2025-07-01",t:"pay",no:"1",ln:[{l:"rent",a:100},{l:"cash",a:-100}]},d1:{d:"2025-07-02",t:"pay",no:"2",tk:"G9",at:"1",ln:[{l:"rent",a:50},{l:"cash",a:-50}]},d2:{d:"2025-07-02",t:"pay",no:"2",tk:"G9",at:"2",ln:[{l:"rent",a:50},{l:"cash",a:-50}]}}}}};

@@ -661,3 +661,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   value is a cost layer (it was valued at 0, which cut closing stock and showed a false loss). No layer and no opening → average kept.
   Raw sample: each voucher type (and 4 older sales invoices) is taken from the Day Book of its own date in Tally's full export
   (the Object-by-GUID request is refused by Tally).
+- (85) 11-Dec-2026 Roadmap v2 (`_dev/ROADMAP.md`, reviewed by a separate Claude), phase prompts (`_dev/PHASE_COMMANDS.md`),
+  project rules (`/rules.md`: a prompt is COMPLETE only when executed, errors fixed, `_dev/check.sh` passes, deployed, reported).
+  `_dev/check.sh` = the one gate: syntax, build, full suite (APP env points the suite at `_dev/index.html`), leak guard over
+  files and history (private pattern file via LEAK_PATTERNS), no attribution lines. A generic test name that matched a party
+  name was renamed in a Python test and in history.
