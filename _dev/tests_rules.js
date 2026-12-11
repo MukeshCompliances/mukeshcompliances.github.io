@@ -2,6 +2,8 @@
 const fs=require('fs');const {chromium}=require('playwright');
 const HR=process.env.BOOK_A,MH=process.env.BOOK_B; /* paths of two state data files (kept outside the repo) */
 let pass=0,fail=0;const ok=(name,c,info)=>{if(c){pass++}else{fail++;console.log("✖ "+name+(info?"  → "+info:""))}};
+/* real data files: keep the years the tests use (browser storage is limited); drop the raw Tally sample */
+const bkLoadData=f=>{const D=JSON.parse(fs.readFileSync(f));for(const k of Object.keys(D.vm||{})){const x=D.vm[k]||{};if(x.ym==='tlraw'||(x.fy&&x.fy<2025))delete D.vm[k]}return D};
 const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>p.__errs.push(e.message.slice(0,140)));await p.goto('file://'+(process.env.APP||'/home/claude/compliance.html'));await p.waitForTimeout(2000);return p};
 (async()=>{const b=await chromium.launch();
 /* ---- unit rules ---- */
@@ -40,7 +42,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   const F=bkR1fParse({gstin:"06X",fp:"112026",b2b:[{ctin:"08AAACZ9012C1ZJ",inv:[{inum:"a/1",idt:"02-11-2026",val:1180,pos:"08",itms:[{num:1,itm_det:{txval:1000,iamt:180}}]}]},{ctin:"07AAAAA0000A1Z5",inv:[{inum:"X9",idt:"05-11-2026",val:50,pos:"07",itms:[{itm_det:{txval:50,iamt:0}}]}]}]});
   const X=bkR1fRecon(F,R1);return X.res.map(x=>x.st+":"+((x.b||x.f).no)).sort().join(",")});
  ok("R10 filed GSTR-1 vs books: match / only in books / only in R1",r==="ok:A/1,onlyB:A/2,onlyF:X9",r);await p.close()}
-{const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const BS=await bkBooksSalesOf(Object.values(D.books)[0].gstin,"2026-11");
+{const p=await fresh(b);const D=bkLoadData(HR);const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const BS=await bkBooksSalesOf(Object.values(D.books)[0].gstin,"2026-11");
   return {BS,ok:bkFgBookRows([{key:"fgSales",fv:grFmt?grFmt(BS.tv):String(BS.tv)},{key:"fgTax",fv:String(BS.tax)}],BS).filter(x=>x.key!=="fgBkErr").every(x=>x.ok),err:bkFgBookRows([{key:"fgSales",fv:"1"}],BS).some(x=>x.key==="fgBkErr")===!!BS.err,bad:bkFgBookRows([{key:"fgSales",fv:"1,000.00"}],BS)[0].ok}},D);
  ok("R11 return proof ↔ books: books sales for the GSTIN + month",r.BS&&r.BS.tv>0&&r.BS.n>0,JSON.stringify(r.BS));ok("R11 same figures → ✔",r.ok);ok("R11 books with GST errors are flagged next to the match",r.err);ok("R11 different figure → ✖",r.bad===false);await p.close()}
 {const p=await fresh(b);const r=await p.evaluate(()=>{const doc=new DOMParser().parseFromString('<VOUCHER><PLACEOFSUPPLY>Maharashtra</PLACEOFSUPPLY><STATENAME>Haryana</STATENAME></VOUCHER>',"text/xml");const x=bkTlDisp(doc.getElementsByTagName("VOUCHER")[0]);
@@ -66,7 +68,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   return{bd:pay.bd,cc:JSON.stringify(pay.cc),q:(sal.inv[0]||{}).q,obm:det.obm,pend:P.pend.map(b=>b.no+":"+b.left).join(","),credit:P.credit}});
  ok("R14 cheque details from Tally",/Cheque · No. 004512 · dt 05-11-2026/.test(r.bd),JSON.stringify(r));ok("R14 cost centre from Tally",/Delhi Office/.test(r.cc));ok("R14 stock moves by actual qty (12, billed 10)",r.q===12,r.q);
  ok("R14 opening bills from the ledger master",/OLD-1\|2026-02-10\|2000/.test(r.obm),r.obm);ok("R14 receipt against an opening bill settles that bill",r.pend==="OLD-1:500"&&Math.abs(r.credit)<0.01,r.pend+" credit "+r.credit);await p.close()}
-{const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const pid=Object.keys(D.books)[0];show("bk");bk.pid=pid;bk.fy=2026;bkLoadLocal();
+{const p=await fresh(b);const D=bkLoadData(HR);const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const pid=Object.keys(D.books)[0];show("bk");bk.pid=pid;bk.fy=2026;bkLoadLocal();
   await bkCarryBills(pid,2026);bkLoadLocal();const n=Object.values(bk.book.L).filter(l=>l.obw&&l.obw[2026]).length;bk.per=null;const R=bkReport(),s2=a=>Math.round(a*100)/100;const o=bkOutData(R,todayStr(),30);
   const t=g=>o.filter(x=>x.l.g===g).reduce((a,x)=>a+x.bal,0),lb=g=>R.G(g).reduce((a,l)=>a+(R.B[l.id]||0),0);const used=Object.keys(bk.book.L).filter(id=>bkObills(id)).length;return{n,used,d:s2(t("sdr")-lb("sdr")),c:s2(t("scr")+lb("scr"))}},D);
  ok("R15 last year's pending bills carried as this year's opening bills",r.n>0&&r.used>0,JSON.stringify(r));ok("R15 outstanding still = ledgers with opening bills",Math.abs(r.d)<0.05&&Math.abs(r.c)<0.05,JSON.stringify(r));await p.close()}
@@ -79,7 +81,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   bk.per={fy:2026,pid:"x",f:"2026-04-01",t:"2027-03-31"};bk.tab="cc";renderBk();await new Promise(r=>setTimeout(r,300));const txt=$("#bkBody").innerText;const menu=!!document.querySelector('[data-t="cc"]');
   bk.tab="tb";renderBk();bk.tab="pl";renderBk();document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));const back=bk.tab;return{delhi:/Delhi\s+6,000/.test(txt),total:/Grand Total\s+8,000/.test(txt),menu,back}});
  ok("R17 cost centre break-up",r.delhi&&r.total,JSON.stringify(r));ok("R17 cost centre report in the menu",r.menu);ok("R17 Esc goes back to the previous report",r.back==="tb",r.back);await p.close()}
-{const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(D=>{show("bk");const pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=2026;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===2026)vm[k]=D.vm[k];bk.vm=vm;bk.per={fy:2026,pid,f:"2026-11-01",t:"2026-11-30"};
+{const p=await fresh(b);const D=bkLoadData(HR);const r=await p.evaluate(D=>{show("bk");const pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=2026;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===2026)vm[k]=D.vm[k];bk.vm=vm;bk.per={fy:2026,pid,f:"2026-11-01",t:"2026-11-30"};
   bk.tab="pl";renderBk();const t1=$("#bkBody").innerText.match(/Total\s+([\d,.]+)/g)||[];bk.tab="bs";renderBk();const t2=$("#bkBody").innerText.match(/Total\s+([\d,.]+)/g)||[];return{t1,t2}},D);
  ok("R18 Tally format P&L: both sides equal",r.t1.length===2&&r.t1[0]===r.t1[1],JSON.stringify(r.t1));ok("R18 Tally format Balance Sheet: both sides equal",r.t2.length===2&&r.t2[0]===r.t2[1],JSON.stringify(r.t2));await p.close()}
 {const p=await fresh(b);const r=await p.evaluate(()=>{show("bk");bk.pid="x";bk.fy=2026;bk.book={pid:"x",name:"T",st:"06",L:{c:{n:"Cust",g:"sdr",st:"06"},sl:{n:"Sales",g:"sales"},ocgst:{n:"Output CGST",g:"dt"},osgst:{n:"Output SGST",g:"dt"},oigst:{n:"Output IGST",g:"dt"},round:{n:"Round Off",g:"iexp"}},I:{a:{n:"Alpha",u:"KGS",op:{2026:{q:10,v:1000}}}}};bk.vm={};bk._editId=null;
@@ -124,7 +126,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   const Dc=new DOMParser().parseFromString('<E><VOUCHER><DATE>20261106</DATE><GUID>G1</GUID><VOUCHERNUMBER>84</VOUCHERNUMBER></VOUCHER></E>',"text/xml");await tlVchEinv("C",2026,Dc);const x=bkTlDisp(Dc.getElementsByTagName("VOUCHER")[0]);return{irn:(x.irn||"").length,ack:x.ack,ewb:x.ewb,veh:x.veh}});
  ok("R28 e-invoice / e-way bill made in Tally reach the voucher",r.irn===64&&r.ack==="1122"&&r.ewb==="341234567890"&&r.veh==="HR55AB1234",JSON.stringify(r));await p.close()}
 /* R29–R33 (bk65): GSTIN fix hint, one scan of the books for a year, 3B RCM/ITC/cash vs books, advance tax from books, notice rules, dashboard order */
-{const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const pid=Object.keys(D.books)[0],g=D.books[pid].gstin;
+{const p=await fresh(b);const D=bkLoadData(HR);const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const pid=Object.keys(D.books)[0],g=D.books[pid].gstin;
   const good="27AAACX1234A1ZX",okG=bkGstinOk(good),bad=good.slice(0,12)+"I"+good.slice(13),fix=bkGinFix(bad),pick=bkPickGin(bad,good);
   const S=await bkScan(pid,2026),BS=await bkBooksSalesOf(g,"2026-11"),m=S.M["2026-11"];
   const rows=[{key:"fgSales",fv:String(BS.tv)},{key:"fgRcm",fv:String(m.rcm)},{key:"fgItc",fv:String(r2(m.itc+100))},{key:"fgCash",fv:String(m.cash)}],out=bkFgBookRows(rows,BS);
@@ -138,7 +140,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
  ok("R32 notices: form / section → the rule and time limit",r.K[0]==="asmt10"&&r.K2.includes("156")&&r.dl==="2026-12-16",JSON.stringify([r.K,r.K2,r.dl]));ok("R32 reply draft without Claude",r.tpl);
  ok("R33 dashboard: notice due today first, then the late filing",r.first==="📮"&&r.second==="⏰",JSON.stringify([r.first,r.second]));await p.close()}
 /* R34 (bk66): every ledger explains itself; back keeps the earlier screen's period */
-{const p=await fresh(b);const D=JSON.parse(fs.readFileSync(HR));const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const pid=Object.keys(D.books)[0];setPart("bk");bk.pid=pid;bk.fy=2026;bkLoadLocal();await new Promise(r=>setTimeout(r,1500));
+{const p=await fresh(b);const D=bkLoadData(HR);const r=await p.evaluate(async D=>{localStorage.setItem(BK_LK,JSON.stringify({books:D.books,vm:D.vm}));const pid=Object.keys(D.books)[0];setPart("bk");bk.pid=pid;bk.fy=2026;bkLoadLocal();await new Promise(r=>setTimeout(r,1500));
   const L=bk.book.L,pick=g=>{const c={};bkV().forEach(v=>(v.ln||[]).forEach(x=>{if((L[x.l]||{}).g===g)c[x.l]=(c[x.l]||0)+1}));return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]};const out={};
   bk.per={fy:2026,pid,f:"2026-04-01",t:"2026-11-30"};for(const g of ["iexp","sales","bank"]){bk.tab="led";bk.led=pick(g);renderBk();out[g]=!!document.querySelector(".bkStory li")}
   bk.tab="pl";bk.led="";renderBk();bk.tab="led";bk.led=pick("iexp");renderBk();bk.per={fy:2026,pid,f:"2026-06-01",t:"2026-06-30"};renderBk();bkBack();out.back=bk.tab+"|"+bkPer().f+"|"+bkPer().t;return out},D);
@@ -158,7 +160,7 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   return{a:bkCmVal("i1",3000,"2026-11-30"),b:bkCmVal("i1",50,"2026-11-30")}});
  ok("R37 FIFO counts stock brought in by journal",r.a===100*1200+2900*1000,JSON.stringify(r));ok("R37 FIFO newest layer first",r.b===50*1200);await p.close()}
 /* ---- real data invariants, each state, each year ---- */
-for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.parse(fs.readFileSync(f));await p.evaluate(D=>{window.__D=D;show("bk")},D);
+for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=bkLoadData(f);await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;
    const nat=g=>(BK_G.find(x=>x[0]===g)||[])[3],s2=a=>Math.round(a*100)/100,R=bkReport();let dr=0,cr=0;R.L.forEach(l=>{const v=R.B[l.id]||0;if(v>0)dr+=v;else cr-=v});dr+=R.os;let li=0,as=0;R.L.forEach(l=>{const v=R.B[l.id]||0;if(nat(l.g)==="L")li-=v;else if(nat(l.g)==="A"&&l.g!=="stock")as+=v});li+=R.np;as+=R.cs;
    const V=bkV(),unb=V.filter(v=>Math.abs((v.ln||[]).reduce((a,x)=>a+(+x.a||0),0))>=0.02).length;
@@ -169,7 +171,7 @@ for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=JSON.p
   ok(t+"months add up to the year (sales)",Math.abs(r.ms)<0.05,r.ms);ok(t+"months add up to the year (GP)",Math.abs(r.mg)<1,r.mg);ok(t+"stock = sum of items",Math.abs(r.sk)<0.05,r.sk);ok(t+"outstanding = party ledgers",r.od[0]!=="ERR"&&Math.abs(r.od[0])<0.05&&Math.abs(r.od[1])<0.05,JSON.stringify(r.od))}
  ok(nm+" no page errors",!p.__errs.length,p.__errs.join(" | "));await p.close()}
 /* ---- all states = sum of states ---- */
-{const p=await fresh(b);const A=JSON.parse(fs.readFileSync(HR)),B=JSON.parse(fs.readFileSync(MH));
+{const p=await fresh(b);const A=bkLoadData(HR),B=bkLoadData(MH);
  await p.evaluate(([A,B])=>{const S={books:Object.assign({},A.books,B.books),vm:Object.assign({},A.vm,B.vm)};localStorage.setItem(BK_LK,JSON.stringify(S));window.__ids=Object.keys(S.books);bkConsMembers=()=>window.__ids;show("bk");bk.tab="tb";bkOpen(window.__ids[0]+"~ALL",2026)},[A,B]);await p.waitForTimeout(4500);
  const r=await p.evaluate(()=>{const one=(f,t)=>{bk.per={fy:2026,pid:bk.pid,f,t};const o=bkPerPL(bkReport());return[o.sales,o.purch,o.os,o.cs,o.gp,o.np]};const out={c:[one("2026-11-01","2026-11-30"),one("2026-04-01","2026-11-30")],m:[]};
   const raw=window.__consRaw,keep={pid:bk.pid,book:bk.book,vm:bk.vm,cons:bk.cons};for(const id of Object.keys(raw.books)){bk._inState=true;bk.pid=id;bk.book=raw.books[id];bk.vm=raw.vms[id];bk.cons=false;out.m.push([one("2026-11-01","2026-11-30"),one("2026-04-01","2026-11-30")])}Object.assign(bk,keep);bk._inState=false;return out});

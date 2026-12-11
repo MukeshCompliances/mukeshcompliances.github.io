@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="64634ff4a4dd">
+<meta name="mc-build" content="4326fff0486b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -10240,8 +10240,11 @@ function bkCmVal(id,cq,cut){const I=(bk.book.I||{})[id]||{},cm=String(I.cm||"").
   const op=((I.op||{})[bk.fy])||{};if(/last\s*purchase/.test(cm)){const l=pur[pur.length-1]||ins[ins.length-1];return l?r2(cq*l.r):null}
   if(/fifo/.test(cm)){if(!ins.length&&!(+op.q>0))return null;let left=cq,v=0;for(let k=ins.length-1;k>=0&&left>0;k--){const u=Math.min(left,ins[k].q);v+=u*ins[k].r;left-=u}if(left>0){const r=+op.q>0?(+op.v/+op.q):ins.length?ins[0].r:0;if(!r)return null;v+=left*r}return r2(v)}return null}
 {const _r=bkReport;bkReport=function(){const R=_r.apply(this,arguments);try{if(!R||!R.SK||bk.cons||R.__cm)return R;R.__cm=1;const I=bk.book.I||{};if(!Object.values(I).some(x=>x.cm&&!/avg|average/i.test(x.cm)))return R;
-    const P=R.per||bkPer(),cut=P&&P.t||bkFyE();let ch=false;const list=R.SK.list.map(x=>{const v=bkCmVal(x.id,x.cq,cut);if(v==null||Math.abs(v-x.cv)<0.5)return x;ch=true;return Object.assign({},x,{cv:v,avg:x.cq?r2(v/x.cq):x.avg})});
-    if(ch){const cv=r2(list.reduce((s,x)=>s+(+x.cv||0),0)),d=r2(cv-R.SK.cv);R.SK=Object.assign({},R.SK,{list,cv});R.cs=r2(R.cs+d);R.gp=r2(R.gp+d);R.np=r2(R.np+d)}}catch(e){console.warn("costing",e)}return R}}
+    const P=R.per||bkPer(),cut=P&&P.t||bkFyE();
+    /* the same costing for the closing of the period and for the closing of the day before it (= the period's opening) */
+    const fix=(X,c)=>{if(!X||!X.SK)return;let ch=false;const list=X.SK.list.map(x=>{const v=bkCmVal(x.id,x.cq,c);if(v==null||Math.abs(v-x.cv)<0.5)return x;ch=true;return Object.assign({},x,{cv:v,avg:x.cq?r2(v/x.cq):x.avg})});
+      if(ch){const cv=r2(list.reduce((s,x)=>s+(+x.cv||0),0)),d=r2(cv-X.SK.cv);X.SK=Object.assign({},X.SK,{list,cv});X.cs=r2(X.cs+d);X.gp=r2(X.gp+d);X.np=r2(X.np+d)}};
+    fix(R,cut);if(R.before&&P&&P.f)fix(R.before,bkDayBefore(P.f))}catch(e){console.warn("costing",e)}return R}}
 
 /* ===== Cost Centre Break-up (Tally: Display → Statements of Accounts → Cost Centres) — from the cost centres on each voucher line ===== */
 if(!BK_PER_TABS.includes("cc"))BK_PER_TABS.push("cc");

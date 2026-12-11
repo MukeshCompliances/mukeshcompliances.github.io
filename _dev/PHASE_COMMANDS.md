@@ -1,5 +1,37 @@
 # Phase commands
 
+## Kaise use karein (owner ke liye)
+
+1. Claude mein **naya chat** kholein aur is repository (mukeshcompliances.github.io) ko chat se jodein.
+2. App se dono states ki **Data file** download karke chat mein daalein (har chat mein; yeh GitHub par nahi jaati).
+3. Neeche **status table** mein jo phase "agla" hai, uska poora grey dibba copy karke bhej dein. Phase ko jis cheez ki
+   zaroorat hai (TDS files, Tally export…), woh bhi saath daalein.
+4. Jawab ki pehli line: **COMPLETE + test ginti** → phase poora. **INCOMPLETE** → likhein "baaki poora karo".
+5. Site / app par khud ek nazar daalein, phir agla phase. Ek waqt mein ek hi phase.
+6. Naya kaam yaad aaye → Claude se kahein "ise roadmap mein jodo".
+
+## Status (Claude updates this row after each COMPLETE phase)
+
+| Kram | Phase | Status | Date | Tests |
+|------|-------|--------|------|-------|
+| 1 | Phase 0 — gate, private repo, features list, baseline | **agla** | | |
+| 2 | C-1 — TDS check + 2 generator fixes | baaki | | |
+| 3 | Phase 1 — Tally sync complete | baaki | | |
+| 4 | C-2 — ITR check | baaki | | |
+| 5 | Phase 2 — Income-tax Act 2025 + notice rules | baaki | | |
+| 6 | C-3 — DSC, audit log, data-quality panel | baaki | | |
+| 7 | Phase 3 — private Tally comparison | baaki | | |
+| 8 | Phase 4 — inventory one cost | baaki | | |
+| 9 | C-4 — due dates + missing forms | baaki | | |
+| 10 | Phase 5 — reports + GST | baaki | | |
+| 11 | C-5 — proofs for every return | baaki | | |
+| 12 | Phase 6 — tax, compliance flow, notices | baaki | | |
+| 13 | C-6 — ROC / PF / PT checks, workload, client papers | baaki | | |
+| 14 | Phase 7 — platform, books integrity | baaki | | |
+| 15 | C-7 — billing | baaki | | |
+
+---
+
 Give these to Claude one at a time, in order. Paste the whole block of one phase. Start the next phase only after the
 reply says COMPLETE with the test count.
 

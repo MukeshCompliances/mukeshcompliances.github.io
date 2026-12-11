@@ -57,5 +57,6 @@ Not allowed: skipping, disabling or weakening a test to make it pass; marking a 
 ## 6. Where things are
 
 - App source: `_dev/index.html` → build: `cd _dev/site && python3 build.py` → copy `out/index.html` to `/index.html`.
-- Gate: `_dev/check.sh` (needs `BOOK_A`, `BOOK_B`, `LEAK_PATTERNS` set to private files).
+- Gate: `_dev/check.sh` (needs `BOOK_A`, `BOOK_B` = the owner's two Data files, uploaded in the chat; leak patterns are built from them).
+- Start of every chat: `/CLAUDE.md`. Phase status: table at the top of `_dev/PHASE_COMMANDS.md` — update it after each COMPLETE phase.
 - Plan: `_dev/ROADMAP.md`; phase prompts: `_dev/PHASE_COMMANDS.md`; history of changes: `_dev/HANDOVER.md`.

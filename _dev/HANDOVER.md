@@ -667,3 +667,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   files and history (private pattern file via LEAK_PATTERNS), no attribution lines. A generic test name that matched a party
   name was renamed in a Python test and in history.
 - (86) 11-Dec-2026 Roadmap Part B — Compliance (C0–C8, reviewed by a separate Claude: extend existing readers / logs, TDS then ITR first, fixes first, owner-confirmed extensions, DSC up) and compliance phase commands C-1…C-7.
+- (87) 11-Dec-2026 `/CLAUDE.md` (start here for every chat), Hindi how-to + status table at the top of `_dev/PHASE_COMMANDS.md`.
+  `check.sh` takes the owner's Data files as they come (.json.gz) and builds the leak-pattern list from them by itself.
+  Suite loads only FY 2025 onward and drops the raw Tally sample (browser storage limit with the newest files).
+  Fix found by the gate on the newest files: item costing (FIFO / last purchase) is now applied to the period's opening
+  (closing of the day before) as well as its closing, so months add up to the year.
