@@ -130,3 +130,105 @@ Phase 7 (ROADMAP M8 rest + M9 rest):
 2. Audit trail of every edit / delete in the app; period lock and year-end close.
 3. Split _dev/index.html into modules with a build step — only after Phases 0 and 3, proving every figure is unchanged.
 ```
+
+---
+
+# Compliance phase commands (Part B)
+
+Run one at a time, alongside the accounts phases. Same opening and same COMPLETE rule.
+
+## C-1 — TDS check finished + two generator fixes
+
+```
+Read /rules.md and _dev/ROADMAP.md first. This prompt is COMPLETE only when it is executed fully, every error is fixed at
+once, _dev/check.sh prints COMPLETE after the last change, and it is deployed. If even one is missing, start your reply with
+"INCOMPLETE — <what is missing>" and keep working. New rule = new test. No client data anywhere in the repository.
+
+Phase C-1 (ROADMAP C4.1 + C0.1–2):
+1. Finish the TDS check in the existing tr module: working <-> return <-> challans <-> books TDS ledgers; 201(1A), 234E,
+   206AA / 206AB, short rate, TRACES defaults. Ask me for one real client's TDS files; never commit them.
+2. Tests: 6 seeded errors (late deposit, short rate, 206AB, 234E, missing challan, section mismatch) all caught; 0 false
+   flags on a clean file.
+3. Fix: ADT-1 created every year; duplicate LUT / RFD-11 entries. One test each.
+```
+
+## C-2 — ITR check
+
+```
+Read /rules.md and _dev/ROADMAP.md first. This prompt is COMPLETE only when it is executed fully, every error is fixed at
+once, _dev/check.sh prints COMPLETE after the last change, and it is deployed. If even one is missing, start your reply with
+"INCOMPLETE — <what is missing>" and keep working. New rule = new test. No client data anywhere in the repository.
+
+Phase C-2 (ROADMAP C4.2):
+1. New ITR check: ITR (JSON / PDF) vs 26AS / AIS / TIS vs books; 234A / B / C, 234F, 44AB, loss carry-forward, 43B(h),
+   40(a)(ia); tax year naming under the Income-tax Act 2025. Reuse the advance-tax (at) module.
+2. Ask me for one real client's ITR files; never commit them. Synthetic samples in tests with seeded errors, all caught,
+   0 false flags on a clean file.
+```
+
+## C-3 — DSC register, audit log, data-quality panel
+
+```
+Read /rules.md and _dev/ROADMAP.md first. This prompt is COMPLETE only when it is executed fully, every error is fixed at
+once, _dev/check.sh prints COMPLETE after the last change, and it is deployed. If even one is missing, start your reply with
+"INCOMPLETE — <what is missing>" and keep working. New rule = new test. No client data anywhere in the repository.
+
+Phase C-3 (ROADMAP C7.1 + C5.1 + C1.4):
+1. DSC register with expiry; DSC expiring within 30 days appears in "close these first".
+2. App-wide audit log built on the existing log() and vLogAct; a junior cannot edit or delete a log row.
+3. Data-quality panel: client without PAN, TAN without TDS flags, duplicate clients, GSTIN PAN different from client PAN,
+   entries with nobody assigned. Each seeded error caught in a test.
+4. If Firebase rules must change, give me the whole rules text once, with steps.
+```
+
+## C-4 — due-date table and missing forms
+
+```
+Read /rules.md and _dev/ROADMAP.md first. This prompt is COMPLETE only when it is executed fully, every error is fixed at
+once, _dev/check.sh prints COMPLETE after the last change, and it is deployed. If even one is missing, start your reply with
+"INCOMPLETE — <what is missing>" and keep working. New rule = new test. No client data anywhere in the repository.
+
+Phase C-4 (ROADMAP C2 + C0.3–7):
+1. Due-date table: every code generate() and bizGenerate() can produce, each with notification / circular number and date
+   (official sources). Extensions move dates only after my confirmation, only unfiled matching entries, old date kept.
+2. Add missing forms and entity types (3CEB, SFT, 15CA/CB, 26QB/QC/QE, ITR-U, belated / revised ITR, Form 67, regime form;
+   INC-20A, MGT-14, BEN-2, CSR-2, PAS-6, AOC-4 / MGT-7 from AGM date; CMP-02, QRMP; trust / society / Section 8 / AOP with
+   10B / 10BB, 12A / 80G), names as per the Income-tax Act 2025 where it applies. Test per entity type x 3 states.
+```
+
+## C-5 — proofs for every return + applicability from books
+
+```
+Read /rules.md and _dev/ROADMAP.md first. This prompt is COMPLETE only when it is executed fully, every error is fixed at
+once, _dev/check.sh prints COMPLETE after the last change, and it is deployed. If even one is missing, start your reply with
+"INCOMPLETE — <what is missing>" and keep working. New rule = new test. No client data anywhere in the repository.
+
+Phase C-5 (ROADMAP C3 + C1.1–3):
+1. Extend FORM_PAT / pdfFacts to at least 15 more forms (list in ROADMAP C3); synthetic sample test for each, and one real
+   sample per form checked by me (not committed). Bulk upload of old proofs with auto-matching. On-device OCR for scans.
+2. Applicability from books (turnover / employees) shown as "applies from <month>"; bulk client import from Excel;
+   remaining states' PT / LWF with sources.
+```
+
+## C-6 — ROC / PF / PT checks, workload, client papers
+
+```
+Read /rules.md and _dev/ROADMAP.md first. This prompt is COMPLETE only when it is executed fully, every error is fixed at
+once, _dev/check.sh prints COMPLETE after the last change, and it is deployed. If even one is missing, start your reply with
+"INCOMPLETE — <what is missing>" and keep working. New rule = new test. No client data anywhere in the repository.
+
+Phase C-6 (ROADMAP C4.3–5 + C5 rest + C6):
+1. FS from Accounts into the FS task; AOC-4 / MGT-7 figures vs FS; PF / ESI / PT challans vs salary ledgers; 2B result
+   linked to the 3B entry.
+2. Workload / calendar per person, reminders; client paper requests with WhatsApp text, tracked till received.
+```
+
+## C-7 — billing
+
+```
+Read /rules.md and _dev/ROADMAP.md first. This prompt is COMPLETE only when it is executed fully, every error is fixed at
+once, _dev/check.sh prints COMPLETE after the last change, and it is deployed. If even one is missing, start your reply with
+"INCOMPLETE — <what is missing>" and keep working. New rule = new test. No client data anywhere in the repository.
+
+Phase C-7 (ROADMAP C8): fee per client and service -> invoice -> dues list, with tests.
+```

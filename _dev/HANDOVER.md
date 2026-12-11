@@ -666,3 +666,4 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   `_dev/check.sh` = the one gate: syntax, build, full suite (APP env points the suite at `_dev/index.html`), leak guard over
   files and history (private pattern file via LEAK_PATTERNS), no attribution lines. A generic test name that matched a party
   name was renamed in a Python test and in history.
+- (86) 11-Dec-2026 Roadmap Part B — Compliance (C0–C8, reviewed by a separate Claude: extend existing readers / logs, TDS then ITR first, fixes first, owner-confirmed extensions, DSC up) and compliance phase commands C-1…C-7.

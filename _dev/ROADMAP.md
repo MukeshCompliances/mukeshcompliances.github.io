@@ -19,7 +19,7 @@ verify** our figures (kept privately, outside the repository), never to replace 
 | M3 | Books & reports | TB, P&L, BS, ledgers, day book, period, all-states view, print / export, Tally comparison |
 | M4 | GST | R1 / 3B from books, checks, GSTIN, e-invoice / e-way, 2B, filed returns, annual return |
 | M5 | Income tax & TDS | Income-tax Act 2025 mapping ★, advance tax, TDS, 43B(h) ★, tax audit test |
-| M6 | Compliance work | tasks, proofs, approvals, dashboard ranking, FS next steps, TDS / ITR proof checks |
+| M6 | Compliance work | see **Part B — Compliance** below (C1–C8) |
 | M7 | Notices | PDF reading, rules by Act + section + form, deadlines, cases, drafts, OCR |
 | M8 | Platform & security | private repo ★, Firestore rules tests ★, backups, firm data deletion, privacy (DPDP), size of the file |
 | M9 | Books integrity ★ | pull-only for Tally books (`tlPush`), audit trail of edits, period lock / year-end close, deletions |
@@ -144,3 +144,99 @@ Done when: edit log visible per voucher; locked period refuses edits; push never
 | 7 | M8 rest + M9 rest | backups, rules tests, audit trail, lock, file split |
 
 The command (prompt) for each phase is in `_dev/PHASE_COMMANDS.md`.
+
+---
+
+# Part B — Compliance (the practice's daily work)  — v2, reviewed by a separate Claude (★ = from the review)
+
+**Already built — extend, do not rebuild:** clients and auto-generated compliances (`generate`, `bizGenerate`), timing (`tm`),
+proof reading (`pdfFacts`, `periodFacts`, `idRow` read GSTIN / PAN / TAN / CIN / LLPIN / Udyam / ARN / tax year;
+`FORM_PAT` knows only GST forms today), GSTR-1 / 3B figure reading (`grParse1`, `grParse3B`), GST payment (`grParsePay`),
+TDS check (`tr`: `trParseChallan`, `trParseCert`), advance-tax working (`at`), FS checker (`fs`), manuals + error helper
+(`mn`), question bank (`kb`), per-entry history (`log`), vault log (`vLogAct`), trash, roles, approvals, dashboard ranking.
+TDS / TCS return and certificate names already switch to the Income-tax Act 2025 forms from FY 2026-27 in `generate()`.
+
+| # | Module | What it must do |
+|---|--------|-----------------|
+| C0 ★ | Fixes first | known generator bugs and missing statutory forms / entity types |
+| C1 | Clients & applicability | right compliances for every client, re-checked from books; data-quality panel ★ |
+| C2 | Due dates & law changes | dated source for every code; extensions only after the owner confirms ★ |
+| C3 | Proofs (every return) | extend `FORM_PAT` / `pdfFacts` to every return type ★ |
+| C4 | Return checks | TDS (extend `tr`) → ITR (new) **first** ★, then ROC, PF / ESI, PT / LWF |
+| C5 | Team & workload | audit log built on `log` / `vLogAct` ★, workload view, reminders |
+| C6 | End-client side ★ | paper requests to clients, WhatsApp / email reminders, end-client portal (later) |
+| C7 | Registers | DSC expiry ★ (moved up), licences, insurance, vault reminders |
+| C8 | Billing | later |
+
+## C0 Fixes first ★
+1. `ADT-1` is marked once but created every year inside the yearly loop.
+2. A client with IEC + LUT + export activity gets two entries for the same LUT (`LUT` and `RFD-11`).
+3. Missing forms in the generator: Form 3CEB (transfer-pricing flag `p.tp` exists, no entry), SFT (61A), 15CA / 15CB,
+   26QB / 26QC / 26QE for individuals, ITR-U and belated / revised ITR, Form 67, regime option form (names as per Act 2025
+   — to confirm from official sources).
+4. ROC: INC-20A, MGT-14, BEN-2, CSR-2, PAS-6 (public companies); AOC-4 / MGT-7 from the client's real AGM date.
+5. GST: CMP-02 and QRMP option windows; e-invoice / e-way / 194Q applicability.
+6. Entity types missing: trust, society, Section 8 company, AOP → 10B / 10BB, 12A / 80G renewals.
+7. `ITR` and `TAR` entry names under the Act 2025 (TDS / TCS names already done).
+Done when: one test per item above; `ADT-1` appears once per client; no duplicate LUT entry.
+
+## C1 Clients & applicability
+1. Bulk add clients from Excel.
+2. Applicability from books: turnover → e-invoice, GSTR-9 / 9C, tax audit (44AB), 194Q / TCS; employees → PF / ESI / PT;
+   shown as "new compliance applies from <month>".
+3. Remaining states' PT / LWF rules; PT dates still marked "(confirm date)" confirmed with sources.
+4. ★ Data-quality panel: client without PAN; TAN but no TDS flags; duplicate clients; GSTIN whose PAN differs from the
+   client's PAN; entries with nobody assigned.
+Done when (★): fixtures for all entity types × at least 3 states give exactly the hand-checked codes and due dates;
+the data-quality panel catches each seeded error in a test.
+
+## C2 Due dates & law changes
+1. One due-date table: every code `generate()` and `bizGenerate()` can produce, each with notification / circular number and date.
+2. ★ An extension moves dates only after the owner confirms it; only matching, not-yet-filed entries move; old date kept in history.
+3. Daily law updates reach the site too.
+Done when (★): every code has a dated source row; an extension test moves exactly the matching unfiled entries.
+
+## C3 Proofs for every return
+1. ★ Extend `FORM_PAT` and `pdfFacts` (not new readers) to: TDS return (FVU / 27A / TRACES status), ITR-V / ITR ack,
+   tax-audit ack, AOC-4 / MGT-7 / DIR-3 / DPT-3 / MSME-1 SRNs, PF ECR / challan, ESI challan, PT / LWF receipts,
+   CMP-08, GSTR-9 / 9C — at least 15 forms.
+2. Bulk upload of old proofs with auto-matching.
+3. ★ Scanned proofs: on-device OCR only (no paid Claude key on the site).
+Done when (★): each form passes on a synthetic sample in tests **and** on one real sample checked by the owner (never committed).
+
+## C4 Return checks — TDS then ITR first ★ (as agreed on 17 Nov; belated / revised ITR deadlines are near)
+1. TDS: working ↔ return ↔ challans ↔ books TDS ledgers; 201(1A), 234E, 206AA / 206AB, short rate, TRACES defaults.
+2. ITR: ITR vs 26AS / AIS / TIS vs books; 234A / B / C, 234F, 44AB, loss carry-forward, 43B(h), 40(a)(ia).
+3. ROC: FS from Accounts (Schedule III), AOC-4 / MGT-7 figures vs FS. 4. PF / ESI / PT challans vs salary ledgers.
+5. ★ GSTR-2B result (`bkG2bRecon`) linked to the GSTR-3B entry.
+Done when (★): TDS — 6 seeded errors (late deposit, short rate, 206AB, 234E, missing challan, section mismatch) all caught,
+0 false flags on a clean file; ITR — the same with its own seeded errors.
+
+## C5 Team & workload
+1. ★ App-wide audit log built on `log` / `vLogAct`; a junior cannot edit or delete a log row.
+2. Workload / calendar per person; overdue per person. 3. Reminders (in app; email / WhatsApp later). 4. Timesheets (later).
+Done when: every create / edit / delete / file / approve writes a log row (tests); demo self-check stays 47 ok · 1 to check · 0 problems.
+
+## C6 End-client side ★
+1. "Waiting for client papers" → a request with the list of papers, sent as WhatsApp text, tracked till received.
+2. End-client portal (the practice's clients log in) — later; different from the firm-branded login pages built on 23 Nov.
+Done when: a request shows sent / partly received / received, and an overdue request appears in "close these first".
+
+## C7 Registers
+1. ★ DSC register with expiry reminders (moved up). 2. Licence / insurance / vault reminders in "close these first".
+Done when: a DSC expiring within 30 days appears in "close these first" (test).
+
+## C8 Billing (later)
+Done when: fee per client and service → invoice → dues list, with a test.
+
+## Compliance phases (one at a time; alongside the accounts phases)
+
+| Phase | Work |
+|-------|------|
+| C-1 | C4.1 TDS check finished + C0 fixes 1–2 |
+| C-2 | C4.2 ITR check |
+| C-3 | C7.1 DSC register + C5.1 audit log + C1.4 data-quality panel |
+| C-4 | C2 due-date table with sources (owner-confirmed extensions) + C0 rest (missing forms, entity types, ITR / TAR names) |
+| C-5 | C3 proofs for every return + C1 applicability from books + bulk client import |
+| C-6 | C4.3–5 (ROC, PF / ESI / PT, 2B ↔ 3B) + C5 rest + C6 |
+| C-7 | C8 billing |
