@@ -56,6 +56,8 @@ cmp -s _dev/site/out/index.html index.html || fail "built site (index.html) is n
 OUT=$(APP="$PWD/_dev/index.html" node _dev/tests_rules.js 2>&1); echo "$OUT" | grep -v "^✔" | tail -12
 echo "$OUT" | grep -q " 0 failed" || fail "tests failed"
 # 4. no client data in tracked files or in history
+git config core.hooksPath _dev/hooks   # the same id scan runs before every push, even without this gate
+./_dev/idscan.sh || exit 1
 git grep -i -l -F -f "$LEAK_PATTERNS" -- . && fail "client data found in files above"
 git log --all -p | grep -i -q -F -f "$LEAK_PATTERNS" && fail "client data found in git history"
 git log --all --format=%B | grep -q -i "Co-Authored-By\|Claude-Session" && fail "attribution lines in commit messages"

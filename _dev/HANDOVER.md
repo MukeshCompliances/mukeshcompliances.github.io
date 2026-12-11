@@ -672,3 +672,4 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Suite loads only FY 2025 onward and drops the raw Tally sample (browser storage limit with the newest files).
   Fix found by the gate on the newest files: item costing (FIFO / last purchase) is now applied to the period's opening
   (closing of the day before) as well as its closing, so months add up to the year.
+- (88) 11-Dec-2026 Privacy guards: _dev/idscan.sh (any GSTIN / PAN / e-mail not in _dev/allowed_ids.txt stops the push; runs as git pre-push hook via _dev/hooks, set by check.sh), rules.md §3 widened (staff names, data read from the owner's apps, public repo). Staff name in two tests and sample gmail / .cn addresses in the app and tests replaced with made-up ones; history scrubbed.

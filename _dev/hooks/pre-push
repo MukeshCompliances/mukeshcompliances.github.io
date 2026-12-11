@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Runs before every git push (set by _dev/check.sh: git config core.hooksPath _dev/hooks)
+exec "$(git rev-parse --show-toplevel)/_dev/idscan.sh"

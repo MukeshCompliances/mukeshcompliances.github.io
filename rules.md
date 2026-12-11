@@ -33,12 +33,21 @@ Not allowed: skipping, disabling or weakening a test to make it pass; marking a 
 
 ## 3. Confidential data
 
-1. Never put client names, GSTINs, PANs, amounts, invoice / IRN / e-way numbers, emails or real data files in this
+1. Never put client names, staff names, GSTINs, PANs, amounts, invoice / IRN / e-way numbers, emails or real data files in this
    repository, in tests, in commit messages or in any public place. Tests use made-up data or private files passed by
    environment variables (`BOOK_A`, `BOOK_B`).
-2. The leak guard in `_dev/check.sh` checks every tracked file **and the whole git history**. A match = INCOMPLETE.
-3. Never ask for or accept passwords, OTPs or API keys in chat. The owner logs in himself.
-4. The Tally Bridge key never goes into the repository.
+2. Two guards, both must pass (a match = INCOMPLETE and nothing is pushed):
+   - `_dev/check.sh` leak guard: every name / GSTIN / PAN / IRN / e-way number found in the owner's Data files is searched
+     in every tracked file **and the whole git history**.
+   - `_dev/idscan.sh` (also runs before every `git push` through `_dev/hooks/pre-push`): any GSTIN, PAN or e-mail that is
+     not in `_dev/allowed_ids.txt` stops the push. Only made-up or official sample values may be added to that list —
+     never a real one.
+3. Names of the owner's staff are confidential too — tests use "Test Staff".
+4. Anything read from the owner's apps or files (notices, Tally, Firebase, the Claude app's data) stays in the chat or in
+   private files; it is never written into the repository, a test, a commit message or HANDOVER.
+5. Never ask for or accept passwords, OTPs or API keys in chat. The owner logs in himself.
+6. The Tally Bridge key never goes into the repository.
+7. The repository is public until the owner makes it private: everything pushed is visible to anyone, at once and in history.
 
 ## 4. Git
 
