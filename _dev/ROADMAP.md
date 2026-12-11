@@ -28,6 +28,12 @@ verify** our figures (kept privately, outside the repository), never to replace 
 GSTR-2B reconciliation (`bkG2bParse`, `bkG2bRecon`), bank reconciliation (`bkBrsHtml`), fixed-asset register (`bkFa*`),
 TDS pages and 26Q data (`bkTdsPage`, `bkTdsData`), 16(4) / Rule 37 checks, filed GSTR-1 reconciliation (`bkR1f*`),
 cost-centre report, month-wise columns, consolidation of states, Tally push of app entries (`tlPush`).
+Compliance side (Nov 2026): **GST check** on GSTR-1 / 3B entries (`openGr`, `grChecks`, `grR86`: working ↔ GSTR-1 ↔ 3B ↔ 2B
+totals; Rules 86B (1% cash, per-client exception `gst86b`, cumulative-FY test), 88C, 88D, 37A, 42/43, 37, 16(4), 17(5); RCM ITC
+and RCM in cash; unclaimed 2B ITC; late filing with late-fee / interest estimate; optional payment register `grParsePay`,
+purchase register `grParsePR`, e-invoice list `grParseEI` + per-client e-invoice flag `einv`; per-firm working names in ⚙
+`settings/gst_work`, `grCfg`); **FS parts** (`fp*`); **law-update learn-and-ask box** (`lq*`); **Tax Year** label (`yrTag`);
+**what's-new card** (`WHATS_NEW`).
 Phase 0 produces the full list (`_dev/FEATURES.md`).
 
 ---
@@ -40,6 +46,7 @@ Gaps
    "INCOMPLETE: data file not set" instead of crashing.
 3. Python tests in `_dev/tests/`: fix or delete each (no silent stale tests).
 4. `_dev/modules/*.js` copies are stale: regenerate from markers or remove.
+5a. Each owner-visible change adds one line at the top of `WHATS_NEW` (shown once per person); tests hide `#wnCard`.
 5. ★ `_dev/FEATURES.md` — list of every feature with the function names, so no item is rebuilt.
 6. ★ Baseline: save today's TB / P&L / BS / stock per item per state (private, outside repo) so every later change shows
    exactly what moved.
@@ -81,10 +88,20 @@ Tally export; unexplained differences = 0.
 
 ## M4 GST
 Gaps
-1. E-invoice list and e-way list vs books (missing / cancelled IRN) — after M1.
+1. E-invoice list and e-way list vs books (missing / cancelled IRN) — after M1. (Upload-based IRN check exists in the GST check.)
 2. Place-of-supply guessed from narration shown as a "please confirm" list, not silent.
 3. 2B: use the existing reconciliation; add month-by-month follow-up of mismatches.
 4. Annual return (GSTR-9 / 9C) figures from books.
+5. GST check (`gr`) gaps:
+   a. Cash paid in 3B table 6.1 vs the working's "cash required" (today only 86B uses 6.1).
+   b. Rule 88A — order of ITC use (IGST credit first) from 3B table 6.1.
+   c. Table 3.2 — inter-state supplies to unregistered / composition / UIN vs GSTR-1 (needs POS-wise data).
+   d. Late fee with the real turnover-based caps (today a ₹50 / ₹20 per day estimate only).
+   e. Rule 86B: keep the exception proof (file) on the client; the cumulative-FY test counts only uploaded months — show
+      which months are missing.
+   f. Sec 17(5) by supplier name is a guess — prefer purchase-register ledger / HSN; tune keywords on real data.
+   g. Test the optional registers (payment, purchase, e-invoice) on the owner's real files (privately); today synthetic only.
+   h. When books are synced (M1), fill the GST check from books automatically instead of an uploaded working.
 Done when (★): for one closed month per state, R1 / 3B from books = filed returns **and** zero red GST checks; every check
 row opens its voucher.
 
@@ -117,6 +134,8 @@ Gaps
 2. ★ Firestore rules tested with the emulator in the gate.
 3. Backups and restore of one firm; deleting a firm's data; privacy policy before DPDP duties start; bulk client import;
    DSC register; alert for new requests (HANDOVER §7).
+3a. One Firestore rules batch (owner pastes the whole text once — he dislikes repeated pastes): services gating in rules,
+    audit log (C5.1), firm deletion, client upload link (C6.3).
 4. Split of the 2 MB file into modules — ★ only after M0 baseline and M3 comparison exist, so behaviour is provably unchanged.
 Done when (★): repo private; leak guard over full history = 0; rules tests pass; restore of one firm gives the same TB.
 
@@ -151,7 +170,7 @@ The command (prompt) for each phase is in `_dev/PHASE_COMMANDS.md`.
 
 **Already built — extend, do not rebuild:** clients and auto-generated compliances (`generate`, `bizGenerate`), timing (`tm`),
 proof reading (`pdfFacts`, `periodFacts`, `idRow` read GSTIN / PAN / TAN / CIN / LLPIN / Udyam / ARN / tax year;
-`FORM_PAT` knows only GST forms today), GSTR-1 / 3B figure reading (`grParse1`, `grParse3B`), GST payment (`grParsePay`),
+`FORM_PAT` knows only GST forms today), GSTR-1 / 3B figure reading (`grParse1`, `grParse3B`), GST check (`gr`, see Part A built list; `grParsePay` reads a payment register for Rule 37),
 TDS check (`tr`: `trParseChallan`, `trParseCert`), advance-tax working (`at`), FS checker (`fs`), manuals + error helper
 (`mn`), question bank (`kb`), per-entry history (`log`), vault log (`vLogAct`), trash, roles, approvals, dashboard ranking.
 TDS / TCS return and certificate names already switch to the Income-tax Act 2025 forms from FY 2026-27 in `generate()`.
@@ -193,7 +212,8 @@ the data-quality panel catches each seeded error in a test.
 ## C2 Due dates & law changes
 1. One due-date table: every code `generate()` and `bizGenerate()` can produce, each with notification / circular number and date.
 2. ★ An extension moves dates only after the owner confirms it; only matching, not-yet-filed entries move; old date kept in history.
-3. Daily law updates reach the site too.
+3. Daily law updates reach the site too — owner decided (16 Nov): updates come only from the daily Claude task (no GitHub /
+   Gemini / news search); make that task also write `law_updates.json` or a provider-approved list. `lq` works on whatever arrives.
 Done when (★): every code has a dated source row; an extension test moves exactly the matching unfiled entries.
 
 ## C3 Proofs for every return
@@ -202,11 +222,18 @@ Done when (★): every code has a dated source row; an extension test moves exac
    CMP-08, GSTR-9 / 9C — at least 15 forms.
 2. Bulk upload of old proofs with auto-matching.
 3. ★ Scanned proofs: on-device OCR only (no paid Claude key on the site).
+4. FS parts (`fp`): test heading detection on the owner's real statements (privately) and widen the heading list.
 Done when (★): each form passes on a synthetic sample in tests **and** on one real sample checked by the owner (never committed).
 
 ## C4 Return checks — TDS then ITR first ★ (as agreed on 17 Nov; belated / revised ITR deadlines are near)
 1. TDS: working ↔ return ↔ challans ↔ books TDS ledgers; 201(1A), 234E, 206AA / 206AB, short rate, TRACES defaults.
+   Files to ask the owner for (one client, one quarter, read privately): TDS working Excel, filed 26Q / 24Q (FVU .txt /
+   Form 27A / TRACES statement status), TRACES justification report / default summary, challan 281 PDFs. Keep the firm's
+   working format configurable (⚙ names, like the GST check). Also 271H; due dates 7th (March 30 Apr), returns
+   31 Jul / 31 Oct / 31 Jan / 31 May.
 2. ITR: ITR vs 26AS / AIS / TIS vs books; 234A / B / C, 234F, 44AB, loss carry-forward, 43B(h), 40(a)(ia).
+   Files: ITR JSON / PDF + computation, 26AS, AIS / TIS (PDF / JSON), Form 16 / 16A, advance-tax / self-assessment challans;
+   tax year vs AY (Act 2025 from FY 2026-27); reuse `at`.
 3. ROC: FS from Accounts (Schedule III), AOC-4 / MGT-7 figures vs FS. 4. PF / ESI / PT challans vs salary ledgers.
 5. ★ GSTR-2B result (`bkG2bRecon`) linked to the GSTR-3B entry.
 Done when (★): TDS — 6 seeded errors (late deposit, short rate, 206AB, 234E, missing challan, section mismatch) all caught,
@@ -215,11 +242,19 @@ Done when (★): TDS — 6 seeded errors (late deposit, short rate, 206AB, 234E,
 ## C5 Team & workload
 1. ★ App-wide audit log built on `log` / `vLogAct`; a junior cannot edit or delete a log row.
 2. Workload / calendar per person; overdue per person. 3. Reminders (in app; email / WhatsApp later). 4. Timesheets (later).
+5. Team invite: the app sends no invite e-mail — after inviting, show a ready WhatsApp message with the sign-up steps
+   (open site → Sign up with the invited e-mail → verify link → Sign in).
+6. E-mail reminders: free scheduled sender (e.g. Google Apps Script from the firm's own Gmail, ~100 mails / day). Team first.
 Done when: every create / edit / delete / file / approve writes a log row (tests); demo self-check stays 47 ok · 1 to check · 0 problems.
 
 ## C6 End-client side ★
 1. "Waiting for client papers" → a request with the list of papers, sent as WhatsApp text, tracked till received.
 2. End-client portal (the practice's clients log in) — later; different from the firm-branded login pages built on 23 Nov.
+3. Client upload link with each reminder: no login, one compliance + one period only, closes itself after 15 days or when the
+   task is done; uploads land in a "to check" list; auto-accept only when GSTIN / PAN, tax period (not upload date — October
+   GSTR-1 data sent in November = October) and no duplicate all match; scans and mismatches go to the team. Needs the rules
+   batch (M8.3a).
+4. Client e-mail reminders in the CA firm's own name, with the client's e-mail and a "send reminders" tick on the client.
 Done when: a request shows sent / partly received / received, and an overdue request appears in "close these first".
 
 ## C7 Registers
