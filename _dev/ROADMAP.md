@@ -38,6 +38,48 @@ Phase 0 produces the full list (`_dev/FEATURES.md`).
 
 ---
 
+## Law compliance (added 14 Dec 2026)
+Source of each item: law feed (`law_updates.json`), Companies (Accounts) Rules, Income-tax Rules 2026, DPDP Act / Rules 2025.
+Items marked **Phase 1** go before any new feature. Each law item needs its own test (rules.md 1.4).
+
+### L1 Phase 1 — already in force
+1. Audit trail that cannot be switched off: every add, edit and delete logged with user, time, before / after value
+   (Companies (Accounts) Rules, rule 3(1) proviso — in force from 1 Apr 2023). Moves M9.2 here. Test: a delete or edit
+   with the log off is refused.
+2. Edit log kept at least 8 years (ref: section 128 Companies Act; CA to confirm). Test: retention setting = 8 years.
+3. Books accessible in India and daily backup on servers in India (Income-tax Rules 2026, rule 46(8), from 1 Apr 2026;
+   reference only — CA to confirm). Check the hosting region of the database and backup location. Test: backup location = India.
+4. Annual intimation of cloud / service provider and the person in control in India (Companies (Accounts) Rules, rule 3(6)).
+   Owner task with a checklist. Done when: intimation filed with the company's annual return.
+5. Repository private now (moves M8.1 here). Client data must not sit in a public repository (SPDI Rules 2011 still apply until May 2027).
+   Done when: repo private and the leak guard over full history = 0.
+
+### L2 Phase 2 — before the 1 Jan 2027 deadlines
+1. E-way bill number: 14 digits from 1 Jan 2027 (GSTN advisory 687). Validation in M1 and M4 accepts 12 and 14 digits
+   during transition, flags any other length. Test: 12-digit and 14-digit fixtures pass; 13-digit fails.
+2. E-invoice for RCM self-invoices and import of services from 1 Jan 2027 (GSTN advisory 688). Add to the e-invoice list (M4.1)
+   and to the GST check. Test: an RCM self-invoice without IRN is flagged.
+3. Scrap purchases: RCM, 2% TDS and registration (CBIC Notif. 04, 06, 07/2026). Add the rule to the GST check (M4.5).
+   Test: scrap purchase from an unregistered supplier flagged.
+4. Income-tax Act 2025 mapping (M5.1) and DTAA residence form 41 rule (CBDT Notif. 161/2026, 162/2026) for non-resident
+   payments. Test: section table old ↔ new matches the Act.
+5. Chemical trading alert: 47 chemicals need CAS and IUPAC names before 10 Jan 2027 (CBIC Circular 56/2026-Customs).
+   Law-feed item tagged for chemical-trading clients. Done when the alert shows for a matching item.
+
+### L3 Phase 3 — DPDP Act, before 13 May 2027
+1. Privacy notice in the app and on the website (DPDP Act, notice duty).
+2. Consent record for each personal-data item, and a way to withdraw consent.
+3. Data retention and delete-on-request, per firm (merges with M8.3).
+4. Breach process: detect, record, report to the Data Protection Board and affected persons.
+5. Grievance contact and a named person for complaints.
+6. Vendor / processor contracts updated (hosting, backup, SMS / e-mail providers).
+Done when: each item has a checklist sign-off by the owner and a CA / lawyer review note.
+
+### L4 Feed and process
+1. Daily law-feed check (C2.4). Every entry has a date, a source link and an impact level. Four old undated entries get dates.
+2. Due-date table (C2.1) cites the notification number for every code.
+3. Anything that changes a due date waits for the owner's confirmation (C2.2).
+
 ## M0 Engineering base
 Gaps
 1. One gate: `_dev/check.sh` — syntax, build, full test suite, leak guard over files **and git history**, no attribution lines.
@@ -130,7 +172,7 @@ Done when (★): synthetic notices (one per rule, both Acts) give Act, section, 
 
 ## M8 Platform & security  (★ the private-repo step moves to Phase 0)
 Gaps
-1. ★ Repository private (owner checks his GitHub plan) or hosting moved; history already scrubbed — re-check with the gate.
+1. ★ (moved to L1.5) Repository private (owner checks his GitHub plan) or hosting moved; history already scrubbed — re-check with the gate.
 2. ★ Firestore rules tested with the emulator in the gate.
 3. Backups and restore of one firm; deleting a firm's data; privacy policy before DPDP duties start; bulk client import;
    DSC register; alert for new requests (HANDOVER §7).
@@ -142,7 +184,7 @@ Done when (★): repo private; leak guard over full history = 0; rules tests pas
 ## M9 Books integrity ★
 Gaps
 1. Tally-linked books are pull-only by default; `tlPush` only on an explicit owner action; test that nothing is pushed by accident.
-2. Audit trail of every edit / delete made in the app (who, when, before / after) — Companies (Accounts) Rules, rule 3(1).
+2. (moved to L1.1) Audit trail of every edit / delete made in the app (who, when, before / after) — Companies (Accounts) Rules, rule 3(1).
 3. Period lock and year-end close.
 4. Deletions in the app vs in Tally: one clear rule, tested.
 Done when: edit log visible per voucher; locked period refuses edits; push never happens without the owner's click.
