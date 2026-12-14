@@ -76,7 +76,7 @@ Items marked **Phase 1** go before any new feature. Each law item needs its own 
 Done when: each item has a checklist sign-off by the owner and a CA / lawyer review note.
 
 ### L4 Feed and process
-1. Daily law-feed check (C2.4). Every entry has a date, a source link and an impact level. Four old undated entries get dates.
+1. Daily law-feed check (C2.4). Every entry has a date, a source link and an impact level.
 2. Due-date table (C2.1) cites the notification number for every code.
 3. Anything that changes a due date waits for the owner's confirmation (C2.2).
 
@@ -258,7 +258,7 @@ the data-quality panel catches each seeded error in a test.
    Gemini / news search); make that task also write `law_updates.json` or a provider-approved list. `lq` works on whatever arrives.
 4. ★ Law-update check, every day (added 14 Dec 2026): each new central notification, circular, GSTN advisory and DGFT notice is
    checked against its official source and added to `law_updates.json` with date, number, source link, impact and Hindi text.
-   Gaps: 4 old entries still have no date (test `_dev/tests/law_feed_test.py` lists them; fill from the official source);
+   Gaps: the 4 old undated entries now have dates (14 Dec); the test has no known-undated list any more;
    the feed had nothing for 13–14 Dec, and the 9 Dec CBDT corrigendum (166/2026) was added on 14 Dec.
 Done when (★): every code has a dated source row; an extension test moves exactly the matching unfiled entries.
 

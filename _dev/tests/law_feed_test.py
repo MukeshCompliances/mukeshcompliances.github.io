@@ -11,7 +11,7 @@ REQ = ['id', 'cat', 'impact', 'source', 'number', 'title', 'sum', 'who', 'act', 
 
 # Entries saved before the date rule. Their dates must be filled from the official source;
 # no new entry may be added without a date.
-KNOWN_UNDATED = {'dgft-iec-bank', 'esic-amnesty-2026', 'it-forms-121-134', 'it-map-guidance-nov-2026'}
+KNOWN_UNDATED = set()
 
 
 class LawFeedTest(unittest.TestCase):
