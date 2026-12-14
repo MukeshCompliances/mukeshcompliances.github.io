@@ -168,6 +168,15 @@ Gaps
 1. ★ Rules keyed by Act (1961 / 2025) + section + form + tax year.
 2. Scanned PDFs: OCR path.
 3. Notice as a case: steps, hearings, replies, appeal limits.
+4. ★ Import past cases (added 14 Dec 2026): every case handled in the past (notices, appeals, hearings, payments) is loaded into the
+   app, so the case file, timeline and reminders show the full history.
+   a. Owner lists where past cases are kept today (Excel, paper, mail, Tally, other) — one source at a time.
+   b. One import template (CSV / XLSX): firm, notice no., Act, section, form, tax year, received date, stage, every step taken
+      (date, type, reference, amount, note), next date and what it is for.
+   c. Import screen: preview of every row, errors listed, duplicate check by notice number, nothing saved until the owner clicks Save.
+   d. Real client files are uploaded only inside the app (never committed). Tests use made-up rows.
+   Done when (★): rows in the source file = cases in the app; each imported case opens with its timeline and reminders; a re-import
+   adds no duplicates; a test covers a row with a missing field and it is reported, not silently dropped.
 Done when (★): synthetic notices (one per rule, both Acts) give Act, section, form, tax year and deadline exactly.
 
 ## M8 Platform & security  (★ the private-repo step moves to Phase 0)
