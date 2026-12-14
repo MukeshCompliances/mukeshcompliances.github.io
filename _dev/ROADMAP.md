@@ -80,6 +80,17 @@ Done when: each item has a checklist sign-off by the owner and a CA / lawyer rev
 2. Due-date table (C2.1) cites the notification number for every code.
 3. Anything that changes a due date waits for the owner's confirmation (C2.2).
 
+
+### L5 Case-law search (added 14 Dec 2026)
+1. Search court and tribunal orders online: GSTAT, High Courts, Supreme Court, ITAT, Maharashtra MSTT and PT orders.
+   Scope to start: GST Section 73 / 74 demands and appeals, Income-tax notices and appeals, MH Profession Tax appeals.
+2. Each saved case stores only: court or tribunal, date, case number, act and section, issue in one line, outcome,
+   link to the official or trusted source. No client name, GSTIN or PAN is stored.
+3. Sources used: court or tribunal website first; news and summary sites only as a pointer, with the official text checked.
+4. Case list is searchable inside the app by Act, section, court and outcome; linked to a notice case only by the owner's click.
+5. Test: a saved case with a missing source link is refused; a search by section returns only matching cases.
+   Done when (★): 20 real cases saved with source links, each checked against the official text, and the search returns them by section.
+
 ## M0 Engineering base
 Gaps
 1. One gate: `_dev/check.sh` — syntax, build, full test suite, leak guard over files **and git history**, no attribution lines.
