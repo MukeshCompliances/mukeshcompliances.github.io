@@ -214,6 +214,10 @@ the data-quality panel catches each seeded error in a test.
 2. ★ An extension moves dates only after the owner confirms it; only matching, not-yet-filed entries move; old date kept in history.
 3. Daily law updates reach the site too — owner decided (16 Nov): updates come only from the daily Claude task (no GitHub /
    Gemini / news search); make that task also write `law_updates.json` or a provider-approved list. `lq` works on whatever arrives.
+4. ★ Law-update check, every day (added 14 Dec 2026): each new central notification, circular, GSTN advisory and DGFT notice is
+   checked against its official source and added to `law_updates.json` with date, number, source link, impact and Hindi text.
+   Gaps: 4 old entries still have no date (test `_dev/tests/law_feed_test.py` lists them; fill from the official source);
+   the feed had nothing for 13–14 Dec, and the 9 Dec CBDT corrigendum (166/2026) was added on 14 Dec.
 Done when (★): every code has a dated source row; an extension test moves exactly the matching unfiled entries.
 
 ## C3 Proofs for every return
