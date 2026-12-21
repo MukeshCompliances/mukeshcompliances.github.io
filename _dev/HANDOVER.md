@@ -680,3 +680,4 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   ready mail text, Copy link, latest version read from this repo's Releases). Does not touch the app (`index.html` / `_dev`).
   The installer is built in the private repo and published to this repo's Releases (tag `bill2tally-vX.Y.Z`, asset
   `Bill2Tally-Setup.exe`) once the owner adds the RELEASES_TOKEN secret + RELEASES_REPO variable there.
+- (90) 21-Dec-2026 `/bill2tally/licences.json` — signed daily licence list read by Bill2Tally once a day (code ids, status, dates only; no client names). Replaced by the owner from the software's "Licence codes" page.
