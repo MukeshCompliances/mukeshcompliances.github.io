@@ -676,3 +676,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (88) 11-Dec-2026 Privacy guards: _dev/idscan.sh (any GSTIN / PAN / e-mail not in _dev/allowed_ids.txt stops the push; runs as git pre-push hook via _dev/hooks, set by check.sh), rules.md §3 widened (staff names, data read from the owner's apps, public repo). Staff name in two tests and sample gmail / .cn addresses in the app and tests replaced with made-up ones; history scrubbed.
 
 - 11 Dec: ROADMAP.md — added everything from the Nov compliance chat into Part A / Part B (built list incl. gr / fp / lq / yrTag / WHATS_NEW; M4.5 GST-check gaps; C4 file lists for TDS / ITR; C3.4 FS real test; C5.5–6 WhatsApp invite, e-mail reminders; C6.3–4 client upload link, client e-mails; C2.3 owner decision on law updates; M8.4a one rules batch). History rewritten on the owner's request to remove real amounts and a client invoice series (test now uses INV/MH/).
+- (89) 21-Dec-2026 `/bill2tally/` — standalone download page for the Bill2Tally Windows software (Download, Share by e-mail with a
+  ready mail text, Copy link, latest version read from this repo's Releases). Does not touch the app (`index.html` / `_dev`).
+  The installer is built in the private repo and published to this repo's Releases (tag `bill2tally-vX.Y.Z`, asset
+  `Bill2Tally-Setup.exe`) once the owner adds the RELEASES_TOKEN secret + RELEASES_REPO variable there.

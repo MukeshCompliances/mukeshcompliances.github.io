@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bill2Tally - download</title>
+<link rel="icon" href="/icon.svg">
+<style>
+  :root { --blue:#1f4fd1; --ink:#1c2330; --muted:#5b6475; --bg:#f5f6f8; --card:#fff; --line:#e3e6ec; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:760px; margin:0 auto; padding:32px 18px 48px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; margin-bottom:16px; }
+  h1 { margin:0 0 6px; font-size:28px; }
+  .sub { color:var(--muted); margin:0 0 18px; line-height:1.5; }
+  .ver { font-size:14px; color:var(--muted); margin-bottom:16px; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 18px; border-radius:10px; font-weight:600;
+         text-decoration:none; border:1px solid var(--blue); font-size:15px; cursor:pointer; background:#fff; color:var(--blue); }
+  .btn.primary { background:var(--blue); color:#fff; }
+  .btn:focus-visible { outline:3px solid #9db4f5; outline-offset:2px; }
+  ul, ol { margin:8px 0 0; padding-left:20px; line-height:1.7; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  .note { font-size:13px; color:var(--muted); margin-top:14px; }
+  #copied { font-size:13px; color:#1b7f3b; margin-left:4px; }
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <h1>Bill2Tally</h1>
+    <p class="sub">Put your bills and bank statements in a folder. Bill2Tally reads them and posts the entries to
+      TallyPrime the way your team already does it: ledgers, GST, TDS, narration and bill number.</p>
+    <div class="ver" id="ver">Latest version for Windows</div>
+    <div class="btns">
+      <a class="btn primary" id="dl" href="https://github.com/MukeshCompliances/mukeshcompliances.github.io/releases/latest/download/Bill2Tally-Setup.exe">Download for Windows</a>
+      <a class="btn" id="mail" href="#">Share by e-mail</a>
+      <button class="btn" id="copy" type="button">Copy link</button><span id="copied" aria-live="polite"></span>
+    </div>
+    <p class="note">The software opens only with a licence code made for your computer. After installing, send us the
+      computer ID shown on the first screen.</p>
+  </section>
+
+  <section class="card">
+    <h2>What it does</h2>
+    <ul>
+      <li>Bills (PDF): purchase, expense and reimbursement claims become Journal entries, posted to Tally with the voucher number added to the file name.</li>
+      <li>Bank statements of any bank (Excel, CSV, PDF): Payment, Receipt and Contra entries, matched to parties and bills, marked reconciled.</li>
+      <li>Month-end and year-end provisions learned from your own past entries.</li>
+      <li>Never posts the same bill twice; anything unusual waits for you in Pending.</li>
+      <li>A demo company with its own practice Tally, to learn before touching real books.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Install</h2>
+    <ol>
+      <li>Download and run <b>Bill2Tally-Setup.exe</b>. No admin rights needed. If Windows shows "Windows protected your PC", click <b>More info</b> → <b>Run anyway</b>.</li>
+      <li>Open <b>Bill2Tally Demo</b> from the desktop. Send the computer ID it shows to us and paste the code you receive.</li>
+      <li>In TallyPrime: <b>F1 Help → Settings → Connectivity</b>, set <i>TallyPrime acts as</i> to <b>Both</b>, port <b>9000</b>.</li>
+      <li>Open <b>Bill2Tally</b> and follow the setup steps.</li>
+    </ol>
+    <p class="note">Windows 10 / 11 · TallyPrime · Microsoft Edge</p>
+  </section>
+</main>
+<script>
+(function () {
+  var page = location.origin + location.pathname;
+  var dl = document.getElementById("dl").href;
+  var subject = "Bill2Tally - bills and bank statements to Tally";
+  var body = "Hello,\n\nPlease download Bill2Tally (latest version) for Windows:\n" + dl +
+             "\n\nAbout and install steps:\n" + page +
+             "\n\nAfter installing, open Bill2Tally Demo and send me the computer ID it shows. " +
+             "I will send your licence code.\n\nRegards,\nMukesh Compliances";
+  document.getElementById("mail").href =
+    "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  document.getElementById("copy").addEventListener("click", function () {
+    var done = function () { document.getElementById("copied").textContent = "Link copied"; };
+    if (navigator.clipboard) { navigator.clipboard.writeText(dl).then(done, done); } else { done(); }
+  });
+  // show the latest version number (website keeps working if this fails)
+  fetch("https://api.github.com/repos/MukeshCompliances/mukeshcompliances.github.io/releases/latest")
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) {
+      if (j && /^bill2tally-v/.test(j.tag_name || "")) {
+        var d = (j.published_at || "").slice(0, 10).split("-").reverse().join("-");
+        document.getElementById("ver").textContent = "Latest version " + j.tag_name.replace("bill2tally-v", "") +
+          (d ? " · " + d : "") + " · Windows";
+      }
+    }).catch(function () {});
+})();
+</script>
+</body>
+</html>
