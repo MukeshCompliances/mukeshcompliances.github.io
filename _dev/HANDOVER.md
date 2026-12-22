@@ -692,3 +692,9 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   * Not done: after log-out Firestore's saved copy of the data stays in the browser (IndexedDB) — owner to decide (ROADMAP M8.6).
     `check.sh` not run (needs the two Data files). Old version kept as git branch `backup-2026-12-22-before-session-fix`.
 - (92) 22-Dec-2026 Roadmap only: M8.6 (clear saved copy at log-out) marked LATER; M8.7 added — plan to move source and planning to a private repository.
+- (93) 22-Dec-2026 New look, opt-in (site only; `_dev/index.html` unchanged). `_dev/look/look.css` (everything under `html.lk`), `look.js` (menu icons, phone
+  bottom bar with "More", account buttons moved into the top bar), `icons.woff2` = one-colour Noto Emoji subset (OFL; remake with `make_icons.py`;
+  coloured status dots are left out on purpose), text font IBM Plex Sans Devanagari (Google Fonts). `build.py` joins them; class set in <head>.
+  Desktop: dark top bar, left menu (Compliance menu / Accounts menu in the same place). Phone: bottom bar. No feature, data or rule touched.
+  Checked with sample data on 390 and 1366 px in both looks: no sideways scroll, no new page errors; session_test 0 failed. `check.sh` not run
+  (Data files needed). Not seen with the owner's real data or on a portal with its own colour. Also: "Firms" button now follows the language.

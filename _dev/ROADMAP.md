@@ -213,6 +213,9 @@ Gaps
       law-update task is pointed to the right place.
    Done when: the site opens and signs in as before; `/_dev/ROADMAP.md` gives "not found"; the private copy has the full history.
    Stays visible in any case: the code of `index.html` itself (every browser downloads it). Client data is guarded by login + Firestore rules.
+8. New professional look (22 Dec 2026) — BUILT, waiting for the owner's OK. Both looks live side by side: default = old; new = `?look=new`
+   or 👤 menu → "🎨 नया रूप देखें / Try the new look" (back with "Old look"), remembered per browser. After his OK: `LOOK="new"` in
+   `_dev/site/build.py`, build, push (the old look stays available in the 👤 menu). Files: `_dev/look/`.
 Done when (★): repo private; leak guard over full history = 0; rules tests pass; restore of one firm gives the same TB.
 
 ## M9 Books integrity ★
