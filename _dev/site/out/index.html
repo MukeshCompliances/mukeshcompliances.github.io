@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="7ac226dd3b33">
+<meta name="mc-build" content="733e24e6bb7b">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -256,6 +256,23 @@ html.lk #siteGate .tabs a.on,html.lk #siteGate .lnk a{color:var(--brand)}html.lk
 html.lk #siteGate .eye{color:var(--mute)}html.lk #siteGate .err:empty,html.lk #siteGate .small:empty{display:none}
 @media(prefers-reduced-motion:reduce){html.lk *{transition:none!important;animation:none!important}}
 html.lk .bkIc{filter:grayscale(1)}
+/* dashboard: most important lines + department tabs */
+html.lk .dsx{background:#fff;border:1px solid var(--line);border-radius:var(--rad);margin-top:14px;padding:12px 0 0}
+html.lk .dsx .grph{padding:0 16px 8px;font-size:16px;gap:10px;flex-wrap:wrap}html.lk .dsx .dsH2{padding-top:18px}
+html.lk .dsx button{font:inherit;color:inherit;cursor:pointer;text-align:left}
+html.lk .dsL,html.lk .dsR{display:grid;width:100%;gap:2px 16px;align-items:center;padding:10px 16px;border:0;border-top:1px solid var(--line);background:#fff}
+html.lk .dsL{grid-template-columns:minmax(180px,1.1fr) minmax(0,1.6fr) minmax(200px,1.3fr)}html.lk .dsL:hover,html.lk .dsC1:hover{background:#f8fafc}
+html.lk .dsx .a{font-weight:600}html.lk .dsx .b,html.lk .dsx small{color:var(--mute);font-size:13px}html.lk .dsx small{display:block;font-weight:400}
+html.lk .dsx .c{font-size:13.5px;text-align:right}html.lk .dsx .r{color:var(--red)}
+html.lk .dsTabs{display:flex;flex-wrap:wrap;gap:0 4px;padding:0 12px;border-bottom:1px solid var(--line)}
+html.lk .dsx .dsT{border:0;border-bottom:3px solid transparent;background:none;padding:9px 10px;color:#334055;margin-bottom:-1px}
+html.lk .dsx .dsT:hover{background:var(--grey-soft)}html.lk .dsx .dsT.on{border-bottom-color:var(--brand);color:var(--brand);font-weight:600}
+html.lk .dsT b{margin-left:7px;padding:1px 7px;border-radius:4px;background:var(--grey-soft);color:#3d485a;font-size:12.5px}html.lk .dsT b.r{background:var(--red-soft)}
+html.lk .dsR{grid-template-columns:minmax(170px,1fr) minmax(0,2.2fr) minmax(170px,1fr)}html.lk .dsR:first-child{border-top:0}html.lk .dsR .c.w{grid-column:2/4;text-align:left}
+html.lk .dsR .p{display:flex;flex-wrap:wrap;gap:6px}
+html.lk .dsx .dsC{border:1px solid #c3cbd7;border-radius:5px;background:#fff;padding:5px 9px;font-size:13px;white-space:nowrap}html.lk .dsx .dsC.r{border-color:#e3b1ac;background:#fef7f6}html.lk .dsx .dsC:hover{border-color:var(--brand)}
+html.lk .dsOld{margin-top:14px}html.lk .dsOld>summary{cursor:pointer;font-weight:600;color:var(--red);padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:var(--rad);margin-bottom:10px}
+@media(max-width:760px){html.lk .dsL,html.lk .dsR{grid-template-columns:minmax(0,1fr);padding:11px 14px}html.lk .dsx .c{text-align:left}html.lk .dsR .c.w{grid-column:auto}html.lk .dsx .dsC{padding:7px 10px}html.lk .dsTabs{padding:0 6px}html.lk .dsx .dsT{padding:9px 8px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -1032,7 +1049,7 @@ function render(){
   const nowDue=now.filter(i=>!isLate(i)),nowLate=now.filter(isLate).sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||""));
   const gHtml=now.length?`<div class="m" style="margin:2px 0 8px">${esc(t("dsTip"))}</div>
     <h2 style="margin-top:8px;color:var(--amber)">${esc(t("dsDueT",{n:nowDue.length}))}</h2>${nowDue.length?secHtml(nowDue,"b-pending"):`<div class="m" style="padding:6px 2px">${esc(t("dsDueNone",{n:horizon}))}</div>`}
-    ${nowLate.length?`<h2 style="margin-top:14px;color:var(--red)">${esc(t("dsLateT",{n:nowLate.length}))}</h2>${secHtml(nowLate,"b-late")}`:""}`:"";
+    ${nowLate.length?(document.documentElement.classList.contains("lk")?`<details class="dsOld"><summary>${esc(t("dsLateT",{n:nowLate.length}))}</summary>${secHtml(nowLate,"b-late")}</details>`:`<h2 style="margin-top:14px;color:var(--red)">${esc(t("dsLateT",{n:nowLate.length}))}</h2>${secHtml(nowLate,"b-late")}`):""}`:"";
   const tl=todayLabel();
   d.innerHTML=`<div class="note tmNote" style="margin:0 0 10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><b>${esc(t("tmToday",{d:tl.d}))}</b><span class="m">${esc(t("tmFy",{fy:tl.fy}))}</span></div><div class="grid">
     <button class="stat red" data-f="late"><div class="n">${late.length}</div><div class="l">${t("cLate")}</div></button>
@@ -10736,31 +10753,63 @@ function ntTplDraft(r,facts){const p=parties.find(x=>x.id===r.clientId)||{},f=r.
 {const _d=ntDraft;ntDraft=async function(r){if(sampleCap)return _d.apply(this,arguments);const fa=$("#ntFa"),out=$("#ntTx");if(!out)return;out.value=ntTplDraft(r,fa?fa.value.trim():"");out.rows=18;const e=$("#ferr");if(e)e.textContent=""}}
 
 /* 7. Dashboard: one ranked list — what to close first — and every books error opens its entry */
-function dsFee(i,late){const c=String(i.code||"");if(/^GSTR-(1|3B)|^IFF|^GSTR-4|^CMP/.test(c))return bt(`लेट फ़ीस ₹50/दिन (निल ₹20) ≈ ${bkRs(late*50)}`,`late fee ₹50/day (nil ₹20) ≈ ${bkRs(late*50)}`);if(/^(24Q|26Q|27Q|27EQ|TDS)/.test(c))return bt(`234E ₹200/दिन ≈ ${bkRs(late*200)}`,`s.234E ₹200/day ≈ ${bkRs(late*200)}`);
-  if(/^(AOC|MGT|DIR|DPT|MSME|ADT)/.test(c))return bt(`ROC अतिरिक्त फ़ीस ₹100/दिन ≈ ${bkRs(late*100)}`,`ROC extra fee ₹100/day ≈ ${bkRs(late*100)}`);if(/^ADV/.test(c))return bt("234C ब्याज 1% महीना","s.234C interest 1% a month");if(/^ITR/.test(c))return bt("234F फ़ीस + 234A ब्याज","s.234F fee + 234A interest");if(/^(PF|ESI)/.test(c))return bt("ब्याज + हर्जाना","interest + damages");return""}
+/* estimate in rupees where the law fixes a per-day fee; 0 = no fixed amount. GST: ₹50 a day, never above ₹10,000 a return (Notifications 19 and 20/2021) */
+function dsAmt(i,late){const c=String(i.code||"");if(!(late>0))return 0;if(/^GSTR-4|^CMP/.test(c))return Math.min(late*50,2000);if(/^GSTR-(1|3B)$|^IFF/.test(c))return Math.min(late*50,10000);if(c==="TDS-PAY")return 0;if(/^(24Q|26Q|27Q|27EQ|TDS|TCS)/.test(c))return late*200;if(/^(AOC|MGT)/.test(c))return late*100;return 0}
+function dsFee(i,late){const c=String(i.code||""),A=dsAmt(i,late);if(/^GSTR-(1|3B)$|^IFF|^GSTR-4|^CMP/.test(c)){const mx=A<late*50;return bt(`लेट फ़ीस ₹50/दिन (निल ₹20) ≈ ${bkRs(A)}${mx?" (ज़्यादा से ज़्यादा)":""}`,`late fee ₹50/day (nil ₹20) ≈ ${bkRs(A)}${mx?" (maximum)":""}`)}
+  if(c==="TDS-PAY")return bt("देर से जमा पर ब्याज 1.5% महीना","interest 1.5% a month on the late deposit");if(/^(DPT|ADT)/.test(c))return bt("ROC अतिरिक्त फ़ीस: सामान्य फ़ीस की 12 गुना तक","ROC extra fee: up to 12 times the normal fee");if(/^DIR/.test(c))return bt("फ़ीस ₹5,000 प्रति डायरेक्टर","fee ₹5,000 per director");if(/^MSME/.test(c))return bt("देर पर कंपनी क़ानून में जुर्माना","penalty under the Companies Act");
+  if(/^(24Q|26Q|27Q|27EQ|TDS|TCS)/.test(c))return bt(`234E ₹200/दिन ≈ ${bkRs(late*200)}`,`s.234E ₹200/day ≈ ${bkRs(late*200)}`);
+  if(/^(AOC|MGT)/.test(c))return bt(`ROC अतिरिक्त फ़ीस ₹100/दिन ≈ ${bkRs(late*100)}`,`ROC extra fee ₹100/day ≈ ${bkRs(late*100)}`);if(/^ADV/.test(c))return bt("234C ब्याज 1% महीना","s.234C interest 1% a month");if(/^ITR/.test(c))return bt("234F फ़ीस + 234A ब्याज","s.234F fee + 234A interest");if(/^(PF|ESI)/.test(c))return bt("ब्याज + हर्जाना","interest + damages");return""}
 let DS_BK=null,DS_BK_AT=0;
 async function dsBooksScan(){if(DS_BK&&Date.now()-DS_BK_AT<6e5)return DS_BK;const td=todayStr(),y=+td.slice(0,4),m=+td.slice(5,7),fy=m>=4?y:y-1;let L=[];
   try{if(mode==="db"){const s=await appDb.collection("bk_books").get();s.docs.forEach(d=>{const x=d.data()||{};if(!x.del)L.push([d.id,x])})}else{const S=bkLocal();L=Object.keys(S.books||{}).filter(k=>!S.books[k].del).map(k=>[k,S.books[k]])}}catch(e){}
   L.sort((a,b)=>String(b[1].at||"").localeCompare(String(a[1].at||"")));const out=[];for(const [pid,B] of L.slice(0,10)){try{const S=await bkScan(pid,fy,B);if(S)out.push([pid,S])}catch(e){}}DS_BK=out;DS_BK_AT=Date.now();return out}
 function dsPrio(BKS){const P=[],td=todayStr();
-  (typeof ntItems!=="undefined"?ntItems:[]).filter(ntIsOpen).forEach(r=>{const n=inDaysTo(ntDue(r));if(n==null||n>10)return;P.push({s:1000-n*5,ic:"📮",t:t("ntD_"+r.dept)+(r.f.form?" · "+r.f.form:""),c:r.client||"",why:n<0?bt(`जवाब की तारीख ${-n} दिन पहले निकल गई`,`Reply date passed ${-n} days ago`):bt(`जवाब ${n} दिन में`,`Reply due in ${n} days`),red:n<=3,go:()=>openNtDetail(r.id)})});
-  items.filter(i=>!isFiled(i)&&i.dueDate&&(!mineOnly||isMine(i))).forEach(i=>{const n=daysLeft(i.dueDate);if(n>7)return;const late=-n,fee=late>0?dsFee(i,late):"";P.push({s:n<0?800+Math.min(150,late)+(fee?40:0):700-n*10,ic:n<0?"⏰":"📅",t:dispName(i)+(i.period?" · "+i.period:""),c:i.client||"",why:(n<0?bt(`${late} दिन लेट`,`${late} days late`):n===0?bt("आज आख़िरी दिन","Due today"):n===1?bt("कल आख़िरी दिन","Due tomorrow"):bt(`${n} दिन बचे`,`${n} days left`))+(fee?" · "+fee:"")+(i.waitClient?bt(" · क्लाइंट के कागज़ का इंतज़ार"," · waiting for client papers"):""),red:n<=0,go:()=>openDetail(i.id)})});
-  if(canDo("approve"))items.filter(i=>i.proofIssue||i.needsApproval).forEach(i=>P.push({s:i.proofIssue?520:450,ic:i.proofIssue?"⚠️":"✅",t:dispName(i)+(i.period?" · "+i.period:""),c:i.client||"",why:i.proofIssue?bt("प्रूफ़ मेल नहीं खाता — जाँचें","Proof does not match — check"):bt("जूनियर ने फ़ाइल किया — मंज़ूरी दें","Filed by a junior — approve"),go:()=>openDetail(i.id)}));
+  (typeof ntItems!=="undefined"?ntItems:[]).filter(ntIsOpen).forEach(r=>{const n=inDaysTo(ntDue(r));if(n==null||n>10)return;P.push({s:1000-n*5,ic:"📮",t:t("ntD_"+r.dept)+(r.f.form?" · "+r.f.form:""),c:r.client||"",why:n<0?bt(`जवाब की तारीख ${-n} दिन पहले निकल गई`,`Reply date passed ${-n} days ago`):bt(`जवाब ${n} दिन में`,`Reply due in ${n} days`),red:n<=3,g:"nt",n,go:()=>openNtDetail(r.id)})});
+  items.filter(i=>!isFiled(i)&&i.dueDate&&(!mineOnly||isMine(i))).forEach(i=>{const n=daysLeft(i.dueDate);if(n>7)return;const late=-n,fee=late>0?dsFee(i,late):"";P.push({s:n<0?800+Math.min(150,late)+(fee?40:0):700-n*10,ic:n<0?"⏰":"📅",t:dispName(i)+(i.period?" · "+i.period:""),c:i.client||"",why:(n<0?bt(`${late} दिन लेट`,`${late} days late`):n===0?bt("आज आख़िरी दिन","Due today"):n===1?bt("कल आख़िरी दिन","Due tomorrow"):bt(`${n} दिन बचे`,`${n} days left`))+(fee?" · "+fee:"")+(i.waitClient?bt(" · क्लाइंट के कागज़ का इंतज़ार"," · waiting for client papers"):""),red:n<=0,g:groupOf(i),it:i,n,amt:dsAmt(i,late),go:()=>openDetail(i.id)})});
+  if(canDo("approve"))items.filter(i=>i.proofIssue||i.needsApproval).forEach(i=>P.push({s:i.proofIssue?520:450,ic:i.proofIssue?"⚠️":"✅",t:dispName(i)+(i.period?" · "+i.period:""),c:i.client||"",why:i.proofIssue?bt("प्रूफ़ मेल नहीं खाता — जाँचें","Proof does not match — check"):bt("जूनियर ने फ़ाइल किया — मंज़ूरी दें","Filed by a junior — approve"),g:"appr",go:()=>openDetail(i.id)}));
   (BKS||[]).forEach(([pid,S])=>{const g=String(S.gstin||"").toUpperCase(),grp={};
     Object.keys(S.M).forEach(ym=>{S.M[ym].errs.forEach(e=>{const it=items.find(i=>i.code==="GSTR-1"&&String(i.gstin||"").toUpperCase()===g&&pinfo(i).m===ym),open=it&&!isFiled(it),sc=open?(daysLeft(it.dueDate)<0?800+Math.min(150,-daysLeft(it.dueDate)):700-daysLeft(it.dueDate)*10)+5:330;
       const key=e.k==="gstin"||e.k==="ginw"?e.k+"|"+e.x:e.k+"|"+e.no+"|"+e.d;const G=grp[key]=grp[key]||{e,list:[],s:0};G.list.push(Object.assign({ym},e));G.s=Math.max(G.s,sc);G.open=G.open||open})});
     Object.values(grp).forEach(G=>{const e=G.e,L2=G.list,ms=[...new Set(L2.map(x=>x.ym))].sort(),per=ms.length>1?bkLinkLabel(ms[0])+" – "+bkLinkLabel(ms[ms.length-1]):bkLinkLabel(ms[0]);
-      P.push({s:G.s,ic:"📒",t:`${bt("किताब","Books")} · ${S.name||g} · ${per} — ${e.t}`,c:"",why:(L2.length>1?bt(`${L2.length} बिल (${L2.map(x=>x.no).slice(0,4).join(", ")}${L2.length>4?"…":""}) · `,`${L2.length} invoices (${L2.map(x=>x.no).slice(0,4).join(", ")}${L2.length>4?"…":""}) · `):e.no+" · ")+e.x+(G.open?bt(" · रिटर्न भरने से पहले ठीक करें"," · fix before filing the return"):bt(" · किताब / Tally में सुधारें; रिटर्न भर चुका हो तो अगले में ठीक करें"," · correct in the books / Tally; if the return is filed, correct it in the next one")),red:G.open,go:()=>{const x=L2[L2.length-1];x.vid?bkJumpV(pid,x.vid,x.d):bkLinkJump(pid,x.ym,"gst")}})});
-    (S.iss||[]).slice(0,3).forEach(x=>P.push({s:340,ic:"🧾",t:`${bt("किताब का काम","Books to-do")} · ${S.name||S.gstin}`,c:"",why:x.t,go:()=>bkLinkJump(pid,x.m||todayStr().slice(0,7),"home")}))});
+      P.push({s:G.s,ic:"📒",t:`${bt("किताब","Books")} · ${S.name||g} · ${per} — ${e.t}`,c:"",why:(L2.length>1?bt(`${L2.length} बिल (${L2.map(x=>x.no).slice(0,4).join(", ")}${L2.length>4?"…":""}) · `,`${L2.length} invoices (${L2.map(x=>x.no).slice(0,4).join(", ")}${L2.length>4?"…":""}) · `):e.no+" · ")+e.x+(G.open?bt(" · रिटर्न भरने से पहले ठीक करें"," · fix before filing the return"):bt(" · किताब / Tally में सुधारें; रिटर्न भर चुका हो तो अगले में ठीक करें"," · correct in the books / Tally; if the return is filed, correct it in the next one")),red:G.open,g:"bk",go:()=>{const x=L2[L2.length-1];x.vid?bkJumpV(pid,x.vid,x.d):bkLinkJump(pid,x.ym,"gst")}})});
+    (S.iss||[]).slice(0,3).forEach(x=>P.push({s:340,ic:"🧾",t:`${bt("किताब का काम","Books to-do")} · ${S.name||S.gstin}`,c:"",why:x.t,g:"bk",go:()=>bkLinkJump(pid,x.m||todayStr().slice(0,7),"home")}))});
   return P.sort((a,b)=>b.s-a.s)}
 function dsPrioHtml(P,more,busy){const top=P.slice(0,more?40:8);return `<div id="dsPrio" class="grp" style="margin-top:12px;border:2px solid #257de0"><div class="grph"><b>🎯 ${esc(bt("पहले ये बंद करें","Close these first"))}</b><span class="badge ${P.some(x=>x.red)?"b-late":"b-pending"}">${P.length}</span></div>
   <div class="m" style="padding:0 4px 6px">${esc(bt("सबसे ज़रूरी ऊपर: लेट नोटिस → लेट रिटर्न (फ़ीस बढ़ रही) → इस हफ़्ते की तारीख → किताब की ग़लतियाँ → मंज़ूरी।","Most urgent first: notices → late filings (fee running) → due this week → errors in the books → approvals."))}${busy?" · "+esc(bt("किताबें जाँच रहा है…","checking the books…")):""}</div>
   ${top.length?top.map((x,k)=>`<div class="item dsP" data-k="${k}" style="cursor:pointer"><div class="main"><div class="t">${x.ic} ${esc(x.t)}</div><div class="m">${x.c?esc(x.c)+" · ":""}<span style="color:${x.red?"#dc3c3d":"inherit"}">${esc(x.why)}</span></div></div><div class="due">›</div></div>`).join(""):`<div class="m" style="padding:8px 4px">✔ ${esc(bt("अभी कुछ ज़रूरी बाक़ी नहीं","Nothing urgent right now"))}</div>`}
   ${P.length>top.length?`<div class="actions" style="justify-content:center"><button class="btn ghost" id="dsMore">${esc(bt(`बाक़ी ${P.length-top.length} भी दिखाएँ`,`Show ${P.length-top.length} more`))}</button></div>`:""}</div>`}
 let DS_MORE=false;
-function dsPaint(BKS,busy){const d=$("#dash");if(!d)return;const P=dsPrio(BKS),old=d.querySelector("#dsPrio"),html=dsPrioHtml(P,DS_MORE,busy);
+/* New look: the few most important things line by line, then one tab per department; in a tab one line per return, each month a button. No long list to scroll. */
+const DS_ST={"01":"J&K","02":"HP","03":"PB","04":"CH","05":"UK","06":"HR","07":"DL","08":"RJ","09":"UP","10":"BR","11":"SK","18":"AS","19":"WB","20":"JH","21":"OD","22":"CG","23":"MP","24":"GJ","27":"MH","29":"KA","30":"GA","32":"KL","33":"TN","36":"TS","37":"AP"};
+let DS_TAB="",DS_ALL=false;
+const dsTabN=g=>g==="nt"?bt("नोटिस","Notices"):g==="appr"?bt("मंज़ूरी / प्रूफ़","Approvals / proofs"):g==="bk"?bt("किताब की ग़लतियाँ","Books errors"):t("grp_"+g);
+const dsLate=n=>n<0?bt(`${-n} दिन लेट`,`${-n} days late`):n===0?bt("आज आख़िरी दिन","Due today"):n===1?bt("कल आख़िरी दिन","Due tomorrow"):bt(`${n} दिन बचे`,`${n} days left`);
+/* same client + same return = one line; everything else stays one line each */
+function dsGroups(P){const M={},O=[];P.forEach((x,k)=>{const key=x.it?x.g+"|"+(x.it.clientId||x.c)+"|"+(x.it.code||x.it.name):"#"+k;let G=M[key];if(!G){G=M[key]={g:x.g,L:[],amt:0,late:0,n:99};O.push(G)}G.L.push(Object.assign({k},x));if(x.n!=null)G.n=Math.min(G.n,x.n);if(x.it&&x.n<0){G.late++;G.amt+=x.amt||0}});
+  O.forEach(G=>{const x=G.L[0];G.L.sort((a,b)=>(a.n==null?0:a.n)-(b.n==null?0:b.n));G.red=G.L.some(y=>y.red);const c=x.it?String(x.it.code||""):"";
+    /* weight: notice near its date → due within 2 days → late, tax money first, then the larger fee */
+    G.w=x.g==="nt"?(G.n<=3?3e6-G.n*1e3:0):G.n>=0&&G.n<=2?2e6-G.n*1e3:G.late?1e6+(/^(GSTR-3B|TDS-PAY|PF|ESI|ADV|PMT)/.test(c)?1e5:0)+G.amt+Math.min(400,-G.n):0});return O}
+function dsTabsHtml(P,busy){const GS=dsGroups(P),top=GS.filter(G=>G.w>0).sort((a,b)=>b.w-a.w).slice(0,5),cnt={};P.forEach(x=>{const c=cnt[x.g]=cnt[x.g]||{n:0,l:0};c.n++;if(x.red)c.l++});
+  const tabs=["nt",...GROUPS,"appr","bk"].filter(g=>cnt[g]);if(!cnt[DS_TAB])DS_TAB=tabs.slice().sort((a,b)=>cnt[b].l-cnt[a].l)[0]||"";
+  const per=x=>{const i=x.it,s=DS_ST[String(i.gstin||"").slice(0,2)]||String(i.gstin||"").slice(0,2);return (i.period||bkDt(i.dueDate))+(s?" · "+s:"")};
+  const sum=G=>G.L[0].it?(G.L.length>1?bt(`${G.L.length} बाक़ी, सबसे पुराना ${G.L[0].it.period||""}`,`${G.L.length} pending, oldest ${G.L[0].it.period||""}`):per(G.L[0])):"";
+  const nm=G=>G.L[0].it?dispName(G.L[0].it):G.L[0].t;
+  const why=G=>{const x=G.L[0];if(!x.it)return x.why;return dsLate(x.n)+(G.amt?" · "+bt("फ़ीस लगभग ","fee about ")+bkRs(G.amt).replace(/\.00$/,""):x.n<0&&dsFee(x.it,-x.n)?" · "+dsFee(x.it,-x.n):"")};
+  let h=`<div id="dsPrio" class="dsx"><div class="grph"><b>${esc(bt("सबसे ज़रूरी","Most important"))}</b>${busy?`<span class="m">${esc(bt("किताबें जाँच रहा है…","checking the books…"))}</span>`:""}</div>`;
+  h+=top.length?`<div class="dsTop">${top.map(G=>`<button type="button" class="dsL" data-k="${G.L[0].k}" data-g="${esc(G.g)}" data-n="${G.L.length}"><span class="a">${esc(nm(G))}</span><span class="b">${esc([sum(G),G.L[0].c].filter(Boolean).join(" · "))}</span><span class="c${G.red?" r":""}">${esc(why(G))}</span></button>`).join("")}</div>`:`<div class="m" style="padding:8px 4px">✔ ${esc(bt("अभी कुछ ज़रूरी बाक़ी नहीं","Nothing urgent right now"))}</div>`;
+  if(!tabs.length)return h+"</div>";
+  const T=GS.filter(G=>G.g===DS_TAB).sort((a,b)=>a.n-b.n),lim=DS_ALL?T.length:8;
+  h+=`<div class="grph dsH2"><b>${esc(bt("विभाग के हिसाब से बाक़ी काम","Pending work by department"))}</b><span class="m">${esc(bt(`कुल ${P.length} · लेट और अगले 7 दिन`,`${P.length} in all · late and next 7 days`))}</span></div>
+  <div class="dsTabs" role="tablist">${tabs.map(g=>`<button type="button" role="tab" aria-selected="${g===DS_TAB}" class="dsT${g===DS_TAB?" on":""}" data-g="${g}">${esc(dsTabN(g))}<b class="${cnt[g].l?"r":""}">${cnt[g].n}</b></button>`).join("")}</div>
+  <div class="dsBody" role="tabpanel">${T.slice(0,lim).map(G=>G.L[0].it?`<div class="dsR"><div class="a">${esc(nm(G))}<small>${esc(G.L[0].c)}</small></div><div class="p">${G.L.map(x=>`<button type="button" class="dsC${x.n<0?" r":""}" data-k="${x.k}" title="${esc(x.why)}">${esc(per(x))}</button>`).join("")}</div><div class="c${G.red?" r":""}">${esc(why(G))}</div></div>`
+    :`<button type="button" class="dsR dsC1" data-k="${G.L[0].k}"><div class="a">${esc(G.L[0].t)}<small>${esc(G.L[0].c)}</small></div><div class="c w${G.red?" r":""}">${esc(G.L[0].why)}</div></button>`).join("")}
+  ${T.length>lim?`<div style="padding:10px"><button type="button" class="btn ghost" id="dsAllB">${esc(bt(`बाक़ी ${T.length-lim} भी दिखाएँ`,`Show ${T.length-lim} more`))}</button></div>`:""}</div></div>`;return h}
+const dsNew=()=>document.documentElement.classList.contains("lk");
+function dsTabsWire(box,P,again){box.querySelectorAll("[data-k]").forEach(el=>el.onclick=()=>{if(+el.dataset.n>1){DS_TAB=el.dataset.g;DS_ALL=false;again();const b=document.querySelector("#dsPrio .dsTabs");if(b)b.scrollIntoView({block:"nearest"});return}const x=P[+el.dataset.k];if(x&&x.go)x.go()});
+  box.querySelectorAll(".dsT").forEach(b=>b.onclick=()=>{DS_TAB=b.dataset.g;DS_ALL=false;again();const n=document.querySelector("#dsPrio .dsT.on");if(n)n.focus({preventScroll:true})});const a=box.querySelector("#dsAllB");if(a)a.onclick=()=>{DS_ALL=true;again()}}
+function dsPaint(BKS,busy){const d=$("#dash");if(!d)return;const P=dsPrio(BKS),old=d.querySelector("#dsPrio"),html=dsNew()?dsTabsHtml(P,busy):dsPrioHtml(P,DS_MORE,busy);
   if(old)old.outerHTML=html;else{const g=d.querySelector(".grid");if(g)g.insertAdjacentHTML("afterend",html);else d.insertAdjacentHTML("afterbegin",html)}
-  const box=d.querySelector("#dsPrio");if(!box)return;box.querySelectorAll(".dsP").forEach(el=>el.onclick=()=>{const x=P[+el.dataset.k];if(x&&x.go)x.go()});const mb=box.querySelector("#dsMore");if(mb)mb.onclick=()=>{DS_MORE=true;dsPaint(BKS,false)}}
+  const box=d.querySelector("#dsPrio");if(!box)return;if(dsNew()){dsTabsWire(box,P,()=>dsPaint(BKS,busy));return}box.querySelectorAll(".dsP").forEach(el=>el.onclick=()=>{const x=P[+el.dataset.k];if(x&&x.go)x.go()});const mb=box.querySelector("#dsMore");if(mb)mb.onclick=()=>{DS_MORE=true;dsPaint(BKS,false)}}
 {const _r=render;render=function(){_r.apply(this,arguments);try{if(mode==="loading")return;const d=$("#dash");if(!d)return;
   /* approvals: a short closed list, not a long page */
   [...d.querySelectorAll(".grp")].forEach(g=>{const h=g.querySelector(".grph b");if(h&&h.textContent.includes(t("apprT"))&&!g.closest("details")){const det=document.createElement("details");det.className="dsAppr";const n=(g.querySelector(".grph .badge")||{}).textContent||"";det.innerHTML=`<summary style="cursor:pointer;padding:8px 4px;font-weight:700">✅ ${esc(t("apprT"))} (${esc(n)})</summary>`;g.before(det);det.appendChild(g)}});

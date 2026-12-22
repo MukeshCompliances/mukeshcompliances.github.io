@@ -698,3 +698,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Desktop: dark top bar, left menu (Compliance menu / Accounts menu in the same place). Phone: bottom bar. No feature, data or rule touched.
   Checked with sample data on 390 and 1366 px in both looks: no sideways scroll, no new page errors; session_test 0 failed. `check.sh` not run
   (Data files needed). Not seen with the owner's real data or on a portal with its own colour. Also: "Firms" button now follows the language.
+- (94) 22-Dec-2026 Dashboard, new look only: `dsTabsHtml` / `dsGroups` (most important lines; tabs notices / GST / TDS / income tax / ROC / … / approvals / books;
+  same client + same return = one line with a button per month · state). Old look keeps `dsPrioHtml`. The late list under "What's pending now" is folded in the new look.
+  Fee estimates corrected in both looks (`dsAmt`, `dsFee`): GSTR-1 / 3B stop at ₹10,000, GSTR-4 / CMP at ₹2,000; TDS deposit shows 1.5% a month interest (it wrongly showed
+  s.234E ₹200/day, which is for the TDS return); DPT-3 / ADT-1 "up to 12 times the normal fee" (₹100/day is only AOC-4 / MGT-7); DIR-3 and MSME no per-day figure.
+  Test: `_dev/tests/dash_tabs_test.py` 26 passed, 0 failed (made-up data, phone + computer). `check.sh` not run (Data files needed).

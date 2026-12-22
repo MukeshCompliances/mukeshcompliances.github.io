@@ -149,7 +149,7 @@ Gaps
    a. Cash paid in 3B table 6.1 vs the working's "cash required" (today only 86B uses 6.1).
    b. Rule 88A — order of ITC use (IGST credit first) from 3B table 6.1.
    c. Table 3.2 — inter-state supplies to unregistered / composition / UIN vs GSTR-1 (needs POS-wise data).
-   d. Late fee with the real turnover-based caps (today a ₹50 / ₹20 per day estimate only).
+   d. Late fee with the real turnover-based caps (22 Dec: dashboard estimate now stops at ₹10,000 a return; ₹2,000 / ₹5,000 slabs by turnover still to do).
    e. Rule 86B: keep the exception proof (file) on the client; the cumulative-FY test counts only uploaded months — show
       which months are missing.
    f. Sec 17(5) by supplier name is a guess — prefer purchase-register ledger / HSN; tune keywords on real data.
@@ -216,6 +216,8 @@ Gaps
 8. New professional look (22 Dec 2026) — BUILT, waiting for the owner's OK. Both looks live side by side: default = old; new = `?look=new`
    or 👤 menu → "🎨 नया रूप देखें / Try the new look" (back with "Old look"), remembered per browser. After his OK: `LOOK="new"` in
    `_dev/site/build.py`, build, push (the old look stays available in the 👤 menu). Files: `_dev/look/`.
+   Added 22 Dec (owner's screenshot): dashboard "Most important" (at most 5 lines) + department tabs with counts, one line per return, each
+   month a button with its state; old late list folded. Waiting for his check on his real data before it becomes everyone's look.
 Done when (★): repo private; leak guard over full history = 0; rules tests pass; restore of one firm gives the same TB.
 
 ## M9 Books integrity ★
