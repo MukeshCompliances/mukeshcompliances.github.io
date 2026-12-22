@@ -117,6 +117,9 @@ Gaps
 Done when (★ measurable): per month, voucher count = Tally Day Book count (without cancelled / optional); IRN on 100% of
 invoices that have one in Tally's e-invoice report; e-way number on 100% of those in Tally's e-way register.
 
+7. 22 Dec (HANDOVER 97): 563 vouchers of one state sit in the other state's book (FY 2021-22 to 2025-26). Owner removes 107 with the app's button after a backup;
+   to build after his OK: the same "view / remove" list also for years before the linked Tally company starts (456 vouchers). Test: afterwards no Tally GUID is in both books.
+
 ## M2 Inventory & batch  (★ only after the M0 baseline exists)
 Gaps
 1. One cost per item = the costing method on that item in Tally ("Default" = average). Batch-wise value only for display.

@@ -714,3 +714,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   read-only plain requests with the same sign-in and rules. One state: no confirmed answer in 4 s → book + vouchers fetched directly; all states: `bkGetBook` / `bkGetBooks` / `bkGetVm` give up on the
   live read after 5 s and go the direct way (at once for the next 2 minutes). A note says the figures were fetched directly; code `[blocked]` = the browser / network lets nothing through.
   Only the Accounts books use it; saving still needs the live connection. Tests: books_open_test 23 passed, dash_tabs_test and session_test 0 failed. Not tested in his browser.
+- (97) 22-Dec-2026 `check.sh` run with the owner's two Data files: **COMPLETE** (145 passed, 0 failed, leak guard over the full history clean) — covers changes 91–96, which had been pushed
+  without it. The files also show: the second state's book holds 563 vouchers that belong to the first state (same Tally GUIDs; all saved on 9 Dec 2026, 14:00 IST; FY 2021-22 456,
+  2022-23 5, 2023-24 36, 2024-25 32, 2025-26 34; none in FY 2026-27; nothing wrong saved after 9 Dec). 107 of them are in the app's own "not in Tally — view / remove" list; the 456 of
+  FY 2021-22 are not, because the sync checks years from 2022-23 only. Nothing was removed: waiting for the owner. Both books: every voucher balances.
