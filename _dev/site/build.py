@@ -2,7 +2,7 @@
 """Builds the independent site (site/out/index.html) from the same index.html the Claude artifact uses."""
 import json, os, sys
 here=os.path.dirname(os.path.abspath(__file__))
-LOOK="old"  # what people see who have not chosen: "old" or "new"
+LOOK="new"  # what people see who have not chosen: "old" or "new"
 src=open(os.path.join(here,"..","index.html"),encoding="utf-8").read()
 cfg_path=os.path.join(here,"firebase_config.json")
 cfg=open(cfg_path).read() if os.path.exists(cfg_path) else '{"apiKey":"TEST","authDomain":"test.firebaseapp.com","projectId":"test"}'

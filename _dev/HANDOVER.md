@@ -718,3 +718,6 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   without it. The files also show: the second state's book holds 563 vouchers that belong to the first state (same Tally GUIDs; all saved on 9 Dec 2026, 14:00 IST; FY 2021-22 456,
   2022-23 5, 2023-24 36, 2024-25 32, 2025-26 34; none in FY 2026-27; nothing wrong saved after 9 Dec). 107 of them are in the app's own "not in Tally — view / remove" list; the 456 of
   FY 2021-22 are not, because the sync checks years from 2022-23 only. Nothing was removed: waiting for the owner. Both books: every voucher balances.
+- (98) 22-Dec-2026 Owner's OK: the new look is now everyone's look (`LOOK="new"` in `_dev/site/build.py`). The old look stays in the 👤 menu ("Old look") and is remembered per browser; people who
+  had already chosen keep their choice. Checked on phone + computer sizes: main site, a client portal with its own colour, switching both ways while signed in; dash_tabs, books_open and
+  session tests 0 failed; `check.sh` COMPLETE. The version before this = git branch `backup-2026-12-22-old-look-default`.
