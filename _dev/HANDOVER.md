@@ -690,4 +690,4 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   * Log out in one tab logs out the same ID in all tabs of that browser (`__site_outall`). `?sync=1` agent is exempt from all of this.
   * Test: `_dev/tests/session_test.py` (real Firebase sign-in library, mocked server, fake database, real browser restart): new site 0 failed, old site 8 failed.
   * Not done: after log-out Firestore's saved copy of the data stays in the browser (IndexedDB) — owner to decide (ROADMAP M8.6).
-    `check.sh` not run (needs the two Data files). Old version kept as git tag `backup-2026-12-22-before-session-fix`.
+    `check.sh` not run (needs the two Data files). Old version kept as git branch `backup-2026-12-22-before-session-fix`.
