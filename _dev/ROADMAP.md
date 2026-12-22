@@ -201,8 +201,18 @@ Gaps
 4. Split of the 2 MB file into modules — ★ only after M0 baseline and M3 comparison exist, so behaviour is provably unchanged.
 5. DONE 22 Dec 2026 — closed tab asks for the password again; idle log-out after sleep; log out in one tab = all tabs
    (HANDOVER 91, `_dev/tests/session_test.py`).
-6. Owner to decide: clear the browser's saved copy of the data at log-out (safer on a shared computer; each login then loads everything
+6. LATER (owner, 22 Dec 2026: "will do later") — clear the browser's saved copy of the data at log-out (safer on a shared computer; each login then loads everything
    again — slower and uses more of the free daily reads; unsent offline entries must be sent first).
+7. LATER (owner, 22 Dec 2026) — make the planning and source private (how, for L1.5 / item 1). Today anyone can open `_dev/…` on the site.
+   Do NOT just switch this repository to private: on GitHub Free that takes the website down.
+   a. New private repository (free) gets everything: `_dev`, rules, roadmap, tests, full history (= the backup).
+   b. This public repository keeps only what the browser needs: `index.html`, `404.html`, `manifest.json`, `icon.svg`, `.nojekyll`,
+      `law_updates.json`, `kb_extra.json`, `tally-bridge*`, `bill2tally/`. Address, logins and data stay the same.
+   c. Old history and branches of the public repository are cleared only after (a) is checked and the owner says yes.
+   d. `check.sh`, `CLAUDE.md` and the build are changed to build in the private repository and copy the result here; the daily
+      law-update task is pointed to the right place.
+   Done when: the site opens and signs in as before; `/_dev/ROADMAP.md` gives "not found"; the private copy has the full history.
+   Stays visible in any case: the code of `index.html` itself (every browser downloads it). Client data is guarded by login + Firestore rules.
 Done when (★): repo private; leak guard over full history = 0; rules tests pass; restore of one firm gives the same TB.
 
 ## M9 Books integrity ★

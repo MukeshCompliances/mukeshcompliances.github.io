@@ -691,3 +691,4 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   * Test: `_dev/tests/session_test.py` (real Firebase sign-in library, mocked server, fake database, real browser restart): new site 0 failed, old site 8 failed.
   * Not done: after log-out Firestore's saved copy of the data stays in the browser (IndexedDB) — owner to decide (ROADMAP M8.6).
     `check.sh` not run (needs the two Data files). Old version kept as git branch `backup-2026-12-22-before-session-fix`.
+- (92) 22-Dec-2026 Roadmap only: M8.6 (clear saved copy at log-out) marked LATER; M8.7 added — plan to move source and planning to a private repository.
