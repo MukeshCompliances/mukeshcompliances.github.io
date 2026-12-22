@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for n,w,h in(("m",390,844),("d",1366,900)):
         c=b.new_context(viewport={"width":w,"height":h},is_mobile=n=="m",has_touch=n=="m",timezone_id="Asia/Kolkata",locale="en-IN");c.route("**/*",route);c.add_init_script(SEED);calm(c);pg=c.new_page();er=[];pg.on("pageerror",lambda e:er.append(str(e)));pg.clock.set_system_time("2026-12-22T11:50:00Z")
-        login(pg,"?look=new");pg.wait_for_timeout(1500);pg.evaluate("document.querySelectorAll('#wnCard').forEach(e=>e.remove())");pg.evaluate(MK);pg.wait_for_timeout(500);J=pg.evaluate
+        login(pg,"?look=new");pg.wait_for_timeout(1500);pg.evaluate("document.querySelectorAll('#wnCard').forEach(e=>e.remove())");pg.evaluate(MK);pg.wait_for_timeout(500);pg.evaluate("document.querySelectorAll('#wnCard').forEach(e=>e.remove())");J=pg.evaluate
         ok(n+" tabs with counts",J("[...document.querySelectorAll('.dsT')].map(b=>b.dataset.g+b.querySelector('b').textContent).join()")=="nt1,gst32,tds8,it1,roc2,pf8")
         ok(n+" tab counts add up to all pending",J("[...document.querySelectorAll('.dsT b')].reduce((s,b)=>s+ +b.textContent,0)===dsPrio([]).length"))
         ok(n+" at most 5 important lines, notice first",J("document.querySelectorAll('.dsL').length")==5 and "DRC-01" in pg.inner_text(".dsL >> nth=0"))
