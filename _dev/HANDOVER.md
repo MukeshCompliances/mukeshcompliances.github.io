@@ -681,3 +681,13 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   The installer is built in the private repo and published to this repo's Releases (tag `bill2tally-vX.Y.Z`, asset
   `Bill2Tally-Setup.exe`) once the owner adds the RELEASES_TOKEN secret + RELEASES_REPO variable there.
 - (90) 21-Dec-2026 `/bill2tally/licences.json` — signed daily licence list read by Bill2Tally once a day (code ids, status, dates only; no client names). Replaced by the owner from the software's "Licence codes" page.
+- (91) 22-Dec-2026 Log-in life of a tab (site only: `_dev/site/shim.html`, `404.html`; the app source is unchanged). Owner reported: tab closed and
+  opened again = still signed in. Cause: the browser gives a re-opened tab its old sessionStorage (where Firebase keeps the login).
+  * Login is kept only for a real refresh: `pagehide` stamps `__site_left`; on load it counts only if the old page left as this one began
+    (gap < 3 s, not a back/forward/restore load). Phone tab dropped by the browser to save memory (`document.wasDiscarded`) also stays in.
+    `404.html` passes the stamp on, so a refresh on a client portal works. Copied tab, back to the site after leaving it = password again.
+  * Idle time is checked before activity is counted (after sleep the first mouse move used to revive the login); also checked when the tab is shown.
+  * Log out in one tab logs out the same ID in all tabs of that browser (`__site_outall`). `?sync=1` agent is exempt from all of this.
+  * Test: `_dev/tests/session_test.py` (real Firebase sign-in library, mocked server, fake database, real browser restart): new site 0 failed, old site 8 failed.
+  * Not done: after log-out Firestore's saved copy of the data stays in the browser (IndexedDB) — owner to decide (ROADMAP M8.6).
+    `check.sh` not run (needs the two Data files). Old version kept as git tag `backup-2026-12-22-before-session-fix`.

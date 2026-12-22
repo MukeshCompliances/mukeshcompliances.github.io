@@ -1,5 +1,8 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Portal</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
 /* client portals: /<name> opens the app with that firm's look (GitHub Pages serves this page for unknown paths) */
+/* a refresh passes through this page: tell the app it was a refresh, not a re-opened tab (see "__site_left" in the app) */
+(function(){try{var K="__site_left",l=+sessionStorage.getItem(K)||0,n=(performance.getEntriesByType("navigation")[0]||{}).type||"",g=Date.now()-performance.now()-l;
+if(document.wasDiscarded===true||(l&&n!=="back_forward"&&g<3000&&g>-120000)){addEventListener("pagehide",function(){sessionStorage.setItem(K,String(Date.now()))})}else sessionStorage.removeItem(K)}catch(e){}})();
 (function(){var p=(location.pathname.split("/").filter(Boolean)[0]||"").toLowerCase();if(/^[a-z0-9-]{2,30}$/.test(p)){var v=(location.search.match(/[?&]v=([^&]+)/)||[])[1]||String(Math.floor(Date.now()/120000));location.replace("/?f="+encodeURIComponent(p)+(v?"&v="+v:"")+location.hash)}else{location.replace("/")}})();
 </script></head><body style="font-family:system-ui,sans-serif;text-align:center;padding:40px;color:#555">खुल रहा है… / Opening…</body></html>

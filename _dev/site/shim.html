@@ -87,7 +87,7 @@ $g("fgGo").onclick=async()=>{const id=$g("fgId").value.trim().toLowerCase();if(!
   try{await auth.sendPasswordResetEmail(id);err("✅ लिंक "+id+" पर भेज दिया। ईमेल देखें (Spam भी)। / Link sent — check your email.",true)}catch(e){err(e&&e.code==="auth/user-not-found"?"यह ID नहीं मिली। / ID not found.":emsg(e))}};
 $g("sgOut").onclick=async()=>{await auth.signOut();location.reload()};
 $g("sgBtn").onclick=async()=>{$g("sgErr").textContent="";const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
-  try{await auth.signInWithPopup(pr)}catch(e){if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"))await auth.signInWithRedirect(pr);else $g("sgErr").textContent=emsg(e)}};
+  try{await auth.signInWithPopup(pr)}catch(e){if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment")){try{sessionStorage.setItem("__site_redir",String(Date.now()))}catch(x){}await auth.signInWithRedirect(pr)}else $g("sgErr").textContent=emsg(e)}};
 let fid=null,firm=null,isSuper=false,expired=false;
 const iso=()=>new Date().toISOString();
 const F=p=>"firms/"+fid+"/"+p;
@@ -96,7 +96,7 @@ const TRIAL_DAYS=30;
 const site=window.__site={invites:[],
   invite:async(email,role)=>{email=email.toLowerCase();await fs.doc(F("invites/"+email)).set({role,by:uid,at:iso()});await fs.collection("invidx").doc(email).set({fid,firm:firm&&firm.name||"",at:iso()})},
   uninvite:async email=>{email=email.toLowerCase();await fs.doc(F("invites/"+email)).delete();try{await fs.collection("invidx").doc(email).delete()}catch(e){}},
-  signOut:async()=>{try{localStorage.removeItem(IK)}catch(e){}await auth.signOut();location.reload()},email:null,firm:null,isSuper:false};
+  signOut:async()=>{try{localStorage.removeItem(IK);localStorage.setItem(OUTK,uid+"|"+Date.now());localStorage.removeItem(OUTK)}catch(e){}await auth.signOut();location.reload()},email:null,firm:null,isSuper:false};
 const daysLeft=f=>{if(!f||f.status!=="trial"||!f.trialEnds)return null;return Math.ceil((new Date(f.trialEnds).getTime()-Date.now())/864e5)};
 /* one-time move of the first owner's data (kept at the top level before firms existed) into their own firm. Copies only — nothing is deleted. */
 async function migrateLegacy(){let n=0;const cp=async(from,to)=>{const s=await fs.collection(from).get();for(const d of s.docs){await fs.doc(to+"/"+d.id).set(d.data());n++}return s.docs};
@@ -259,12 +259,18 @@ async function startCard(force){if(expired)return;try{if(myRole===null){const me
   o.querySelectorAll(".stGo").forEach(b=>b.onclick=async()=>{const x=S[+b.dataset.i];await close();x.go()});
   o.querySelectorAll(".stMk").forEach(b=>b.onclick=async()=>{try{await fs.doc(F("settings/onboard")).set({[b.dataset.k]:true},{merge:true})}catch(e){}startCard(true)})}
 /* auto log-out after 20 minutes without activity (shared across tabs) */
-const IDLE_MS=20*60*1000,WARN_MS=60*1000,IK="__site_last";
+const IDLE_MS=20*60*1000,WARN_MS=60*1000,IK="__site_last",OUTK="__site_outall";
 const touch=()=>{try{localStorage.setItem(IK,String(Date.now()))}catch(e){}idleStart.t=Date.now()};
-function idleStart(){if(SYNC_AGENT||idleStart.on)return;idleStart.on=true;touch();let last=0;const act=()=>{const n=Date.now();if(n-last>5000){last=n;touch();const w=$g("siteIdle");if(w)w.remove()}};
+const idleFor=()=>{let t=idleStart.t||0;try{t=Math.max(t,+localStorage.getItem(IK)||0)}catch(e){}return Date.now()-t};
+let idleGone=false;const idleOut=()=>{if(idleGone)return true;if(idleFor()<IDLE_MS)return false;idleGone=true;try{sessionStorage.setItem("__site_idleout","1")}catch(e){}document.documentElement.style.visibility="hidden";site.signOut().catch(()=>location.reload());return true};
+function idleStart(){if(SYNC_AGENT||idleStart.on)return;idleStart.on=true;touch();let last=0;
+  /* the idle time is checked BEFORE activity is counted: after the computer slept, the first mouse move must not keep the login alive */
+  const act=()=>{const n=Date.now();if(n-last>5000){if(idleOut())return;last=n;touch();const w=$g("siteIdle");if(w)w.remove()}};
   ["click","keydown","touchstart","scroll","mousemove"].forEach(ev=>window.addEventListener(ev,act,{passive:true,capture:true}));
-  setInterval(()=>{let t=idleStart.t;try{t=Math.max(t,+localStorage.getItem(IK)||0)}catch(e){}const idle=Date.now()-t;
-    if(idle>=IDLE_MS){try{sessionStorage.setItem("__site_idleout","1")}catch(e){}site.signOut();return}
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)idleOut()});window.addEventListener("pageshow",()=>idleOut());
+  /* log out in one tab = the same ID is logged out in every open tab of this browser */
+  window.addEventListener("storage",e=>{if(e.key===OUTK&&e.newValue&&e.newValue.split("|")[0]===uid){document.documentElement.style.visibility="hidden";auth.signOut().catch(()=>{}).then(()=>location.reload())}});
+  setInterval(()=>{if(idleOut())return;const idle=idleFor();
     if(idle>=IDLE_MS-WARN_MS&&!$g("siteIdle")){const w=document.createElement("div");w.id="siteIdle";w.style.cssText="position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:9500;background:#222;color:#fff;border-radius:12px;padding:12px 16px;font:14px system-ui,'Noto Sans Devanagari',sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);text-align:center;width:min(320px,90vw)";
       w.innerHTML="⏳ 1 मिनट में अपने-आप लॉग आउट हो जाएगा।<br><span style='font-size:12px'>You will be logged out in 1 minute.</span><br><button style='margin-top:8px;padding:8px 14px;border-radius:8px;border:0;background:#1a56db;color:#fff;cursor:pointer'>मैं यहीं हूँ / I'm here</button>";document.body.appendChild(w);w.querySelector("button").onclick=()=>{touch();w.remove()}}},15000)}
 /* provider adds a client: the firm is set up ahead (name, plan, parts). The client only signs up with that email — the firm opens ready, no approval step. */
@@ -360,11 +366,21 @@ async function superPanel(){let o=$g("sitePanel");if(!o){o=document.createElemen
 try{if(/[?&]v=\d+/.test(location.search))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
 /* many reloads in a short time (4 in 60 s) = log out, for safety */
 const RL="__site_rl";let rapid=false;try{if(sessionStorage.getItem("__site_okrl")){sessionStorage.removeItem("__site_okrl");throw 0}const now=Date.now();const L=JSON.parse(localStorage.getItem(RL)||"[]").filter(t=>now-t<60000);L.push(now);rapid=!SYNC_AGENT&&L.length>=4;localStorage.setItem(RL,JSON.stringify(rapid?[]:L))}catch(e){}
-auth.onAuthStateChanged(u=>{if(u&&rapid){rapid=false;try{localStorage.removeItem(IK);sessionStorage.setItem("__site_idleout","rl")}catch(e){}auth.signOut();return}
+/* A closed tab must ask for the password again. The browser gives a re-opened tab ("reopen closed tab", "continue where you left off", a restarted
+   phone browser) its old session back, so the login is kept only for a real refresh: the old page left just as this one began to load. */
+const LEFT="__site_left";let closedTab=!SYNC_AGENT;
+try{const nav=(performance.getEntriesByType("navigation")[0]||{}).type||"",left=+sessionStorage.getItem(LEFT)||0,redir=+sessionStorage.getItem("__site_redir")||0,gap=Date.now()-performance.now()-left;
+  sessionStorage.removeItem(LEFT);sessionStorage.removeItem("__site_redir");
+  if(document.wasDiscarded===true||(redir&&Date.now()-redir<600000)||(left&&nav!=="back_forward"&&gap<3000&&gap>-120000))closedTab=false}catch(e){}
+window.addEventListener("pagehide",()=>{try{sessionStorage.setItem(LEFT,String(Date.now()))}catch(e){}});
+window.addEventListener("pageshow",e=>{if(e.persisted)try{sessionStorage.removeItem(LEFT)}catch(x){}});
+let closedMsg=false;
+auth.onAuthStateChanged(u=>{const wasClosed=closedTab;closedTab=false;if(u&&wasClosed){closedMsg=true;auth.signOut();return}
+  if(u&&rapid){rapid=false;try{localStorage.removeItem(IK);sessionStorage.setItem("__site_idleout","rl")}catch(e){}auth.signOut();return}
   let stale=false;try{const t=+localStorage.getItem(IK)||0;stale=!SYNC_AGENT&&!!u&&t>0&&Date.now()-t>IDLE_MS}catch(e){}
   if(u&&stale){try{localStorage.removeItem(IK);sessionStorage.setItem("__site_idleout","1")}catch(e){}auth.signOut();return}
   if(u){clearTimeout(admit.wd);admit.wd=setTimeout(()=>{if($g("siteGate").style.display!=="none"&&/Signing in/.test($g("sgMsg").textContent)){gate.out=true;gate("⏳ लॉगिन में बहुत देर लग रही है।<br>इस साइट के <b>बाक़ी खुले टैब बंद</b> करें, फिर नीचे वाला बटन दबाकर दोबारा लॉगिन करें।<br><span style='font-size:12px'>Signing in is taking too long. Close the site's other open tabs, then use the button below and sign in again.</span><br><span style='font-size:11px;color:#999'>["+step+(navigator.onLine?"":" · offline")+"]</span>","",false)}},25000);
-    admit(u).catch(e=>{gate.out=true;gate("⚠ अंदर नहीं जा पाए / Could not open<br><span style='font-size:12px'>"+escB((e&&(e.code||e.message))||"error")+"</span>","",false)})}else{let io=false;try{io=sessionStorage.getItem("__site_idleout");if(io!=="1"&&io!=="rl")io=false}catch(e){}view("In");gate(LOGIN_MSG,io==="rl"?"🔒 पेज बार-बार रिफ्रेश हुआ, इसलिए सुरक्षा के लिए लॉग आउट कर दिया गया। दोबारा लॉगिन करें। / Logged out for safety after repeated page reloads.":io?"⏳ 20 मिनट कोई हलचल नहीं थी, इसलिए लॉग आउट कर दिया गया। दोबारा लॉगिन करें। / Logged out after 20 minutes of no activity.":"",true)}});
+    admit(u).catch(e=>{gate.out=true;gate("⚠ अंदर नहीं जा पाए / Could not open<br><span style='font-size:12px'>"+escB((e&&(e.code||e.message))||"error")+"</span>","",false)})}else{let io=false;try{io=sessionStorage.getItem("__site_idleout");if(io!=="1"&&io!=="rl")io=false}catch(e){}view("In");const cm=closedMsg;closedMsg=false;gate(LOGIN_MSG,cm?"🔒 टैब बंद हुआ था, इसलिए सुरक्षा के लिए लॉग आउट कर दिया गया। दोबारा लॉगिन करें। / The tab was closed, so you were logged out for safety. Sign in again.":io==="rl"?"🔒 पेज बार-बार रिफ्रेश हुआ, इसलिए सुरक्षा के लिए लॉग आउट कर दिया गया। दोबारा लॉगिन करें। / Logged out for safety after repeated page reloads.":io?"⏳ 20 मिनट कोई हलचल नहीं थी, इसलिए लॉग आउट कर दिया गया। दोबारा लॉगिन करें। / Logged out after 20 minutes of no activity.":"",true)}});
 auth.getRedirectResult().catch(e=>{$g("sgErr").textContent=(e&&e.message)||""});
 /* file store: files are split into parts inside Firestore (no paid storage needed) */
 const toB64=async blob=>{const u=new Uint8Array(await blob.arrayBuffer());let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};

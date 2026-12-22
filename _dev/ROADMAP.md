@@ -199,6 +199,10 @@ Gaps
 3a. One Firestore rules batch (owner pastes the whole text once — he dislikes repeated pastes): services gating in rules,
     audit log (C5.1), firm deletion, client upload link (C6.3).
 4. Split of the 2 MB file into modules — ★ only after M0 baseline and M3 comparison exist, so behaviour is provably unchanged.
+5. DONE 22 Dec 2026 — closed tab asks for the password again; idle log-out after sleep; log out in one tab = all tabs
+   (HANDOVER 91, `_dev/tests/session_test.py`).
+6. Owner to decide: clear the browser's saved copy of the data at log-out (safer on a shared computer; each login then loads everything
+   again — slower and uses more of the free daily reads; unsent offline entries must be sent first).
 Done when (★): repo private; leak guard over full history = 0; rules tests pass; restore of one firm gives the same TB.
 
 ## M9 Books integrity ★
