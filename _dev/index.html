@@ -5422,10 +5422,20 @@ function bkNoEmpty(o){if(!o||typeof o!=="object"||Array.isArray(o))return o;cons
 function bkLoadLocal(){const s=bkLocal();bk.book=s.books[bk.pid]||null;bk.vm={};for(const k in s.vm){const d=s.vm[k];if(d.pid===bk.pid&&d.fy===bk.fy)bk.vm[k]=d}renderBk()}
 function bkOpen(pid,fy){bk.un.forEach(u=>{try{u()}catch(e){}});bk.un=[];bk.pid=pid;bk.fy=fy;bk.book=null;bk.vm={};bk.led="";
   if(!pid){renderBk();return}
-  if(mode!=="db"){bkLoadLocal();return}
-  bk.loading=true;renderBk();
-  bk.un.push(appDb.collection("bk_books").doc(pid).onSnapshot(d=>{bk.book=d.exists?d.data():null;bk.loading=false;renderBk()},()=>{bk.loading=false;renderBk()}));
-  bk.un.push(appDb.collection("bk_vm").where("pid","==",pid).where("fy","==",fy).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());bk.vm=m;renderBk()},()=>{}))}
+  bk.loadErr="";bk.vmErr="";if(mode!=="db"){bkLoadLocal();return}
+  bk.loading=true;renderBk();const late=setTimeout(()=>{if(bk.pid===pid&&bk.loading){bk.loading=false;bk.loadErr="unavailable";renderBk()}},20000);
+  bk.un.push(()=>clearTimeout(late));
+  bk.un.push(appDb.collection("bk_books").doc(pid).onSnapshot(d=>{if(!d.exists&&d.metadata&&d.metadata.fromCache)return;/* nothing saved here yet: wait for the server */clearTimeout(late);bk.loadErr="";bk.book=d.exists?d.data():null;bk.loading=false;renderBk()},e=>{clearTimeout(late);bk.loadErr=(e&&e.code)||"error";bk.loading=false;renderBk()}));
+  bk.un.push(appDb.collection("bk_vm").where("pid","==",pid).where("fy","==",fy).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());bk.vm=m;bk.vmErr="";renderBk()},e=>{bk.vmErr=(e&&e.code)||"error";renderBk()}))}
+/* a read: tried again once after a short wait; an answer that only comes from this browser's empty store counts as "could not reach the data" */
+async function bkTry(f){const once=async()=>{const x=await f();if(x&&x.metadata&&x.metadata.fromCache&&(x.docs?!x.docs.length:!x.exists))throw{code:"unavailable"};return x};try{return await once()}catch(e){await new Promise(r=>setTimeout(r,1500));return once()}}
+/* why the books did not open, in plain words — never "not started" when the data could not be read */
+function bkErrHtml(c){const w=/resource-exhausted|quota/i.test(c)?bt("आज की Firebase की मुफ़्त सीमा पूरी हो गई है। डेटा सुरक्षित है; सीमा दोपहर लगभग 12:30–1:30 बजे फिर से शुरू होती है।","Today's free Firebase limit is used up. The data is safe; the limit starts again at about 12:30–1:30 pm India time."):/permission|unauth/i.test(c)?bt("इस ID को ये किताबें पढ़ने की अनुमति नहीं मिली। एक बार लॉग आउट करके दोबारा लॉगिन करें।","This ID was not allowed to read these books. Log out once and sign in again."):bt("इंटरनेट या Firebase से जुड़ नहीं पाया। डेटा सुरक्षित है।","Could not reach the internet or Firebase. The data is safe.");
+  return `<div class="empty" id="bkErr"><b>${esc(bt("किताबें खुल नहीं पाईं","The books could not be opened"))}</b><br>${esc(w)}<br><span style="font-size:12px">[${esc(c)}]</span><br><br><button class="btn" id="bkAgain">${esc(bt("दोबारा कोशिश करें","Try again"))}</button></div>`}
+/* books that do exist in this firm, shown when the chosen client has none (client added again, other GSTIN …) */
+async function bkFoundList(){const box=$("#bkFound");if(!box||mode!=="db")return;const pid=bk.pid;try{const q=await bkTry(()=>appDb.collection("bk_books").get());if(bk.pid!==pid||!document.body.contains(box))return;const L=q.docs.map(d=>[d.id,d.data()||{}]).filter(x=>!x[1].del);
+  box.innerHTML=L.length?`<div style="margin:14px 0 6px">${esc(bt("इस फ़र्म में ये किताबें मौजूद हैं — खोलने के लिए दबाएँ:","These books exist in this firm — press to open:"))}</div>`+L.map(([id,b])=>`<button class="btn ghost bkFo" data-id="${esc(id)}" style="margin:3px">${esc(b.name||id)}${b.gstin?" — "+esc(b.gstin):""}</button>`).join(""):`<div style="margin-top:12px">${esc(bt("इस ID की फ़र्म में अभी कोई किताब नहीं है। किताबें किसी दूसरी ID से बनी हों तो उसी से लॉगिन करें।","There are no books in this ID's firm. If they were made with another ID, sign in with that one."))}</div>`;
+  box.querySelectorAll(".bkFo").forEach(b=>b.onclick=()=>bkOpen(b.dataset.id,bk.fy))}catch(e){if(document.body.contains(box)&&bk.pid===pid){bk.loadErr=e.code||e.message||"error";renderBk()}}}
 /* ---- derived data ---- */
 function bkL(){const L=(bk.book&&bk.book.L)||{};return Object.keys(L).filter(id=>!L[id].del).map(id=>Object.assign({id},L[id]))}
 function bkV(){const all={};for(const k in bk.vm){const v=bk.vm[k].v||{};for(const id in v){const x=v[id];if(!all[id]||(x.at||"")>(all[id].at||"")||((x.at||"")===(all[id].at||"")&&all[id].del&&!x.del))all[id]=Object.assign({id,doc:k},x)}}
@@ -5447,7 +5457,8 @@ function renderBk(){const el=$("#bk");if(!el||el.hidden)return;
   let h=`<h2 style="margin:4px 0 10px">${esc(t("navBk"))}</h2><div class="filters"><select id="bkP"><option value="">${esc(bt("— ग्राहक चुनें —","— Choose client —"))}</option>${bkPartyOpts()}</select><select id="bkFy">${bkFyOpts()}</select></div>`;
   if(!bk.pid){el.innerHTML=h+`<div class="empty">${esc(bt("जिस ग्राहक का हिसाब रखना है, उसे ऊपर से चुनें।","Choose the client whose books you want to keep."))}</div>`;bkWire();return}
   if(bk.loading){el.innerHTML=h+`<div class="empty">${esc(t("loading"))}</div>`;bkWire();return}
-  if(!bk.book){el.innerHTML=h+`<div class="empty">${esc(bt("इस ग्राहक की किताबें अभी शुरू नहीं हुईं।","Books for this client have not been started yet."))}<br><br>${bkCan()?`<button class="btn" id="bkStart">📒 ${esc(bt("किताबें शुरू करें","Start books"))}</button>`:""}</div>`;bkWire();return}
+  if(!bk.book&&bk.loadErr){el.innerHTML=h+bkErrHtml(bk.loadErr);bkWire();$("#bkAgain").onclick=()=>bkOpen(bk.pid,bk.fy);return}
+  if(!bk.book){setTimeout(bkFoundList,0);el.innerHTML=h+`<div class="empty">${esc(bt("इस ग्राहक की किताबें अभी शुरू नहीं हुईं।","Books for this client have not been started yet."))}<br><br>${bkCan()?`<button class="btn" id="bkStart">📒 ${esc(bt("किताबें शुरू करें","Start books"))}</button>`:""}<div id="bkFound"></div></div>`;bkWire();return}
   const R=bkReport(),tabs=[["home",bt("डैशबोर्ड","Dashboard")],["day",bt("डे बुक","Day Book")],["led",bt("लेजर","Ledger")],["tb",bt("ट्रायल बैलेंस","Trial Balance")],["pl",bt("लाभ-हानि","Profit & Loss")],["bs",bt("बैलेंस शीट","Balance Sheet")],["gst",bt("GST रिपोर्ट","GST returns")],["out",bt("लेना-देना","Outstanding")],["stk",bt("📦 स्टॉक","📦 Stock")],["mst",bt("लेजर सूची","Ledgers")]];
   h+=`<div class="bkWrap">${bkMenu(tabs)}<div class="bkMain">`;
   if(R.opDiff&&bk.tab!=="day")h+=`<div class="warn">${esc(bt("ओपनिंग बैलेंस में फ़र्क़: ","Difference in opening balances: "))}${bkDC(R.opDiff)}</div>`;
@@ -6283,8 +6294,8 @@ async function bkConsLoad(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
       nx.nar="["+sc+"] "+(x.nar||"");V[id+":"+vid]=nx})});
   return{book:{pid,name:(books[use[0]]&&books[use[0]].name)||"",gstin:"",st:(books[use[0]]&&books[use[0]].st)||"",L,I,cs,info:(books[use[0]]&&books[use[0]].info)||{}},vm:{cons:{pid,fy,v:V}},info:{use:use.map(id=>({id,g:books[id].gstin||"",n:books[id].name||""})),skipped,notStarted,ibSales:r2(ibSales),ibN,pan}}}
 {const _o=bkOpen;bkOpen=function(pid,fy){bk.cons=!!(pid&&/~(ALL|GST)(~|$)/.test(pid));bk.consGst=!!(pid&&/~GST~/.test(pid));if(!bk.cons)return _o(pid,fy);
-  bk.un.forEach(u=>{try{u()}catch(e){}});bk.un=[];bk.pid=pid;bk.fy=fy;bk.book=null;bk.vm={};bk.led="";bk.loading=true;if(bk.consGst)bk.tab="gst";else if(["gst","reg"].includes(bk.tab))bk.tab="home";renderBk();
-  bkConsLoad(pid,fy).then(r=>{if(bk.pid!==pid)return;bk.loading=false;bk.consInfo=r.info;bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;renderBk()}).catch(()=>{bk.loading=false;renderBk()})}}
+  bk.un.forEach(u=>{try{u()}catch(e){}});bk.un=[];bk.pid=pid;bk.fy=fy;bk.book=null;bk.vm={};bk.led="";bk.loading=true;bk.loadErr="";bk.vmErr="";if(bk.consGst)bk.tab="gst";else if(["gst","reg"].includes(bk.tab))bk.tab="home";renderBk();
+  bkConsLoad(pid,fy).then(r=>{if(bk.pid!==pid)return;bk.loading=false;bk.consInfo=r.info;const E=r.info.errs||[];bk.loadErr=!r.info.use.length&&E.length?E[0].code:"";bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;renderBk()}).catch(e=>{if(bk.pid!==pid)return;bk.loading=false;bk.loadErr=(e&&(e.code||e.message))||"error";renderBk()})}}
 {const _m=bkMenu;bkMenu=function(tabs){let h=_m(tabs);if(!bk.cons)return h;return h.replace(/<button class="bkTab[^"]*" data-t="gst">[\s\S]*?<\/button>/,"").replace(/<button class="bkMk" data-k="tally">[\s\S]*?<\/button>/,"")}}
 {const _t=bkTab;bkTab=function(R){if(!bk.cons)return _t(R);const I=bk.consInfo||{};
   const ib=R.L.filter(l=>l.ib),ibNet=r2(ib.reduce((s,l)=>s+(R.B[l.id]||0),0));
@@ -6350,10 +6361,10 @@ const bkOwnGstins=()=>bk.cons?((bk.consInfo&&bk.consInfo.use)||[]).map(m=>m.g).f
     if(v.t==="sales"){bOut+=tv;nOut++}else if(v.t==="cn"){bOut-=tv}else if(v.t==="purch"){bIn+=tv;nIn++}else if(v.t==="dn"){bIn-=tv}});
   R.bOut=r2(bOut);R.bIn=r2(bIn);R.nOut=nOut;R.nIn=nIn;return R}}
 /* the cons loader no longer drops branch bills: rebuild without that step */
-bkConsLoad=async function(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
+bkConsLoad=async function(pid,fy){const ids=bkConsMembers(pid),books={},vms={},errs=[];
   if(mode!=="db"){const s0=bkLocal();ids.forEach(id=>{if(s0.books[id])books[id]=s0.books[id];vms[id]={};for(const k in s0.vm){const d=s0.vm[k];if(d.pid===id&&d.fy>=fy&&d.fy<=Math.max(fy,bk.fyTo||0))vms[id][k]=d}})}
-  else await Promise.all(ids.map(async id=>{try{const d=await appDb.collection("bk_books").doc(id).get();if(d.exists)books[id]=d.data()}catch(e){}
-    try{const yrs=[];for(let y=fy;y<=Math.max(fy,bk.fyTo||0)&&yrs.length<10;y++)yrs.push(y);const q=await appDb.collection("bk_vm").where("pid","==",id).where("fy","in",yrs).get();vms[id]={};q.docs.forEach(x=>vms[id][x.id]=x.data())}catch(e){vms[id]={}}}));
+  else await Promise.all(ids.map(async id=>{const G=(bkUnits(bkPidParts(id).pid).find(u=>u.id===id)||{}).gstin||"";let pid0=id;try{let d=await bkTry(()=>appDb.collection("bk_books").doc(id).get());if(!d.exists&&G){/* books kept under an older client id: find them by GSTIN */const q=await bkTry(()=>appDb.collection("bk_books").where("gstin","==",G).get());const f=q.docs.find(x=>!(x.data()||{}).del);if(f){d=f;pid0=f.id}}if(d.exists)books[id]=d.data()}catch(e){errs.push({id,g:G,code:e.code||e.message||"error"})}
+    try{const yrs=[];for(let y=fy;y<=Math.max(fy,bk.fyTo||0)&&yrs.length<10;y++)yrs.push(y);const q=await bkTry(()=>appDb.collection("bk_vm").where("pid","==",pid0).where("fy","in",yrs).get());vms[id]={};q.docs.forEach(x=>vms[id][x.id]=x.data())}catch(e){vms[id]={};errs.push({id,g:G,v:1,code:e.code||e.message||"error"})}}));
   window.__consRaw={pid,fy,books,vms};
   const use=ids.filter(id=>books[id]),notStarted=ids.filter(id=>!books[id]),L={},I={},map={},imap={},cs={},tcs={},tcsN={},tcsIA={},V={},src={};
   use.forEach(id=>{const B=books[id];map[id]={};imap[id]={};
@@ -6367,7 +6378,7 @@ bkConsLoad=async function(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
     Object.keys(all).forEach(vid=>{const x=all[vid];if(x.del||!x.d)return;const nx=JSON.parse(JSON.stringify(x));nx.ln=(x.ln||[]).map(y=>({l:map[id][y.l]||"c:?",a:y.a}));
       if(nx.gst){nx.gst.party=map[id][x.gst.party];nx.gst.items=(x.gst.items||[]).map(y=>Object.assign({},y,{l:map[id][y.l],it:y.it?imap[id][y.it]:undefined}))}if(x.inv)nx.inv=x.inv.map(y=>Object.assign({},y,{it:imap[id][y.it]})).filter(y=>y.it);if(x.bat)nx.bat=x.bat.map(y=>Object.assign({},y,{it:imap[id][y.it]})).filter(y=>y.it);if(x.bw)nx.bw=x.bw.map(y=>Object.assign({},y,{l:map[id][y.l]}));nx.nar="["+sc+"] "+(x.nar||"");V[id+":"+vid]=nx})});
   const first=books[use[0]]||{};
-  return{book:{pid,name:first.name||"",gstin:"",st:first.st||"",L,I,cs,tcs:(()=>{const o={};Object.keys(tcs).forEach(d=>{if(tcsN[d]===use.length)o[d]=tcs[d]});return o})(),tcsI:bkTcsIPack(tcsIA,use.length),info:first.info||{},SGL:[...new Set(use.flatMap(id=>books[id].SGL||[]))],hsnDef:(use.map(id=>books[id].hsnDef).find(Boolean)||""),misHist:(use.map(id=>books[id].misHist).find(Boolean)||null),ys:(use.map(id=>+books[id].ys).find(Boolean)||0),fy0:Math.min(...use.map(id=>+books[id].fy0||9999))<9999?Math.min(...use.map(id=>+books[id].fy0||9999)):0},vm:{cons:{pid,fy,v:V}},info:{src,use:use.map(id=>({id,g:books[id].gstin||"",n:books[id].name||"",biz:(bkUnits(bkPidParts(id).pid).find(u=>u.id===id)||{}).biz||""})),skipped:[],notStarted,gst:/~GST~/.test(pid)}}};
+  return{book:{pid,name:first.name||"",gstin:"",st:first.st||"",L,I,cs,tcs:(()=>{const o={};Object.keys(tcs).forEach(d=>{if(tcsN[d]===use.length)o[d]=tcs[d]});return o})(),tcsI:bkTcsIPack(tcsIA,use.length),info:first.info||{},SGL:[...new Set(use.flatMap(id=>books[id].SGL||[]))],hsnDef:(use.map(id=>books[id].hsnDef).find(Boolean)||""),misHist:(use.map(id=>books[id].misHist).find(Boolean)||null),ys:(use.map(id=>+books[id].ys).find(Boolean)||0),fy0:Math.min(...use.map(id=>+books[id].fy0||9999))<9999?Math.min(...use.map(id=>+books[id].fy0||9999)):0},vm:{cons:{pid,fy,v:V}},info:{src,errs,use:use.map(id=>({id,g:books[id].gstin||"",n:books[id].name||"",biz:(bkUnits(bkPidParts(id).pid).find(u=>u.id===id)||{}).biz||""})),skipped:[],notStarted,gst:/~GST~/.test(pid)}}};
 /* P&L with internal transfers on their own lines */
 function bkPlHtml(R){const line=(a,b,bo,c)=>`<tr${c?` style="background:${c}"`:""}>${bkTd(esc(a),0,bo)}${bkTd(bkN(b),1,bo)}</tr>`,grp=(g,sign)=>R.G(g).filter(l=>Math.abs(R.B[l.id]||0)>=0.005).map(l=>`<tr class="bkLg" data-id="${esc(l.id)}" style="cursor:pointer">${bkTd("&nbsp;&nbsp;"+esc(l.n))}${bkTd(bkN(sign*(R.B[l.id]||0)),1)}</tr>`).join("");
   const tr="#f3f0ff",rows=[`<tr><td colspan="2" style="padding:6px;font-weight:700">${esc(bt("ट्रेडिंग खाता","Trading Account"))}</td></tr>`,line(bt("बिक्री (बाहर)","Sales (outside)"),r2(R.sales-R.bOut),1),grp("sales",-1)];
@@ -7471,7 +7482,7 @@ function bkSetSpan(f,t,lf){const y0=bkFy0();let a=bkFyOfD(lf&&lf<f?lf:f),b=bkFyO
   bk._fyShow=Math.max(bkFyOfD(f),y0||0);if(need){bk.fyTo=b>a?b:0;bkOpen(bk.pid,a);bk.per={fy:a,pid:bk.pid,f,t};const fy=$("#bkFy");if(fy&&[...fy.options].some(o=>+o.value===bk._fyShow))fy.value=String(bk._fyShow)}else{bk.per={fy:bk.fy,pid:bk.pid,f,t};renderBk()}}
 {const _o=bkOpen;bkOpen=function(pid,fy){const keepTo=bk.fyTo&&bk.fyTo>fy?bk.fyTo:0;_o(pid,fy);bk.fyTo=keepTo;
   if(keepTo&&pid&&mode==="db"&&bk.un.length>1){try{bk.un[bk.un.length-1]()}catch(e){}bk.un.pop();const yrs=[];for(let y=fy;y<=keepTo&&yrs.length<10;y++)yrs.push(y);
-    bk.un.push(appDb.collection("bk_vm").where("pid","==",pid).where("fy","in",yrs).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());bk.vm=m;renderBk()},()=>{}))}}}
+    bk.un.push(appDb.collection("bk_vm").where("pid","==",pid).where("fy","in",yrs).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());bk.vm=m;bk.vmErr="";renderBk()},e=>{bk.vmErr=(e&&e.code)||"error";renderBk()}))}}}
 {const _w=bkWire;bkWire=function(){_w();const f=$("#bkFy");if(f){const on=f.onchange;f.onchange=function(){bk.fyTo=0;bk.per=null;bk._fyShow=+f.value;bk._lyK="";return on&&on.apply(this,arguments)}}}}
 /* the year shown in the dropdown is the year of the Period, not the earlier year loaded behind it for comparisons */
 function bkFyShown(){if(bk.per&&bk.per.pid===bk.pid&&bk.per.f){const y=bkFyOfD(bk.per.f),y0=bkFy0();return y0&&y<y0?y0:y}return bk._fyShow||bk.fy}
@@ -7787,7 +7798,7 @@ function bkFqAttUI(V){const box=$("#fqBox");if(!box||$("#fqAtt"))return;bk._fqAt
 
 /* bk40: the all-states view opens at once from what was loaded before in this session, then refreshes from the server behind */
 {const _cl=bkConsLoad;bkConsLoad=function(pid,fy){const k=pid+"|"+fy+"|"+(bk.fyTo||0),C=window.__consC||(window.__consC={}),c=C[k];
-  const fresh=_cl(pid,fy).then(r=>{C[k]={r,at:Date.now()};if(c&&bk.pid===pid&&bk.fy===fy){bk.consInfo=r.info;bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;renderBk()}return r});
+  const fresh=_cl(pid,fy).then(r=>{const E=r.info.errs||[];if(E.length||!r.info.use.length){/* a failed or empty read never replaces good figures and is never remembered */if(c&&E.length&&bk.pid===pid&&bk.fy===fy&&bk.book){bk.consInfo=Object.assign({},bk.consInfo,{errs:E.map(x=>Object.assign({old:1},x))});renderBk();return r}if(E.length)return r;delete C[k]}else C[k]={r,at:Date.now()};if(c&&bk.pid===pid&&bk.fy===fy){bk.consInfo=r.info;bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;renderBk()}return r});
   return c?Promise.resolve(c.r):fresh}}
 
 /* bk41: charts drawn the professional way (validated colour-blind-safe palette, thin marks with rounded data ends, recessive grid,
@@ -9585,7 +9596,7 @@ async function tlConsSync(){if(!bk.cons||!bk.consInfo||tlConsSync.busy||tlState.
       try{await tlSync(false);any=true;msgs.push((STATES[(B.gstin||"").slice(0,2)]||B.gstin||id)+": "+(tlState.ok?"✔":"✖ "+(tlState.msg||"")))}catch(e){msgs.push(id+": ✖")}
       finally{Object.assign(bk,save);bk._noRender=false}}}
   finally{tlConsSync.busy=false}
-  if(any&&bk.pid===pid0&&bk.fy===fy0){try{const C=window.__consC;if(C)Object.keys(C).forEach(x=>{if(x.startsWith(pid0+"|"))delete C[x]});const r=await bkConsLoad(pid0,fy0);if(bk.pid===pid0&&bk.fy===fy0){bk.consInfo=r.info;bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;bk._colC=null;renderBk();toast("🔄 Tally: "+msgs.join(" · "))}}catch(e){console.warn(e)}}}
+  if(any&&bk.pid===pid0&&bk.fy===fy0){try{const C=window.__consC;if(C)Object.keys(C).forEach(x=>{if(x.startsWith(pid0+"|"))delete C[x]});const r=await bkConsLoad(pid0,fy0);if(bk.pid===pid0&&bk.fy===fy0&&r.info.use.length){bk.consInfo=r.info;bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;bk._colC=null;renderBk();toast("🔄 Tally: "+msgs.join(" · "))}}catch(e){console.warn(e)}}}
 {let done="";const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);try{if(bk.cons&&bk.consInfo&&!bk._noRender&&done!==bk.pid+"|"+bk.fy){done=bk.pid+"|"+bk.fy;setTimeout(tlConsSync,3000)}}catch(e){}}}
 setInterval(()=>{try{if(bk.cons&&bk.consInfo)tlConsSync()}catch(e){}},TL_EVERY);
 
@@ -10337,6 +10348,9 @@ async function tlFixLink(){const B=bk.book;if(!B||!B.tl||!B.gstin)return false;c
 {const _c=bkGstChecks;bkGstChecks=function(D,C,H){const out=_c.apply(this,arguments);try{const E=out.find(x=>x.k==="ewb");if(E){const any=bkV().some(v=>v.gst&&v.gst.x&&(v.gst.x.ewb||v.gst.x.veh));const tl=!!(bk.book&&bk.book.tl&&bk.book.tl.co);
   if(tl&&!any)E.title=bt("ई-वे बिल नंबर Tally से अभी नहीं आए — अगले sync में मिलेंगे; तब तक ये बिल जाँच में दिखेंगे (₹50,000 से ऊपर के माल के बिल)","E-way bill numbers have not come from Tally yet — they arrive with the next sync; until then these goods invoices over ₹50,000 are listed")}}catch(e){}return out}}
 
+/* part of the books could not be read: say so above the figures, instead of showing smaller totals as if they were complete */
+{const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);const el=$("#bk");if(!el||el.hidden||!bk.book||bk.loading)return;const E=bk.cons?((bk.consInfo||{}).errs||[]):bk.vmErr?[{v:1,g:bk.book.gstin||"",code:bk.vmErr}]:[];if(!E.length)return;
+  const w=document.createElement("div");w.id="bkPart";w.className="warn bkWarn";w.style.cssText="margin:0 0 10px;background:var(--red-soft);color:var(--red)";w.innerHTML=esc(E[0].old?bt("⚠ ताज़ा आँकड़े नहीं आ पाए — पिछले आँकड़े दिख रहे हैं: ","⚠ The latest figures could not be read — showing the earlier ones: ")+[...new Set(E.map(x=>x.g||""))].join(", "):bt("⚠ आँकड़े अधूरे हैं — यह हिस्सा पढ़ा नहीं जा सका: ","⚠ Figures are incomplete — this part could not be read: ")+[...new Set(E.map(x=>(x.g||"")+(x.v?bt(" के वाउचर"," vouchers"):bt(" की किताबें"," books"))))].join(", "))+` <span style="font-size:12px">[${esc(E[0].code)}]</span> <button class="btn ghost" style="padding:4px 10px;margin-left:8px">${esc(bt("दोबारा कोशिश करें","Try again"))}</button>`;w.querySelector("button").onclick=()=>bkOpen(bk.pid,bk.fy);const f=el.querySelector(".filters");f?f.after(w):el.prepend(w)}}
 paintStatic();render();init();
 </script>
 </body>

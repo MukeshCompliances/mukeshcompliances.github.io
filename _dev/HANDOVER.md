@@ -703,3 +703,9 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Fee estimates corrected in both looks (`dsAmt`, `dsFee`): GSTR-1 / 3B stop at ₹10,000, GSTR-4 / CMP at ₹2,000; TDS deposit shows 1.5% a month interest (it wrongly showed
   s.234E ₹200/day, which is for the TDS return); DPT-3 / ADT-1 "up to 12 times the normal fee" (₹100/day is only AOC-4 / MGT-7); DIR-3 and MSME no per-day figure.
   Test: `_dev/tests/dash_tabs_test.py` 26 passed, 0 failed (made-up data, phone + computer). `check.sh` not run (Data files needed).
+- (95) 22-Dec-2026 Accounts showed "Books for this client have not been started yet" for an existing client (all states together). The owner's exact cause is not known yet; found in the
+  code: every failed read (no connection, refusal, daily limit) was swallowed and shown as "not started", and a failed or empty result was kept in the cache (`__consC`), so opening again
+  stayed empty. Now (both looks): `bkTry` (second try; an empty answer from this browser's own store = not reached), `bkErrHtml` (reason in words + code + Try again), a failed read never
+  replaces good figures and is never cached, a red line when one state's books or vouchers are missing from the totals (`#bkPart`), books found by GSTIN when the client id changed
+  (all-states view), and `bkFoundList` = the books that do exist in this firm when the chosen client has none. "Start books" shows only after the server has answered.
+  Test: `_dev/tests/books_open_test.py` 14 passed, 0 failed (old site fails it). `check.sh` not run (Data files needed). Next: ask the owner for the text / [code] now on the screen.
