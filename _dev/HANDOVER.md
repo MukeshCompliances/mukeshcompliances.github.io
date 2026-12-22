@@ -709,3 +709,8 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   replaces good figures and is never cached, a red line when one state's books or vouchers are missing from the totals (`#bkPart`), books found by GSTIN when the client id changed
   (all-states view), and `bkFoundList` = the books that do exist in this firm when the chosen client has none. "Start books" shows only after the server has answered.
   Test: `_dev/tests/books_open_test.py` 14 passed, 0 failed (old site fails it). `check.sh` not run (Data files needed). Next: ask the owner for the text / [code] now on the screen.
+- (96) 22-Dec-2026 After (95) the owner's screen stayed on "Loading…" (one state). Firebase answers a plain public request from outside, so neither an outage nor the daily limit; the live
+  connection in his browser hangs (as on 26 Nov). Cause in his browser not confirmed (another tab holding the connection, extension, antivirus). New: `window.__siteRest` in the shim =
+  read-only plain requests with the same sign-in and rules. One state: no confirmed answer in 4 s → book + vouchers fetched directly; all states: `bkGetBook` / `bkGetBooks` / `bkGetVm` give up on the
+  live read after 5 s and go the direct way (at once for the next 2 minutes). A note says the figures were fetched directly; code `[blocked]` = the browser / network lets nothing through.
+  Only the Accounts books use it; saving still needs the live connection. Tests: books_open_test 23 passed, dash_tabs_test and session_test 0 failed. Not tested in his browser.

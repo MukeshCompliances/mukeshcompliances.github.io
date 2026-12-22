@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="2595b17d82ce">
+<meta name="mc-build" content="70367a2919f5">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -676,6 +676,18 @@ window.__blobGet=async id=>{if(cache.has(id))return cache.get(id);const ref=fs.c
   for(let i=0;i<meta.n;i++){const p=await ref.collection("p").doc(String(i)).get();b64+=p.data().d}
   const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const b=new Blob([u],{type:meta.type});cache.set(id,b);return b};
 const downloads={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data]);const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename||"file";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000)}};
+/* second road to the data: plain requests with the same sign-in and the same rules, for browsers where the live connection hangs
+   (another tab holding it, an extension, antivirus or proxy). Read only. */
+const rVal=v=>{if(!v||"nullValue" in v)return null;if("stringValue" in v)return v.stringValue;if("integerValue" in v)return Number(v.integerValue);if("doubleValue" in v)return Number(v.doubleValue);if("booleanValue" in v)return v.booleanValue;if("timestampValue" in v)return v.timestampValue;if("mapValue" in v)return rMap(v.mapValue.fields);if("arrayValue" in v)return (v.arrayValue.values||[]).map(rVal);return null};
+const rMap=f=>{const o={};for(const k in f||{})o[k]=rVal(f[k]);return o};
+const rEnc=v=>Array.isArray(v)?{arrayValue:{values:v.map(rEnc)}}:typeof v==="number"?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):{stringValue:String(v)};
+async function rCall(url,body){let r;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
+  try{const tk=await R(auth.currentUser.getIdToken(),10000);r=await fetch("https://firestore.googleapis.com/v1/projects/"+CFG.projectId+"/databases/(default)/documents/firms/"+encodeURIComponent(fid)+url,{method:body?"POST":"GET",signal:ac.signal,cache:"no-store",headers:Object.assign({Authorization:"Bearer "+tk},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
+    if(r.status===404&&!body)return null;if(!r.ok)throw{code:r.status===429?"resource-exhausted":r.status===403?"permission-denied":r.status===401?"unauthenticated":"http-"+r.status};return await r.json()}
+  catch(e){throw e&&e.code&&typeof e.code==="string"?e:{code:"blocked"}}finally{clearTimeout(tm)}}
+window.__siteRest={doc:async(c,id)=>{const j=await rCall("/"+c+"/"+encodeURIComponent(id));return{id,exists:!!j,data:()=>j?rMap(j.fields):undefined}},
+  query:async(c,W)=>{const F1=(W||[]).map(([f,o,v])=>({fieldFilter:{field:{fieldPath:f},op:o==="in"?"IN":"EQUAL",value:rEnc(v)}}));const q={from:[{collectionId:c}]};if(F1.length)q.where=F1.length===1?F1[0]:{compositeFilter:{op:"AND",filters:F1}};
+    const j=await rCall(":runQuery",{structuredQuery:q});return{docs:(j||[]).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),exists:true,data:()=>rMap(x.document.fields)}))}}};
 /* the app sees only its own firm: every path is placed under firms/<this firm>/ */
 const viewOnly=snap=>({docs:snap.docs.map(d=>({id:d.id,exists:true,ref:d.ref,data:()=>Object.assign({},d.data(),{role:"viewer"})})),metadata:snap.metadata});
 const scoped={collection:name=>{const c=fs.collection(F(name));if(name!=="members"||!expired)return c;
@@ -5986,17 +5998,31 @@ function bkLoadLocal(){const s=bkLocal();bk.book=s.books[bk.pid]||null;bk.vm={};
 function bkOpen(pid,fy){bk.un.forEach(u=>{try{u()}catch(e){}});bk.un=[];bk.pid=pid;bk.fy=fy;bk.book=null;bk.vm={};bk.led="";
   if(!pid){renderBk();return}
   bk.loadErr="";bk.vmErr="";if(mode!=="db"){bkLoadLocal();return}
-  bk.loading=true;renderBk();const late=setTimeout(()=>{if(bk.pid===pid&&bk.loading){bk.loading=false;bk.loadErr="unavailable";renderBk()}},20000);
+  bk.loading=true;renderBk();const lv=bk.live={b:false,v:false};bk.direct=0;
+  /* no answer on the live connection in 4 s: fetch the book and the year's vouchers directly */
+  const late=setTimeout(async()=>{const mine=()=>bk.pid===pid&&bk.live===lv;if(!mine())return;const yrs=[];for(let y=fy;y<=Math.max(fy,bk.fyTo||0)&&yrs.length<10;y++)yrs.push(y);
+    if(!window.__siteRest){if(bk.loading){bk.loading=false;bk.loadErr="unavailable";renderBk()}return}
+    if(!lv.b)try{const d=await window.__siteRest.doc("bk_books",pid);if(mine()&&!lv.b){bk.book=d.exists?d.data():null;bk.loadErr="";bk.loading=false;bkTry.stuck=bk.direct=Date.now();renderBk()}}catch(e){if(mine()&&!lv.b&&!bk.book){bk.loading=false;bk.loadErr=(e&&e.code)||"error";renderBk()}}
+    if(mine()&&!lv.v&&bk.book)try{const q=await window.__siteRest.query("bk_vm",[["pid","==",pid],["fy","in",yrs]]);if(mine()&&!lv.v){const m={};q.docs.forEach(x=>m[x.id]=x.data());bk.vm=m;bk.vmErr="";bk.direct=Date.now();renderBk()}}catch(e){if(mine()&&!lv.v){bk.vmErr=(e&&e.code)||"error";renderBk()}}},window.__siteRest?4000:20000);
   bk.un.push(()=>clearTimeout(late));
-  bk.un.push(appDb.collection("bk_books").doc(pid).onSnapshot(d=>{if(!d.exists&&d.metadata&&d.metadata.fromCache)return;/* nothing saved here yet: wait for the server */clearTimeout(late);bk.loadErr="";bk.book=d.exists?d.data():null;bk.loading=false;renderBk()},e=>{clearTimeout(late);bk.loadErr=(e&&e.code)||"error";bk.loading=false;renderBk()}));
-  bk.un.push(appDb.collection("bk_vm").where("pid","==",pid).where("fy","==",fy).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());bk.vm=m;bk.vmErr="";renderBk()},e=>{bk.vmErr=(e&&e.code)||"error";renderBk()}))}
+  bk.un.push(appDb.collection("bk_books").doc(pid).onSnapshot(...bkSnapOpt,d=>{const c=!!(d.metadata&&d.metadata.fromCache);if(c&&(!d.exists||bk.direct))return;/* only this browser's old copy: wait for the server */if(!c){if(lv.b&&bk.book&&JSON.stringify(d.data()||null)===JSON.stringify(bk.book))return;lv.b=true}bk.loadErr="";bk.book=d.exists?d.data():null;bk.loading=false;renderBk()},e=>{lv.b=true;bk.loadErr=(e&&e.code)||"error";bk.loading=false;renderBk()}));
+  bk.un.push(appDb.collection("bk_vm").where("pid","==",pid).where("fy","==",fy).onSnapshot(...bkSnapOpt,s=>{if(!bkVmLive(s))return;const m={};s.docs.forEach(d=>m[d.id]=d.data());bk.vm=m;bk.vmErr="";renderBk()},e=>{bk.vmErr=(e&&e.code)||"error";renderBk()}))}
 /* a read: tried again once after a short wait; an answer that only comes from this browser's empty store counts as "could not reach the data" */
-async function bkTry(f){const once=async()=>{const x=await f();if(x&&x.metadata&&x.metadata.fromCache&&(x.docs?!x.docs.length:!x.exists))throw{code:"unavailable"};return x};try{return await once()}catch(e){await new Promise(r=>setTimeout(r,1500));return once()}}
+async function bkTry(f,rest){const rs=rest&&window.__siteRest?()=>rest(window.__siteRest):null;/* once the live connection has hung, the next reads go the direct way at once (2 minutes) */
+  if(rs&&Date.now()-(bkTry.stuck||0)<12e4)try{const x=await rs();bk.direct=Date.now();return x}catch(e){bkTry.stuck=0}
+  const once=async()=>{const x=await (rs?Promise.race([f(),new Promise((_,j)=>setTimeout(()=>j({code:"unavailable"}),5000))]):f());if(x&&x.metadata&&x.metadata.fromCache&&(rs||(x.docs?!x.docs.length:!x.exists)))throw{code:"unavailable"};return x};
+  try{return await once()}catch(e){if(rs){const x=await rs();bkTry.stuck=bk.direct=Date.now();return x}await new Promise(r=>setTimeout(r,1500));return once()}}
+const bkGetBook=id=>bkTry(()=>appDb.collection("bk_books").doc(id).get(),R=>R.doc("bk_books",id));
+const bkGetBooks=W=>bkTry(()=>{let c=appDb.collection("bk_books");(W||[]).forEach(w=>c=c.where(...w));return c.get()},R=>R.query("bk_books",W));
+const bkGetVm=(pid,yrs)=>bkTry(()=>appDb.collection("bk_vm").where("pid","==",pid).where("fy","in",yrs).get(),R=>R.query("bk_vm",[["pid","==",pid],["fy","in",yrs]]));
+/* the site's listeners also say when the server has confirmed the figures */
+const bkSnapOpt=window.__site?[{includeMetadataChanges:true}]:[];
+function bkVmLive(s){const c=!!(s.metadata&&s.metadata.fromCache),lv=bk.live||{};if(c&&(bk.direct||!s.docs.length))return false;const was=lv.v;if(!c)lv.v=true;if(was&&typeof s.docChanges==="function"&&!s.docChanges().length)return false;return true}
 /* why the books did not open, in plain words — never "not started" when the data could not be read */
-function bkErrHtml(c){const w=/resource-exhausted|quota/i.test(c)?bt("आज की Firebase की मुफ़्त सीमा पूरी हो गई है। डेटा सुरक्षित है; सीमा दोपहर लगभग 12:30–1:30 बजे फिर से शुरू होती है।","Today's free Firebase limit is used up. The data is safe; the limit starts again at about 12:30–1:30 pm India time."):/permission|unauth/i.test(c)?bt("इस ID को ये किताबें पढ़ने की अनुमति नहीं मिली। एक बार लॉग आउट करके दोबारा लॉगिन करें।","This ID was not allowed to read these books. Log out once and sign in again."):bt("इंटरनेट या Firebase से जुड़ नहीं पाया। डेटा सुरक्षित है।","Could not reach the internet or Firebase. The data is safe.");
+function bkErrHtml(c){const w=/resource-exhausted|quota/i.test(c)?bt("आज की Firebase की मुफ़्त सीमा पूरी हो गई है। डेटा सुरक्षित है; सीमा दोपहर लगभग 12:30–1:30 बजे फिर से शुरू होती है।","Today's free Firebase limit is used up. The data is safe; the limit starts again at about 12:30–1:30 pm India time."):/permission|unauth/i.test(c)?bt("इस ID को ये किताबें पढ़ने की अनुमति नहीं मिली। एक बार लॉग आउट करके दोबारा लॉगिन करें।","This ID was not allowed to read these books. Log out once and sign in again."):/blocked/i.test(c)?bt("यह ब्राउज़र या नेटवर्क Firebase तक जाने नहीं दे रहा (एक्सटेंशन, एंटीवायरस या ऑफ़िस का नेटवर्क)। Incognito खिड़की या मोबाइल इंटरनेट से खोलकर देखें। डेटा सुरक्षित है।","This browser or network is not letting the site reach Firebase (an extension, antivirus or the office network). Try an Incognito window or mobile internet. The data is safe."):bt("इंटरनेट या Firebase से जुड़ नहीं पाया। डेटा सुरक्षित है।","Could not reach the internet or Firebase. The data is safe.");
   return `<div class="empty" id="bkErr"><b>${esc(bt("किताबें खुल नहीं पाईं","The books could not be opened"))}</b><br>${esc(w)}<br><span style="font-size:12px">[${esc(c)}]</span><br><br><button class="btn" id="bkAgain">${esc(bt("दोबारा कोशिश करें","Try again"))}</button></div>`}
 /* books that do exist in this firm, shown when the chosen client has none (client added again, other GSTIN …) */
-async function bkFoundList(){const box=$("#bkFound");if(!box||mode!=="db")return;const pid=bk.pid;try{const q=await bkTry(()=>appDb.collection("bk_books").get());if(bk.pid!==pid||!document.body.contains(box))return;const L=q.docs.map(d=>[d.id,d.data()||{}]).filter(x=>!x[1].del);
+async function bkFoundList(){const box=$("#bkFound");if(!box||mode!=="db")return;const pid=bk.pid;try{const q=await bkGetBooks();if(bk.pid!==pid||!document.body.contains(box))return;const L=q.docs.map(d=>[d.id,d.data()||{}]).filter(x=>!x[1].del);
   box.innerHTML=L.length?`<div style="margin:14px 0 6px">${esc(bt("इस फ़र्म में ये किताबें मौजूद हैं — खोलने के लिए दबाएँ:","These books exist in this firm — press to open:"))}</div>`+L.map(([id,b])=>`<button class="btn ghost bkFo" data-id="${esc(id)}" style="margin:3px">${esc(b.name||id)}${b.gstin?" — "+esc(b.gstin):""}</button>`).join(""):`<div style="margin-top:12px">${esc(bt("इस ID की फ़र्म में अभी कोई किताब नहीं है। किताबें किसी दूसरी ID से बनी हों तो उसी से लॉगिन करें।","There are no books in this ID's firm. If they were made with another ID, sign in with that one."))}</div>`;
   box.querySelectorAll(".bkFo").forEach(b=>b.onclick=()=>bkOpen(b.dataset.id,bk.fy))}catch(e){if(document.body.contains(box)&&bk.pid===pid){bk.loadErr=e.code||e.message||"error";renderBk()}}}
 /* ---- derived data ---- */
@@ -6857,7 +6883,7 @@ async function bkConsLoad(pid,fy){const ids=bkConsMembers(pid),books={},vms={};
       nx.nar="["+sc+"] "+(x.nar||"");V[id+":"+vid]=nx})});
   return{book:{pid,name:(books[use[0]]&&books[use[0]].name)||"",gstin:"",st:(books[use[0]]&&books[use[0]].st)||"",L,I,cs,info:(books[use[0]]&&books[use[0]].info)||{}},vm:{cons:{pid,fy,v:V}},info:{use:use.map(id=>({id,g:books[id].gstin||"",n:books[id].name||""})),skipped,notStarted,ibSales:r2(ibSales),ibN,pan}}}
 {const _o=bkOpen;bkOpen=function(pid,fy){bk.cons=!!(pid&&/~(ALL|GST)(~|$)/.test(pid));bk.consGst=!!(pid&&/~GST~/.test(pid));if(!bk.cons)return _o(pid,fy);
-  bk.un.forEach(u=>{try{u()}catch(e){}});bk.un=[];bk.pid=pid;bk.fy=fy;bk.book=null;bk.vm={};bk.led="";bk.loading=true;bk.loadErr="";bk.vmErr="";if(bk.consGst)bk.tab="gst";else if(["gst","reg"].includes(bk.tab))bk.tab="home";renderBk();
+  bk.un.forEach(u=>{try{u()}catch(e){}});bk.un=[];bk.pid=pid;bk.fy=fy;bk.book=null;bk.vm={};bk.led="";bk.loading=true;bk.loadErr="";bk.vmErr="";bk.direct=0;bk.live=null;if(bk.consGst)bk.tab="gst";else if(["gst","reg"].includes(bk.tab))bk.tab="home";renderBk();
   bkConsLoad(pid,fy).then(r=>{if(bk.pid!==pid)return;bk.loading=false;bk.consInfo=r.info;const E=r.info.errs||[];bk.loadErr=!r.info.use.length&&E.length?E[0].code:"";bk.book=r.info.use.length?r.book:null;bk.vm=r.vm;renderBk()}).catch(e=>{if(bk.pid!==pid)return;bk.loading=false;bk.loadErr=(e&&(e.code||e.message))||"error";renderBk()})}}
 {const _m=bkMenu;bkMenu=function(tabs){let h=_m(tabs);if(!bk.cons)return h;return h.replace(/<button class="bkTab[^"]*" data-t="gst">[\s\S]*?<\/button>/,"").replace(/<button class="bkMk" data-k="tally">[\s\S]*?<\/button>/,"")}}
 {const _t=bkTab;bkTab=function(R){if(!bk.cons)return _t(R);const I=bk.consInfo||{};
@@ -6926,8 +6952,8 @@ const bkOwnGstins=()=>bk.cons?((bk.consInfo&&bk.consInfo.use)||[]).map(m=>m.g).f
 /* the cons loader no longer drops branch bills: rebuild without that step */
 bkConsLoad=async function(pid,fy){const ids=bkConsMembers(pid),books={},vms={},errs=[];
   if(mode!=="db"){const s0=bkLocal();ids.forEach(id=>{if(s0.books[id])books[id]=s0.books[id];vms[id]={};for(const k in s0.vm){const d=s0.vm[k];if(d.pid===id&&d.fy>=fy&&d.fy<=Math.max(fy,bk.fyTo||0))vms[id][k]=d}})}
-  else await Promise.all(ids.map(async id=>{const G=(bkUnits(bkPidParts(id).pid).find(u=>u.id===id)||{}).gstin||"";let pid0=id;try{let d=await bkTry(()=>appDb.collection("bk_books").doc(id).get());if(!d.exists&&G){/* books kept under an older client id: find them by GSTIN */const q=await bkTry(()=>appDb.collection("bk_books").where("gstin","==",G).get());const f=q.docs.find(x=>!(x.data()||{}).del);if(f){d=f;pid0=f.id}}if(d.exists)books[id]=d.data()}catch(e){errs.push({id,g:G,code:e.code||e.message||"error"})}
-    try{const yrs=[];for(let y=fy;y<=Math.max(fy,bk.fyTo||0)&&yrs.length<10;y++)yrs.push(y);const q=await bkTry(()=>appDb.collection("bk_vm").where("pid","==",pid0).where("fy","in",yrs).get());vms[id]={};q.docs.forEach(x=>vms[id][x.id]=x.data())}catch(e){vms[id]={};errs.push({id,g:G,v:1,code:e.code||e.message||"error"})}}));
+  else await Promise.all(ids.map(async id=>{const G=(bkUnits(bkPidParts(id).pid).find(u=>u.id===id)||{}).gstin||"";let pid0=id;try{let d=await bkGetBook(id);if(!d.exists&&G){/* books kept under an older client id: find them by GSTIN */const q=await bkGetBooks([["gstin","==",G]]);const f=q.docs.find(x=>!(x.data()||{}).del);if(f){d=f;pid0=f.id}}if(d.exists)books[id]=d.data()}catch(e){errs.push({id,g:G,code:e.code||e.message||"error"})}
+    try{const yrs=[];for(let y=fy;y<=Math.max(fy,bk.fyTo||0)&&yrs.length<10;y++)yrs.push(y);const q=await bkGetVm(pid0,yrs);vms[id]={};q.docs.forEach(x=>vms[id][x.id]=x.data())}catch(e){vms[id]={};errs.push({id,g:G,v:1,code:e.code||e.message||"error"})}}));
   window.__consRaw={pid,fy,books,vms};
   const use=ids.filter(id=>books[id]),notStarted=ids.filter(id=>!books[id]),L={},I={},map={},imap={},cs={},tcs={},tcsN={},tcsIA={},V={},src={};
   use.forEach(id=>{const B=books[id];map[id]={};imap[id]={};
@@ -8045,7 +8071,7 @@ function bkSetSpan(f,t,lf){const y0=bkFy0();let a=bkFyOfD(lf&&lf<f?lf:f),b=bkFyO
   bk._fyShow=Math.max(bkFyOfD(f),y0||0);if(need){bk.fyTo=b>a?b:0;bkOpen(bk.pid,a);bk.per={fy:a,pid:bk.pid,f,t};const fy=$("#bkFy");if(fy&&[...fy.options].some(o=>+o.value===bk._fyShow))fy.value=String(bk._fyShow)}else{bk.per={fy:bk.fy,pid:bk.pid,f,t};renderBk()}}
 {const _o=bkOpen;bkOpen=function(pid,fy){const keepTo=bk.fyTo&&bk.fyTo>fy?bk.fyTo:0;_o(pid,fy);bk.fyTo=keepTo;
   if(keepTo&&pid&&mode==="db"&&bk.un.length>1){try{bk.un[bk.un.length-1]()}catch(e){}bk.un.pop();const yrs=[];for(let y=fy;y<=keepTo&&yrs.length<10;y++)yrs.push(y);
-    bk.un.push(appDb.collection("bk_vm").where("pid","==",pid).where("fy","in",yrs).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());bk.vm=m;bk.vmErr="";renderBk()},e=>{bk.vmErr=(e&&e.code)||"error";renderBk()}))}}}
+    bk.un.push(appDb.collection("bk_vm").where("pid","==",pid).where("fy","in",yrs).onSnapshot(...bkSnapOpt,s=>{if(!bkVmLive(s))return;const m={};s.docs.forEach(d=>m[d.id]=d.data());bk.vm=m;bk.vmErr="";renderBk()},e=>{bk.vmErr=(e&&e.code)||"error";renderBk()}))}}}
 {const _w=bkWire;bkWire=function(){_w();const f=$("#bkFy");if(f){const on=f.onchange;f.onchange=function(){bk.fyTo=0;bk.per=null;bk._fyShow=+f.value;bk._lyK="";return on&&on.apply(this,arguments)}}}}
 /* the year shown in the dropdown is the year of the Period, not the earlier year loaded behind it for comparisons */
 function bkFyShown(){if(bk.per&&bk.per.pid===bk.pid&&bk.per.f){const y=bkFyOfD(bk.per.f),y0=bkFy0();return y0&&y<y0?y0:y}return bk._fyShow||bk.fy}
@@ -10912,7 +10938,8 @@ async function tlFixLink(){const B=bk.book;if(!B||!B.tl||!B.gstin)return false;c
   if(tl&&!any)E.title=bt("ई-वे बिल नंबर Tally से अभी नहीं आए — अगले sync में मिलेंगे; तब तक ये बिल जाँच में दिखेंगे (₹50,000 से ऊपर के माल के बिल)","E-way bill numbers have not come from Tally yet — they arrive with the next sync; until then these goods invoices over ₹50,000 are listed")}}catch(e){}return out}}
 
 /* part of the books could not be read: say so above the figures, instead of showing smaller totals as if they were complete */
-{const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);const el=$("#bk");if(!el||el.hidden||!bk.book||bk.loading)return;const E=bk.cons?((bk.consInfo||{}).errs||[]):bk.vmErr?[{v:1,g:bk.book.gstin||"",code:bk.vmErr}]:[];if(!E.length)return;
+{const _rb=renderBk;renderBk=function(){_rb.apply(this,arguments);const el=$("#bk");if(!el||el.hidden||!bk.book||bk.loading)return;if(bk.direct&&!(bk.live&&bk.live.b&&bk.live.v&&!bk.cons)&&!el.querySelector("#bkDir")){const n=document.createElement("div");n.id="bkDir";n.className="note bkWarn";n.style.cssText="margin:0 0 10px";n.textContent=bt("लाइव कनेक्शन अटका है, इसलिए आँकड़े सीधे मँगाए गए (","The live connection is stuck, so the figures were fetched directly (")+new Date(bk.direct).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})+bt(")। नई एंट्री करने से पहले साइट के बाक़ी टैब बंद करके पेज रिफ्रेश करें।","). Before making new entries, close the site's other tabs and refresh this page.");const f=el.querySelector(".filters");f?f.after(n):el.prepend(n)}
+  const E=bk.cons?((bk.consInfo||{}).errs||[]):bk.vmErr?[{v:1,g:bk.book.gstin||"",code:bk.vmErr}]:[];if(!E.length)return;
   const w=document.createElement("div");w.id="bkPart";w.className="warn bkWarn";w.style.cssText="margin:0 0 10px;background:var(--red-soft);color:var(--red)";w.innerHTML=esc(E[0].old?bt("⚠ ताज़ा आँकड़े नहीं आ पाए — पिछले आँकड़े दिख रहे हैं: ","⚠ The latest figures could not be read — showing the earlier ones: ")+[...new Set(E.map(x=>x.g||""))].join(", "):bt("⚠ आँकड़े अधूरे हैं — यह हिस्सा पढ़ा नहीं जा सका: ","⚠ Figures are incomplete — this part could not be read: ")+[...new Set(E.map(x=>(x.g||"")+(x.v?bt(" के वाउचर"," vouchers"):bt(" की किताबें"," books"))))].join(", "))+` <span style="font-size:12px">[${esc(E[0].code)}]</span> <button class="btn ghost" style="padding:4px 10px;margin-left:8px">${esc(bt("दोबारा कोशिश करें","Try again"))}</button>`;w.querySelector("button").onclick=()=>bkOpen(bk.pid,bk.fy);const f=el.querySelector(".filters");f?f.after(w):el.prepend(w)}}
 paintStatic();render();init();
 </script>

@@ -397,6 +397,18 @@ window.__blobGet=async id=>{if(cache.has(id))return cache.get(id);const ref=fs.c
   for(let i=0;i<meta.n;i++){const p=await ref.collection("p").doc(String(i)).get();b64+=p.data().d}
   const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const b=new Blob([u],{type:meta.type});cache.set(id,b);return b};
 const downloads={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data]);const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename||"file";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},4000)}};
+/* second road to the data: plain requests with the same sign-in and the same rules, for browsers where the live connection hangs
+   (another tab holding it, an extension, antivirus or proxy). Read only. */
+const rVal=v=>{if(!v||"nullValue" in v)return null;if("stringValue" in v)return v.stringValue;if("integerValue" in v)return Number(v.integerValue);if("doubleValue" in v)return Number(v.doubleValue);if("booleanValue" in v)return v.booleanValue;if("timestampValue" in v)return v.timestampValue;if("mapValue" in v)return rMap(v.mapValue.fields);if("arrayValue" in v)return (v.arrayValue.values||[]).map(rVal);return null};
+const rMap=f=>{const o={};for(const k in f||{})o[k]=rVal(f[k]);return o};
+const rEnc=v=>Array.isArray(v)?{arrayValue:{values:v.map(rEnc)}}:typeof v==="number"?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):{stringValue:String(v)};
+async function rCall(url,body){let r;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),25000);
+  try{const tk=await R(auth.currentUser.getIdToken(),10000);r=await fetch("https://firestore.googleapis.com/v1/projects/"+CFG.projectId+"/databases/(default)/documents/firms/"+encodeURIComponent(fid)+url,{method:body?"POST":"GET",signal:ac.signal,cache:"no-store",headers:Object.assign({Authorization:"Bearer "+tk},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
+    if(r.status===404&&!body)return null;if(!r.ok)throw{code:r.status===429?"resource-exhausted":r.status===403?"permission-denied":r.status===401?"unauthenticated":"http-"+r.status};return await r.json()}
+  catch(e){throw e&&e.code&&typeof e.code==="string"?e:{code:"blocked"}}finally{clearTimeout(tm)}}
+window.__siteRest={doc:async(c,id)=>{const j=await rCall("/"+c+"/"+encodeURIComponent(id));return{id,exists:!!j,data:()=>j?rMap(j.fields):undefined}},
+  query:async(c,W)=>{const F1=(W||[]).map(([f,o,v])=>({fieldFilter:{field:{fieldPath:f},op:o==="in"?"IN":"EQUAL",value:rEnc(v)}}));const q={from:[{collectionId:c}]};if(F1.length)q.where=F1.length===1?F1[0]:{compositeFilter:{op:"AND",filters:F1}};
+    const j=await rCall(":runQuery",{structuredQuery:q});return{docs:(j||[]).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),exists:true,data:()=>rMap(x.document.fields)}))}}};
 /* the app sees only its own firm: every path is placed under firms/<this firm>/ */
 const viewOnly=snap=>({docs:snap.docs.map(d=>({id:d.id,exists:true,ref:d.ref,data:()=>Object.assign({},d.data(),{role:"viewer"})})),metadata:snap.metadata});
 const scoped={collection:name=>{const c=fs.collection(F(name));if(name!=="members"||!expired)return c;

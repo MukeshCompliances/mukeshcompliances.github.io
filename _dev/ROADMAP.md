@@ -136,7 +136,7 @@ Gaps
 1. ★ Private Tally comparison: TB, P&L, BS, Stock Summary exported from Tally per state, compared ledger by ledger.
 2. All-states view: opening difference and branch-account difference must be zero when both states sync from the right companies.
 3. Carry-forward across years checked against Tally openings.
-4. 22 Dec: books that cannot be read now say why (HANDOVER 95). Open: the owner's own "not started" screen — cause to be confirmed from the new message.
+4. 22 Dec: books that cannot be read now say why, and are fetched directly when the live connection hangs (HANDOVER 95, 96). Open: owner to confirm on his PC; saving still needs the live connection.
 Done when (★): for each state and all states, every TB ledger and every P&L / BS total, Apr–Nov, within ₹1 of the private
 Tally export; unexplained differences = 0.
 
