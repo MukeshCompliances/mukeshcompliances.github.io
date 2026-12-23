@@ -721,3 +721,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (98) 22-Dec-2026 Owner's OK: the new look is now everyone's look (`LOOK="new"` in `_dev/site/build.py`). The old look stays in the 👤 menu ("Old look") and is remembered per browser; people who
   had already chosen keep their choice. Checked on phone + computer sizes: main site, a client portal with its own colour, switching both ways while signed in; dash_tabs, books_open and
   session tests 0 failed; `check.sh` COMPLETE. The version before this = git branch `backup-2026-12-22-old-look-default`.
+- (99) 23-Dec-2026 Law updates: 7 added to `law_updates.json` (4–21 Dec). The weekly Claude task wrote only into the Claude app, never here, and had been switched off with the owner's
+  other scheduled tasks on 18 Dec (`account_contained`). Owner asked for it to feed this site: its instructions now add to `law_updates.json` and push.
