@@ -308,8 +308,12 @@ the data-quality panel catches each seeded error in a test.
    copy to the Claude app's list; look back from 7 days before the newest `date`, so a missed week is caught up.
    NOT working yet: test run of 23 Dec 7:43 finished in 2 minutes and wrote to the Claude app's list, but nothing reached GitHub. Cause not known;
    the run's own report has to be read (owner opens it from the task's page). Then fix, run once more, see the result on the live site.
-   Left on purpose for that next test (in the Claude app's list, not here): 38 & 39/2026-Customs (ADD); CBDT order of 17 Dec on data sharing with EPFO.
-   Till then: updates are added by hand in a chat (last done 23 Dec, 7 entries, covering up to 21 Dec).
+   Till then: updates are added by hand in a chat (last done 23 Dec, covering up to 21 Dec).
+6. ★ DONE 23 Dec 2026 (owner: "send everything; the system must decide what is of use to whom — Claude's job is only the search"). The search leaves nothing
+   out as "not relevant"; the app decides per client (`lawFit` in `_dev/index.html`): words of the update against the client's type, GSTIN, states, staff,
+   activities, turnover, registrations, and the goods in the books (HSN, names; or the new HSN line in the business profile). Answer = applies / asks once /
+   not concerned, always with the reason; answers are kept on the client (`lawAns`) and decide later updates of the same kind. Badge counts only relevant ones.
+   Next, when he asks: per-client list of law changes; country of import read from the purchase books instead of asking.
 Done when (★): every code has a dated source row; an extension test moves exactly the matching unfiled entries.
 
 ## C3 Proofs for every return

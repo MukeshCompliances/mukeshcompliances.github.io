@@ -726,3 +726,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Task and its instructions are unchanged; after he turns it on, add the `law_updates.json` + push step, run it once and check the site. Till then the feed is filled by hand in a chat.
 - (100) 23-Dec-2026 Weekly law task → this site: written as ROADMAP C2.5 at the owner's request. Changing only its instructions was refused too while it is off; waiting for him to turn it on.
 - (101) 23-Dec-2026 Weekly law task turned on by the owner and told to push here. Its test run did not push (cause unknown, see ROADMAP C2.5).
+- (102) 23-Dec-2026 The app decides which client a law change concerns (ROADMAP C2.6). No tags are needed in `law_updates.json`: `lawFit(u,p)` reads who / title / sum / act (English) — so `who`
+  must say plainly whom it is for, and goods must carry their HSN. Law screen: For my clients / Needs my answer / Not for my clients / All; reasons and yes / no buttons in the update.
+  8 more entries that had been left out were added (55 now), among them Delhi and Maharashtra labour rules. The CBDT order of 17 Dec concerns PF trusts (the Claude app's list words it wrongly).
+  Tests: R38 in `tests_rules.js`, `_dev/tests/law_match_test.py` (built site, phone + computer). Before this = branch `backup-2026-12-23-before-law-match`.

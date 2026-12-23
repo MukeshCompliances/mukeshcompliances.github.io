@@ -159,6 +159,22 @@ const fresh=async b=>{const p=await b.newPage();p.__errs=[];p.on('pageerror',e=>
   bk.vm={a:{v:{j1:{d:"2026-10-07",t:"jrnl",ln:[],inv:[{it:"i1",q:3000,v:3000000}]},p1:{d:"2026-11-02",t:"purch",ln:[],gst:{items:[{it:"i1",q:100,v:120000}]}}}}};
   return{a:bkCmVal("i1",3000,"2026-11-30"),b:bkCmVal("i1",50,"2026-11-30")}});
  ok("R37 FIFO counts stock brought in by journal",r.a===100*1200+2900*1000,JSON.stringify(r));ok("R37 FIFO newest layer first",r.b===50*1200);await p.close()}
+/* R38 (23 Dec): the app itself decides which client a law change concerns — made-up updates and clients */
+{const p=await fresh(b);const r=await p.evaluate(()=>{const U=(id,cat,ti,who,sum)=>({id,cat,title:{en:ti},who:{en:who},sum:{en:sum||""}});
+  const imp={id:"i",name:"Imp",entity:"pvt",gsts:[{gstin:"06AAACX1234A1Z1"},{gstin:"27AAACX1234A1ZX"}],tan:true,pf:true,iec:"X",prof:{acts:["trade","import"],to:"o10",emp:12,locs:[{st:"06",emp:10},{st:"27",emp:2}]}},
+   svc={id:"s",name:"Svc",entity:"prop",gsts:[{gstin:"07AAAAA0000A1Z5"}],prof:{acts:["service"],to:"u1",emp:2}},nw={id:"n",name:"New",entity:"pvt",gsts:[]};parties=[imp,svc,nw];
+  luGoodsSet([["i",{I:{a:{n:"Test Resin",hsn:"39073010"},b:{n:"Old Item",hsn:"84713010",tlGone:1}}}],["i~27AAACX1234A1ZX",{I:{a:{n:"Test Gas",hsn:"29034200"}}}]]);
+  const f=(u,c)=>lawFit(u,c).st,gas=U("g","iex","Anti-dumping duty on gas from China","Importers of gas from China","Duty on HFC (2903 42 00)"),pc=U("l","iex","Import of laptops","Importers of laptops","under HSN 8471"),
+   ew=U("e","gst","E-way bill numbers change","All businesses generating e-way bills"),mh=U("m","pf","Social Security (Maharashtra) Rules","All employers with employees in Maharashtra"),kl=U("k","pf","Kerala labour rules","All employers in Kerala"),
+   roc=U("r","roc","AOC-4 date extended","All companies filing AOC-4"),one=U("o","it","Exemption","Only the Test Committee"),ei=U("ei","gst","e-Invoice for RCM","E-invoicing businesses"),ex=U("x","iex","Export of sugar","Sugar exporters"),bn=U("bn","gst","No GST on FTP","Banks, NBFCs"),sul=U("su","iex","Anti-dumping duty on Insoluble Sulphur from China","Importers of insoluble sulphur (rubber chemical) from China"),d28=U("d","iex","CAS number for 47 chemicals","Chemical importers/exporters");
+  const o={gas:f(gas,imp),gasS:f(gas,svc),gasN:f(gas,nw),pc:f(pc,imp),ew:f(ew,imp),ewS:f(ew,svc),mh:f(mh,imp),mhS:f(mh,svc),kl:f(kl,imp),roc:f(roc,imp),rocS:f(roc,svc),one:f(one,imp),ei:f(ei,imp),eiS:f(ei,svc),ex:f(ex,imp),bn:f(bn,imp),d28:f(d28,imp),sul:f(sul,imp),rel:[luRel(ew),luRel(one)].join()};
+  /* one answer is remembered and decides the next update of the same kind */
+  const i2=Object.assign({},imp,{lawAns:{"c:imp:china":"yes"}}),i3=Object.assign({},imp,{lawAns:{"c:imp:china":"no"}}),i4=Object.assign({},imp,{lawAns:{"u:l":"yes"}});o.a2=f(gas,i2);o.a3=f(gas,i3);o.a4=f(pc,i4);
+  /* every answer has a reason in both languages */
+  o.why=[gas,pc,ew,mh,kl,roc,one,ei,ex,bn,d28].every(u=>parties.every(c=>{const x=lawFit(u,c);return x.h&&x.e&&(x.st!=="chk"||x.k)}));return o});
+ ok("R38 goods matched by HSN from the books of any state",r.gas==="chk"&&r.pc==="no"&&r.ex==="no"&&r.d28==="chk"&&r.sul==="no",JSON.stringify(r));ok("R38 no import → not concerned; empty profile → asked",r.gasS==="no"&&r.gasN==="chk");
+ ok("R38 registration, turnover and entity decide",r.ew==="yes"&&r.ewS==="no"&&r.roc==="yes"&&r.rocS==="no"&&r.ei==="yes"&&r.eiS==="no"&&r.bn==="no",JSON.stringify(r));ok("R38 state rules only where the client has staff",r.mh==="yes"&&r.mhS==="no"&&r.kl==="no");
+ ok("R38 one-body orders concern nobody",r.one==="no"&&r.rel==="true,false");ok("R38 an answer given once is remembered",r.a2==="yes"&&r.a3==="no"&&r.a4==="yes",JSON.stringify(r));ok("R38 every answer has its reason",r.why);ok("R38 no page errors",!p.__errs.length,p.__errs.join("|"));await p.close()}
 /* ---- real data invariants, each state, each year ---- */
 for(const [nm,f] of [["HR",HR],["MH",MH]]){const p=await fresh(b);const D=bkLoadData(f);await p.evaluate(D=>{window.__D=D;show("bk")},D);
  for(const fy of [2025,2026]){const r=await p.evaluate(fy=>{const D=window.__D,pid=Object.keys(D.books)[0];bk.pid=pid;bk.fy=fy;bk.fyTo=0;bk.book=D.books[pid];const vm={};for(const k in D.vm)if(D.vm[k].fy===fy)vm[k]=D.vm[k];bk.vm=vm;bk.per=null;bk._colC=null;

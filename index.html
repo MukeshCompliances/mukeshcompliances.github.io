@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="mc-build" content="a9357aa251aa">
+<meta name="mc-build" content="9471f4ed46cd">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1f4fd1">
 <meta name="google-site-verification" content="0z9lx5LPH3LpMKj8Zf6bDn8M0cDAMnfVWD7FPrtMaOQ">
@@ -3147,6 +3147,7 @@ function bizFieldsHtml(pr,gsts){
    <label>${esc(t("bzActs"))}</label><div class="chips" id="bzActs">${BZ_ACTS.map(a=>`<button type="button" class="btn ${acts.has(a)?"":"ghost"} bzAct" data-a="${a}" style="padding:6px 10px;font-size:13px">${esc(t("bzA_"+a))}</button>`).join("")}</div>
    <div class="row2"><div><label>${esc(t("bzTo"))}</label><select id="bzTo"><option value="">${esc(t("bzTo_"))}</option>${BZ_TO.map(k=>`<option value="${k}" ${k===pr.to?"selected":""}>${esc(t("bzTo_"+k))}</option>`).join("")}</select></div>
    <div><label>${esc(t("bzEmp"))}</label><input id="bzEmp" type="number" min="0" inputmode="numeric" value="${esc(pr.emp??"")}"></div></div>
+   <label>${esc(bt("किन चीज़ों का काम है — HSN कोड (कॉमा लगाकर)","Goods dealt in — HSN codes (comma between)"))}</label><input id="bzHsn" inputmode="numeric" placeholder="2903, 3827" value="${esc(pr.hsn||"")}"><div class="m">${esc(bt("ऐप में बुक्स हैं तो HSN वहीं से अपने-आप आते हैं।","If the books are in the app, HSN codes are taken from there."))}</div>
    <h2>${esc(t("bzLocs"))}</h2><div class="m">${esc(t("bzLocH"))}</div><div id="bzLocs">${locs.map(locRow).join("")}</div><button type="button" class="btn ghost" id="bzAddLoc" style="margin-top:6px">${esc(t("bzAddLoc"))}</button>
    <h2>${esc(t("bzLics"))}</h2><div id="bzLics">${(pr.lic||[]).map(licRow).join("")}</div><button type="button" class="btn ghost" id="bzAddLic" style="margin-top:6px">${esc(t("bzAddLic"))}</button>
    <template id="bzLocT">${locRow({st:"",kind:"office"})}</template><template id="bzLicT">${licRow({type:"factory"})}</template>`;
@@ -3164,7 +3165,7 @@ function bizCollect(){
   const locs=[...document.querySelectorAll("#bzLocs .bzLoc")].map(r=>({st:r.querySelector(".bzSt").value,kind:r.querySelector(".bzKd").value,city:r.querySelector(".bzCt").value.trim(),emp:num(r.querySelector(".bzEh").value)})).filter(l=>l.st);
   const lic=[...document.querySelectorAll("#bzLics .bzLic")].map(r=>({type:r.querySelector(".bzLt").value,no:r.querySelector(".bzLn").value.trim(),exp:r.querySelector(".bzLe").value})).filter(l=>l.no||l.exp);
   let emp=num($("#bzEmp").value);const locSum=locs.reduce((a,l)=>a+(+l.emp||0),0);if(emp===""&&locSum)emp=locSum;
-  return{acts,to:$("#bzTo").value,emp,locs,lic};
+  return{acts,to:$("#bzTo").value,emp,locs,lic,hsn:(($("#bzHsn")||{}).value||"").trim()};
 }
 function openBizForm(pid){const p=parties.find(x=>x.id===pid);if(!p)return;
   openSheet(`<h3>${esc(t("bzT"))}</h3><div class="m">${esc(p.name)}</div>${bizFieldsHtml(p.prof,p.gsts)}<div class="err" id="ferr"></div>
@@ -3194,11 +3195,11 @@ function bizGenerate(p,add,months,yrs,setPe){
 }
 
 /* ================= 📰 law updates (नए बदलाव) ================= */
-Object.assign(I18N.hi,{navLu:"📰 नए बदलाव",luT:"कानून में नए बदलाव",luTxt:"GST, इनकम टैक्स, TDS, ROC, PF/ESI और इम्पोर्ट-एक्सपोर्ट के नए नोटिफ़िकेशन और सर्कुलर — आसान भाषा में। हर सुबह Claude सरकारी वेबसाइटें खोजकर नए बदलाव यहाँ जोड़ता है।",luAll:"सभी",luUnread:"सिर्फ़ नहीं पढ़े",luMine:"मेरे क्लाइंट पर असर",luNone:"अभी कोई बदलाव नहीं मिला।",luNew:"नया",luEff:"लागू: {d}",luDate:"जारी: {d}",luImp_high:"बड़ा असर",luImp_med:"मध्यम असर",luImp_low:"थोड़ा असर",luBefore:"पहले क्या था",luAfter:"अब क्या है",luWho:"किस पर असर",luAct:"आपको क्या करना है",luSrc:"सरकारी स्रोत खोलें ↗",luRead:"✔ पढ़ लिया, समझ गया",luReadDone:"आपने पढ़ लिया ✔",luReaders:"किसने पढ़ा: {n}",luNoReaders:"अभी किसी ने नहीं पढ़ा",luAffects:"आपके {n} क्लाइंट पर असर: {c}",luAsk:"🤖 इस बदलाव के बारे में सवाल पूछें",luAskPh:"जैसे: क्या इसका असर ABC पर पड़ेगा? मुझे क्या करना होगा?",luAskBtn:"पूछें",luAskWait:"सोच रहा है…",luAskNote:"जवाब सिर्फ़ इस बदलाव की जानकारी और आपके क्लाइंट की प्रोफ़ाइल से बनता है — ज़रूरी काम से पहले सरकारी नोटिफ़िकेशन ज़रूर देखें।",luAskErr:"अभी जवाब नहीं मिल पाया, थोड़ी देर बाद कोशिश करें।",luAuto:"हर रोज़ अपने-आप खोजा जाता है",luDashN:"📰 कानून में {n} नए बदलाव — पढ़ें",luAdd:"+ बदलाव ख़ुद जोड़ें",luDel:"हटाएँ",luF_title:"शीर्षक",luF_num:"नोटिफ़िकेशन / सर्कुलर नंबर",luF_sum:"आसान भाषा में सार",luF_url:"लिंक",luF_cat:"क्षेत्र",luF_eff:"लागू होने की तारीख",luF_date:"जारी होने की तारीख",luSearch:"बदलाव में खोजें (जैसे स्क्रैप, LUT, PF)"});
-Object.assign(I18N.en,{navLu:"📰 Law updates",luT:"New changes in law",luTxt:"New notifications and circulars for GST, income tax, TDS, ROC, PF/ESI and import-export — in simple words. Every morning Claude searches the government websites and adds new changes here.",luAll:"All",luUnread:"Unread only",luMine:"Affects my clients",luNone:"No changes found yet.",luNew:"New",luEff:"Effective: {d}",luDate:"Issued: {d}",luImp_high:"High impact",luImp_med:"Medium impact",luImp_low:"Low impact",luBefore:"Before",luAfter:"Now",luWho:"Who is affected",luAct:"What you need to do",luSrc:"Open official source ↗",luRead:"✔ Read and understood",luReadDone:"You have read this ✔",luReaders:"Read by: {n}",luNoReaders:"Nobody has read this yet",luAffects:"Affects {n} of your clients: {c}",luAsk:"🤖 Ask a question about this change",luAskPh:"e.g. Does this affect ABC? What do I need to do?",luAskBtn:"Ask",luAskWait:"Thinking…",luAskNote:"The answer uses only this update and your client profile — check the official notification before acting on anything important.",luAskErr:"Couldn't get an answer right now, try again later.",luAuto:"Searched automatically every day",luDashN:"📰 {n} new law changes — read",luAdd:"+ Add a change yourself",luDel:"Delete",luF_title:"Title",luF_num:"Notification / circular number",luF_sum:"Summary in simple words",luF_url:"Link",luF_cat:"Area",luF_eff:"Effective date",luF_date:"Issue date",luSearch:"Search changes (e.g. scrap, LUT, PF)"});
-Object.assign(I18N.zh,{navLu:"📰 法规更新",luT:"法规新变化",luTxt:"GST、所得税、TDS、ROC、PF/ESI 及进出口的最新通知与通函——用简明语言说明。Claude 每天早上搜索政府网站，并把新变化添加到这里。",luAll:"全部",luUnread:"仅未读",luMine:"影响我的客户",luNone:"暂无变化。",luNew:"新",luEff:"生效：{d}",luDate:"发布：{d}",luImp_high:"影响大",luImp_med:"影响中等",luImp_low:"影响小",luBefore:"以前",luAfter:"现在",luWho:"影响对象",luAct:"您需要做什么",luSrc:"打开官方来源 ↗",luRead:"✔ 已阅读并理解",luReadDone:"您已阅读 ✔",luReaders:"已阅读：{n}",luNoReaders:"尚无人阅读",luAffects:"影响您的 {n} 个客户：{c}",luAsk:"🤖 就此变化提问",luAskPh:"例如：这会影响 ABC 吗？我需要做什么？",luAskBtn:"提问",luAskWait:"思考中…",luAskNote:"回答仅基于本条更新和您的客户资料——重要事项请先查看官方通知。",luAskErr:"暂时无法获得回答，请稍后再试。",luAuto:"每天自动搜索",luDashN:"📰 {n} 条新法规变化——阅读",luAdd:"+ 手动添加变化",luDel:"删除",luF_title:"标题",luF_num:"通知 / 通函编号",luF_sum:"简明摘要",luF_url:"链接",luF_cat:"领域",luF_eff:"生效日期",luF_date:"发布日期",luSearch:"搜索变化（如 scrap、LUT、PF）"});
+Object.assign(I18N.hi,{navLu:"📰 नए बदलाव",luT:"कानून में नए बदलाव",luTxt:"GST, इनकम टैक्स, TDS, ROC, PF/ESI और इम्पोर्ट-एक्सपोर्ट के नए नोटिफ़िकेशन और सर्कुलर — आसान भाषा में। Claude हर हफ़्ते नए बदलाव खोजकर लाता है; कौन-सा बदलाव किस क्लाइंट के काम का है, यह ऐप ख़ुद तय करता है।",luAll:"सभी",luUnread:"सिर्फ़ नहीं पढ़े",luMine:"मेरे क्लाइंट पर असर",luNone:"अभी कोई बदलाव नहीं मिला।",luNew:"नया",luEff:"लागू: {d}",luDate:"जारी: {d}",luImp_high:"बड़ा असर",luImp_med:"मध्यम असर",luImp_low:"थोड़ा असर",luBefore:"पहले क्या था",luAfter:"अब क्या है",luWho:"किस पर असर",luAct:"आपको क्या करना है",luSrc:"सरकारी स्रोत खोलें ↗",luRead:"✔ पढ़ लिया, समझ गया",luReadDone:"आपने पढ़ लिया ✔",luReaders:"किसने पढ़ा: {n}",luNoReaders:"अभी किसी ने नहीं पढ़ा",luAffects:"आपके {n} क्लाइंट पर असर: {c}",luAsk:"🤖 इस बदलाव के बारे में सवाल पूछें",luAskPh:"जैसे: क्या इसका असर ABC पर पड़ेगा? मुझे क्या करना होगा?",luAskBtn:"पूछें",luAskWait:"सोच रहा है…",luAskNote:"जवाब सिर्फ़ इस बदलाव की जानकारी और आपके क्लाइंट की प्रोफ़ाइल से बनता है — ज़रूरी काम से पहले सरकारी नोटिफ़िकेशन ज़रूर देखें।",luAskErr:"अभी जवाब नहीं मिल पाया, थोड़ी देर बाद कोशिश करें।",luAuto:"हर हफ़्ते अपने-आप खोजा जाता है",luDashN:"📰 कानून में {n} नए बदलाव — पढ़ें",luAdd:"+ बदलाव ख़ुद जोड़ें",luDel:"हटाएँ",luF_title:"शीर्षक",luF_num:"नोटिफ़िकेशन / सर्कुलर नंबर",luF_sum:"आसान भाषा में सार",luF_url:"लिंक",luF_cat:"क्षेत्र",luF_eff:"लागू होने की तारीख",luF_date:"जारी होने की तारीख",luSearch:"बदलाव में खोजें (जैसे स्क्रैप, LUT, PF)"});
+Object.assign(I18N.en,{navLu:"📰 Law updates",luT:"New changes in law",luTxt:"New notifications and circulars for GST, income tax, TDS, ROC, PF/ESI and import-export — in simple words. Claude finds new changes every week; the app itself decides which client each one concerns.",luAll:"All",luUnread:"Unread only",luMine:"Affects my clients",luNone:"No changes found yet.",luNew:"New",luEff:"Effective: {d}",luDate:"Issued: {d}",luImp_high:"High impact",luImp_med:"Medium impact",luImp_low:"Low impact",luBefore:"Before",luAfter:"Now",luWho:"Who is affected",luAct:"What you need to do",luSrc:"Open official source ↗",luRead:"✔ Read and understood",luReadDone:"You have read this ✔",luReaders:"Read by: {n}",luNoReaders:"Nobody has read this yet",luAffects:"Affects {n} of your clients: {c}",luAsk:"🤖 Ask a question about this change",luAskPh:"e.g. Does this affect ABC? What do I need to do?",luAskBtn:"Ask",luAskWait:"Thinking…",luAskNote:"The answer uses only this update and your client profile — check the official notification before acting on anything important.",luAskErr:"Couldn't get an answer right now, try again later.",luAuto:"Searched automatically every week",luDashN:"📰 {n} new law changes — read",luAdd:"+ Add a change yourself",luDel:"Delete",luF_title:"Title",luF_num:"Notification / circular number",luF_sum:"Summary in simple words",luF_url:"Link",luF_cat:"Area",luF_eff:"Effective date",luF_date:"Issue date",luSearch:"Search changes (e.g. scrap, LUT, PF)"});
+Object.assign(I18N.zh,{navLu:"📰 法规更新",luT:"法规新变化",luTxt:"GST、所得税、TDS、ROC、PF/ESI 及进出口的最新通知与通函——用简明语言说明。Claude 每周搜索新变化；由应用自行判断与哪位客户有关。",luAll:"全部",luUnread:"仅未读",luMine:"影响我的客户",luNone:"暂无变化。",luNew:"新",luEff:"生效：{d}",luDate:"发布：{d}",luImp_high:"影响大",luImp_med:"影响中等",luImp_low:"影响小",luBefore:"以前",luAfter:"现在",luWho:"影响对象",luAct:"您需要做什么",luSrc:"打开官方来源 ↗",luRead:"✔ 已阅读并理解",luReadDone:"您已阅读 ✔",luReaders:"已阅读：{n}",luNoReaders:"尚无人阅读",luAffects:"影响您的 {n} 个客户：{c}",luAsk:"🤖 就此变化提问",luAskPh:"例如：这会影响 ABC 吗？我需要做什么？",luAskBtn:"提问",luAskWait:"思考中…",luAskNote:"回答仅基于本条更新和您的客户资料——重要事项请先查看官方通知。",luAskErr:"暂时无法获得回答，请稍后再试。",luAuto:"每周自动搜索",luDashN:"📰 {n} 条新法规变化——阅读",luAdd:"+ 手动添加变化",luDel:"删除",luF_title:"标题",luF_num:"通知 / 通函编号",luF_sum:"简明摘要",luF_url:"链接",luF_cat:"领域",luF_eff:"生效日期",luF_date:"发布日期",luSearch:"搜索变化（如 scrap、LUT、PF）"});
 
-let luItems=[],luRef=null,luReadRef=null,luReads={},sampleCap=null,luState={cat:"",unread:false,mine:false,q:""};
+let luItems=[],luRef=null,luReadRef=null,luReads={},sampleCap=null,luState={cat:"",unread:false,fit:"rel",q:""};
 const LUKEY="compliance_lu_v1";
 const luCats=["gst","tds","it","roc","pf","iex"];
 function luTx(v){if(v==null)return"";if(typeof v==="string")return lang==="zh"?zhT(v):v;if(lang==="zh")return v.zh||zhT(v.en||"")||v.hi||"";return v[lang]||v.en||v.hi||""}
@@ -3206,7 +3207,7 @@ function luArr(v){if(!v)return[];if(Array.isArray(v))return lang==="zh"?v.map(zh
 function luInit(db){
   if(db){luRef=db.collection("law_updates");luReadRef=db.collection("law_reads");
     luReadRef.onSnapshot(s=>{const m={};s.docs.forEach(d=>{const x=d.data();if(x&&x.lu&&x.by)(m[x.lu]=m[x.lu]||{})[x.by]=x.at});luReads=m;luItems.forEach(u=>u.readBy=Object.assign({},u.readBy0||{},luReads[u.id]||{}));renderLu();luBadge();if(!$("#dash").hidden)render()},()=>{});
-    luRef.onSnapshot(s=>{luItems=s.docs.map(d=>{const x=Object.assign({id:d.id},d.data());x.readBy0=x.readBy||{};x.readBy=Object.assign({},x.readBy0,luReads[d.id]||{});return x});renderLu();luBadge();if(!$("#dash").hidden)render();
+    luRef.onSnapshot(s=>{luItems=s.docs.map(d=>{const x=Object.assign({id:d.id},d.data());x.readBy0=x.readBy||{};x.readBy=Object.assign({},x.readBy0,luReads[d.id]||{});return x});renderLu();luBadge();if(!$("#dash").hidden)render();if(!luG.t)luG.t=setTimeout(luGoodsLoad,6000);
       const ids=new Set();luItems.forEach(u=>Object.keys(u.readBy||{}).forEach(k=>ids.add(k)));const need=[...ids].filter(x=>!names[x]);
       if(need.length&&userCap)userCap.profiles(need).then(ps=>{need.forEach(k=>names[k]=(ps[k]&&ps[k].name)||"");renderLu()}).catch(()=>{})},()=>{});
     claude.use("sample").then(s=>{sampleCap=s;renderLu();if(lang==="zh")zhFlush()}).catch(()=>{})}
@@ -3216,45 +3217,148 @@ function luSave(u){if(luRef){const id=u.id;const d=Object.assign({},u);delete d.
   if(!u.id)u.id="lu"+Date.now();const i=luItems.findIndex(x=>x.id===u.id);if(i>=0)luItems[i]=u;else luItems.push(u);lset(LUKEY,luItems);renderLu();luBadge();return Promise.resolve()}
 function luIsRead(u){return!!(u.readBy&&me.id&&u.readBy[me.id])||(mode!=="db"&&!!(u.readBy&&u.readBy.local))}
 function luMyId(){return mode==="db"?me.id:"local"}
-function luAffected(u){const g=u.cat;return parties.filter(p=>items.some(i=>i.clientId===p.id&&groupOf(i)===g)||(g==="gst"&&(p.gsts||[]).length))}
-function luUnreadN(){const cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10);return luItems.filter(u=>!luIsRead(u)&&(u.date||u.eff||"")>=cut).length}
+/* ===== which client does a law change concern? The app decides, not the search: it reads the words of the update and compares them with the client's
+   profile (type, GSTIN, states, activities, turnover, staff, registrations) and with the goods in the client's books (HSN and names).
+   Answer per client: yes / chk (needs one answer from the firm) / no — always with the reason. Answers given once are kept on the client (lawAns). */
+const LW_CTRY="Afghanistan|Argentina|Australia|Bangladesh|Belgium|Bhutan|Brazil|Canada|Chile|China|Egypt|EFTA|European Union|France|Germany|Hong Kong|Indonesia|Iran|Israel|Italy|Japan|Korea|Kuwait|Malaysia|Mauritius|Mexico|Montenegro|Myanmar|Nepal|Netherlands|New Zealand|Norway|Oman|Pakistan|Peru|Philippines|Qatar|Russia|Saudi Arabia|Singapore|South Africa|Spain|Sri Lanka|Switzerland|Taiwan|Thailand|Turkey|UAE|UK|USA|Ukraine|Vietnam".split("|");
+const LW_STOP=new Set(("import imports importer importers imported importing export exports exporter exporters exported exporting duty free minimum price extended extension registration certificate mechanism till until under from into these those this that with without goods product products chemical chemicals material materials client clients business businesses company companies trader traders anti dumping continued years year online authorisation authorization procedure prohibited allowed permitted restricted mill mills refiner refiners refineries refinery holding holders allocation using quota window fresh apply application applications open sold domestically refined sale condition conditions inspection change changes notified agencies agency issue origin transition period certification mandatory name names number numbers dual customs broker brokers bank banks account verified merged separate form forms shipping listed list annexure bulk consumers consumer processing agreement capacity their have having which when where against india indian only every total rate rates raised lakh crore tonne tonnes kilogram metric chapter heading tariff item items schedule notification circular public notice policy trade trading agreement january february march april june july august september october november december acid potassium sodium calcium oxide powder liquid solution grade pure salt salts amine input inputs pharma intermediate component blend blends data used").split(" "));
+const lwEn=v=>v==null?"":typeof v==="string"?v:Array.isArray(v)?v.join(" "):Array.isArray(v.en)?v.en.join(" "):(v.en||(Array.isArray(v.hi)?v.hi.join(" "):v.hi)||"");
+let lwTxC=new WeakMap(),lwFitC=new WeakMap(),luG={st:"",by:{}};
+function lwText(u){let x=lwTxC.get(u);if(x)return x;const who=lwEn(u.who),ti=lwEn(u.title),W=who+" . "+ti,F=W+" . "+lwEn(u.sum),all=F+" . "+lwEn(u.act);
+  const codes=new Set(),put=c=>{c=c.replace(/\D/g,"");if(c.length>=4&&c.length%2===0&&!/^(00|99|20[1-9])/.test(c))codes.add(c)};
+  for(const m of all.matchAll(/\b\d{4}[ .]\d{2}(?:[ .]?\d{2})?\b/g))put(m[0]);
+  for(const m of all.matchAll(/(?:\bHSN?|\(HS\)|\bheadings?|\btariff(?: items?)?)[^0-9A-Za-z]{0,4}(\d{4}(?:\d{2}){0,2})\b/gi))put(m[1]);
+  const ctry=LW_CTRY.filter(c=>new RegExp("\\b"+c+"\\b","i").test(W)),cw=new Set(ctry.join(" ").toLowerCase().split(" "));
+  const words=[...new Set(W.toLowerCase().split(/[^a-z]+/).filter(w=>w.length>=4&&!LW_STOP.has(w)&&!cw.has(w)))];
+  const sts=Object.entries(STATES).filter(([k,n])=>!["97","99"].includes(k)&&new RegExp("\\b"+n.replace(/[^A-Za-z ]/g,".")+"\\b","i").test(W)).map(x=>x[0]);
+  x={who,W,F,codes:[...codes],ctry,words,sts};lwTxC.set(u,x);return x}
+/* goods of a client: from the books (all its states) and from the HSN line of the business profile */
+function lwGoods(p){const g=(luG.by||{})[p.id],own=String(bzProf(p).hsn||"").split(/[^0-9]+/).filter(h=>h.length>=4).map(h=>({h,n:""}));return own.concat(g||[])}
+function luGoodsSet(L){const by={};(L||[]).forEach(([id,b])=>{const k=String(id).split("~")[0];Object.values((b&&b.I)||{}).forEach(i=>{if(!i||!i.n||i.del||i.tlGone)return;(by[k]=by[k]||[]).push({h:String(i.hsn||"").replace(/\D/g,""),n:i.n})})});luG={st:"ok",by};lwFitC=new WeakMap()}
+async function luGoodsLoad(){if(luG.st==="wait"||luG.st==="ok")return;luG.st="wait";
+  try{if(mode!=="db")luGoodsSet(Object.entries(bkLocal().books||{}));else{const s=await bkGetBooks();luGoodsSet(s.docs.map(d=>[d.id,d.data()]))}renderLu();luBadge()}catch(e){luG.st="err"}}
+const lwStem=w=>w.replace(/(es|s)$/,"");
+/* special lines of business: the question is asked only when the client's own name points that way; otherwise "no" (can be corrected) */
+const LW_SECT=[[/\bbanks?\b|nbfc/i,"bank","बैंक / NBFC","a bank / NBFC",/bank|financ|fincorp|fincap|leasing|credit|nidhi|shipping|line/i],[/data cent(re|er)/i,"datacentre","डेटा सेंटर वाली कंपनी","a data-centre business",/data|cloud|hosting/i],[/\b(charitable|npos?|trusts?)\b/i,"trust","ट्रस्ट / NPO","a trust / NPO",/trust|foundation|society|samiti|sansth|ngo|charit|ट्रस्ट|समिति|संस्था/i],[/vehicle.leasing|shipping lines?|aircraft/i,"leasing","लीज़िंग / शिपिंग कंपनी","a leasing / shipping company",/leas|shipping|aviation|line/i]];
+function lawFit(u,p){let m=lwFitC.get(p);if(!m)lwFitC.set(p,m=new Map());let r=m.get(u);if(!r)m.set(u,r=lawFit0(u,p));return r}
+function lawFit0(u,p){
+  const X=lwText(u),W=X.W,A=p.lawAns||{},pr=bzProf(p),acts=pr.acts||[],known=acts.length>0,co=isCo(p.entity),emp=+pr.emp||0,gs=(p.gsts||[]).filter(g=>g.gstin),is=re=>re.test(W);
+  const Y=(h,e)=>({st:"yes",h,e}),N=(h,e)=>({st:"no",h,e}),C=(h,e,k)=>({st:"chk",h,e,k:k||"u:"+u.id});
+  /* a question asked once: the answer also decides later updates of the same kind */
+  const ask=(k,h,e)=>A[k]==="yes"?Object.assign(Y("आपने बताया: हाँ — "+h,"You said yes — "+e),{k}):A[k]==="no"?Object.assign(N("आपने बताया: नहीं — "+h,"You said no — "+e),{k}):C(h,e,k);
+  const prof=C("क्लाइंट का काम-धंधा प्रोफ़ाइल में नहीं भरा — भरते ही ऐप ख़ुद तय करेगा।","The client's business profile is empty — once filled, the app decides by itself.");
+  const own=A["u:"+u.id];if(own)return Object.assign(own==="yes"?Y("आपने इस क्लाइंट के लिए लागू बताया है।","You marked it as applying to this client."):N("आपने इस क्लाइंट के लिए लागू नहीं बताया है।","You marked it as not applying to this client."),{k:"u:"+u.id});
+  if(/^\s*only (the|this)\b|^\s*only .*\bifsc\b|^\s*(the )?new development bank/i.test(X.who))return N("यह सिर्फ़ एक ख़ास संस्था के लिए है: "+X.who,"Only for one particular body: "+X.who);
+  const sec=LW_SECT.find(s=>s[0].test(X.who));if(sec&&u.cat!=="iex"&&!A["sec:"+sec[1]]&&!sec[4].test(p.name||""))return N("यह "+sec[2]+" के लिए है।","Meant for: "+sec[3]+".");if(sec&&u.cat!=="iex")return ask("sec:"+sec[1],"क्या यह क्लाइंट "+sec[2]+" है?","Is this client "+sec[3]+"?");
+  /* rules of one state */
+  if(X.sts.length){const mine=new Set(bzLocs(p).map(l=>l.st).concat(gs.map(g=>g.gstin.slice(0,2)))),hit=X.sts.filter(s=>mine.has(s)),nm2=X.sts.map(stN).join(", ");
+    if(!mine.size)return C("यह "+nm2+" का नियम है — क्लाइंट का राज्य नहीं भरा।","A rule of "+nm2+" — the client's state is not filled in.");
+    if(!hit.length)return N("यह "+nm2+" का नियम है — वहाँ इस क्लाइंट का काम नहीं।","A rule of "+nm2+" — this client has no place there.");
+    if(is(/labour|wages|social security|gratuity|employ|professional tax|profession tax|welfare fund/i)){const n=hit.reduce((a,s)=>a+bzEmpIn(p,s),0),hn=hit.map(stN).join(", ");
+      return n?Y(hn+" में "+n+" कर्मचारी हैं।",n+" employees in "+hn+"."):ask("emp:"+hit[0],"क्या "+hn+" में इस क्लाइंट के कर्मचारी हैं?","Does this client have employees in "+hn+"?")}}
+  /* goods: HSN first, then the product's name */
+  const goods=()=>{const G=lwGoods(p),ln=x=>(x.n||bt("आपका सामान","your goods"))+(x.h?" (HSN "+x.h+")":"");
+    if(X.codes.length){const hit=G.find(g=>g.h.length>=4&&X.codes.some(c=>g.h.startsWith(c)||c.startsWith(g.h)));if(hit)return{hit:1,t:ln(hit)}}
+    const ws=X.words.map(lwStem),near=G.find(g=>g.n&&g.n.toLowerCase().split(/[^a-z]+/).some(w=>w.length>=4&&ws.includes(lwStem(w))));if(near)return{near:1,t:ln(near)};
+    if(!G.length||(!X.codes.length&&!G.some(g=>g.n)))return{none:1};
+    if(!X.codes.length&&/chemicals|chemical (import|export|trad)/i.test(X.who)&&G.some(g=>/^(2[89]|3[0-8])/.test(g.h)))return{near:1,t:bt("केमिकल","chemicals")};
+    return{no:1,n:G.length,nh:G.filter(g=>g.h.length<4).length}};
+  const gNo=g=>N("क्लाइंट के "+g.n+" सामान में यह चीज़ नहीं मिली"+(X.codes.length?" (HSN "+X.codes.join(", ")+")":"")+(g.nh?"; "+g.nh+" सामान में HSN नहीं लिखा":"")+"।","Not found among the client's "+g.n+" goods"+(X.codes.length?" (HSN "+X.codes.join(", ")+")":"")+(g.nh?"; "+g.nh+" of them have no HSN":"")+".");
+  const gNear=g=>C("मिलता-जुलता सामान है: "+g.t+" — सूची से मिलाएँ।","Similar goods: "+g.t+" — compare with the notification.");
+  if(u.cat==="iex"){
+    const ex=hasAct(p,"export"),im=hasAct(p,"import"),wE=is(/export/i),wI=is(/import/i);
+    if(!ex&&!im&&!p.iec)return known?N("यह क्लाइंट import / export नहीं करता।","This client does not import or export."):prof;
+    if((ex||im)&&wE!==wI&&(wE?!ex:!im))return N(wE?"यह export का नियम है — क्लाइंट export नहीं करता।":"यह import का नियम है — क्लाइंट import नहीं करता।",wE?"An export rule — the client does not export.":"An import rule — the client does not import.");
+    if(is(/\ball\b[^.]*\b(iec|importers|exporters)\b/i)||(is(/\biec\b/i)&&!X.codes.length))return Y("क्लाइंट के पास IEC है / import-export करता है।","The client has an IEC / imports or exports.");
+    const c=X.ctry[0],dir=wE&&!wI?"exp":"imp",cAsk=()=>ask("c:"+dir+":"+c.toLowerCase(),dir==="exp"?"क्या यह क्लाइंट "+c+" को माल भेजता है?":"क्या यह क्लाइंट "+c+" से माल मँगाता है?",dir==="exp"?"Does this client export to "+c+"?":"Does this client import from "+c+"?");
+    const free=!X.codes.length&&/^(importers|exporters)( and (importers|exporters))?( shipping goods)?( (to|from) [\w ]+)?\.?$/i.test(X.who.trim());
+    if(!free){const g=goods();if(g.no)return gNo(g);if(g.near)return gNear(g);
+      if(g.none)return luG.st==="ok"||mode!=="db"?C("क्लाइंट के सामान की सूची नहीं है। किनके लिए है: "+X.who,"The client's goods are not known. Meant for: "+X.who):C("सामान की सूची अभी पढ़ी नहीं गई।","The goods list has not been read yet.");
+      if(c){const r=cAsk();return Object.assign({},r,{h:g.t+" — "+r.h,e:g.t+" — "+r.e})}return Y("क्लाइंट का सामान: "+g.t,"The client's goods: "+g.t)}
+    return c?cAsk():Y("क्लाइंट import / export करता है।","The client imports / exports.")}
+  if(u.cat==="gst"){
+    if(!gs.length)return N("इस क्लाइंट का GSTIN नहीं है।","This client has no GSTIN.");
+    if(is(/rule 14a/i))return ask("r14a","क्या GST रजिस्ट्रेशन Rule 14A (आसान रजिस्ट्रेशन) में लिया है?","Was GST registration taken under Rule 14A?");
+    if(is(/cancel|surrender/i)&&!/\ball\b/i.test(X.who))return N("अभी लागू नहीं — सिर्फ़ तब, जब GSTIN बंद कराना हो।","Not now — only when a GSTIN is to be closed.");
+    if(is(/e-?way bill/i))return known?(["mfg","trade","export","import","ecom","jobwork","food","dairy","pack"].some(a=>acts.includes(a))?Y("क्लाइंट माल का काम करता है — ई-वे बिल बनता है।","The client deals in goods — e-way bills are made."):N("क्लाइंट सिर्फ़ सर्विस देता है — माल नहीं भेजता।","The client only gives services — no goods move.")):prof;
+    if(is(/e-?invoic/i))return toGt(p,"2to5")?Y("टर्नओवर ₹5 करोड़ से ज़्यादा — ई-इनवॉइस लागू है।","Turnover above ₹5 crore — e-invoicing applies."):bzTo(p)?N("टर्नओवर ₹5 करोड़ तक — ई-इनवॉइस लागू नहीं।","Turnover up to ₹5 crore — no e-invoicing."):C("टर्नओवर प्रोफ़ाइल में भरें — ₹5 करोड़ से ज़्यादा पर लागू।","Fill in the turnover — applies above ₹5 crore.");
+    if(is(/scrap/i))return ask("scrap","क्या यह क्लाइंट scrap / waste ख़रीदता या बेचता है?","Does this client buy or sell scrap / waste?");
+    if(is(/e-?commerce seller/i))return hasAct(p,"ecom")?Y("क्लाइंट ऑनलाइन (ई-कॉमर्स) पर बेचता है।","The client sells online."):known?N("क्लाइंट ई-कॉमर्स पर नहीं बेचता।","The client does not sell online."):prof;
+    if(is(/credit notes?|post-sale discount/i))return ask("disc","क्या यह क्लाइंट बिक्री के बाद छूट / क्रेडिट नोट देता है या GST रिफ़ंड लेता है?","Does this client give post-sale discounts / credit notes or claim GST refunds?");
+    if(is(/refund/i))return ask("refund","क्या यह क्लाइंट GST रिफ़ंड लेता है?","Does this client claim GST refunds?");
+    if(X.codes.length||is(/\bthese goods|rate changes?/i)){const g=goods();if(g.hit)return Y("क्लाइंट का सामान: "+g.t,"The client's goods: "+g.t);if(g.near)return gNear(g);if(g.no&&X.codes.length)return gNo(g);return C("किन चीज़ों पर है, देखकर बताएँ: "+X.who,"See which goods it covers: "+X.who)}
+    return Y(gs.length+" GSTIN है।",gs.length+" GSTIN(s).")}
+  if(u.cat==="it"||u.cat==="tds"){
+    if(is(/property/i)&&is(/\bnris?\b|non-?resident/i))return ask("nriprop","क्या इस क्लाइंट ने किसी NRI से प्रॉपर्टी ख़रीदी है?","Has this client bought property from an NRI?");
+    if(is(/transfer.pricing|safe harbour|related-party/i)&&!is(/tax audit/i))return p.tp?Y("क्लाइंट पर ट्रांसफ़र प्राइसिंग लागू है।","Transfer pricing applies to the client."):ask("tp","क्या विदेशी ग्रुप कंपनी से लेन-देन है (ट्रांसफ़र प्राइसिंग)?","Are there dealings with a foreign group company (transfer pricing)?");
+    if(is(/tax audit/i))return p.audit||co?Y("कंपनी है / टैक्स ऑडिट है।","A company / under tax audit."):bzTo(p)&&!toGt(p,"u1")?N("टैक्स ऑडिट नहीं है।","Not under tax audit."):C("टैक्स ऑडिट है या नहीं, प्रोफ़ाइल में भरें।","Fill in whether tax audit applies.");
+    if(is(/non-?resident|dtaa|treaty|foreign payment/i)){const c=X.ctry[0];if(c)return ask("c:pay:"+c.toLowerCase(),"क्या यह क्लाइंट "+c+" की पार्टी को भुगतान करता है?","Does this client pay a party in "+c+"?");
+      return p.tdsNri?Y("क्लाइंट विदेश में भुगतान पर TDS काटता है।","The client deducts TDS on payments abroad."):ask("fpay","क्या यह क्लाइंट विदेश में भुगतान करता है या विदेश से आय है?","Does this client pay parties abroad or earn from abroad?")}
+    if(/salaried|individuals?\b|claiming pf|\bhra\b/i.test(X.who))return["ind","prop","huf"].includes(p.entity)?C("व्यक्ति पर लागू: "+X.who,"For individuals: "+X.who):N("यह व्यक्तियों (कर्मचारियों) के लिए है, कंपनी / फ़र्म के लिए नहीं।","For individuals, not for a company / firm.");
+    if(u.cat==="tds")return p.tan?Y("TAN है — TDS काटता है।","Has a TAN — deducts TDS."):N("इस क्लाइंट का TAN नहीं है।","This client has no TAN.");
+    return Y("हर टैक्स भरने वाले पर।","Every taxpayer.")}
+  if(u.cat==="roc"){const llp=p.entity==="llp";
+    if(!co&&!(llp&&is(/\bllps?\b/i)))return N("यह कंपनी का नियम है — क्लाइंट "+(L().ent[p.entity]||"—")+" है।","A rule for companies — the client is "+(L().ent[p.entity]||"—")+".");
+    if(co&&is(/\bllps?\b/i)&&!is(/compan/i))return N("यह LLP का नियम है।","A rule for LLPs.");
+    if(is(/ind ?as\b/i))return ask("indas","क्या इस कंपनी पर Ind AS लागू है (पुराने AS नहीं)?","Does this company follow Ind AS (not the older AS)?");
+    if(is(/listed compan|overseas listing|\bsebi\b/i))return /^L/i.test(p.cin||"")?Y("लिस्टेड कंपनी है।","A listed company."):ask("listing","क्या यह कंपनी शेयर बाज़ार में लिस्टेड है या होने वाली है?","Is this company listed, or about to be?");
+    return Y("कंपनी / LLP है।","A company / LLP.")}
+  if(u.cat==="pf"){const e=is(/\besic?\b/i),f=is(/\bpf\b|\bepfo?\b/i),any=!e&&!f;
+    if((f&&p.pf)||(e&&p.esi)){if(is(/\bold\b|\bdues\b|amnesty/i))return ask("pfdue","क्या PF / ESI का पुराना केस या बकाया है?","Is there an old PF / ESI case or due?");return Y((f&&p.pf?"PF":"ESI")+" रजिस्ट्रेशन है।",(f&&p.pf?"PF":"ESI")+" registered.")}
+    if(any)return emp?Y(emp+" कर्मचारी हैं।",emp+" employees."):pr.emp===0?N("कर्मचारी नहीं हैं।","No employees."):C("कर्मचारी कितने हैं, प्रोफ़ाइल में भरें।","Fill in the number of employees.");
+    if(emp>=(e?10:20))return C(emp+" कर्मचारी हैं, पर रजिस्ट्रेशन नहीं भरा।",emp+" employees, but no registration is filled in.");
+    return N("PF / ESI रजिस्ट्रेशन नहीं है।","No PF / ESI registration.")}
+  return Y("","")}
+/* all clients of the firm, sorted into the three answers */
+function luFit(u){const R={yes:[],chk:[],no:[]};parties.forEach(p=>{const r=lawFit(u,p);R[r.st].push({p,r})});return R}
+function luRel(u){return!parties.length||parties.some(p=>lawFit(u,p).st!=="no")}
+function luAffected(u){return parties.filter(p=>lawFit(u,p).st!=="no")}
+async function luAnswer(pid,k,v){const i=parties.findIndex(x=>x.id===pid);if(i<0)return;const np=Object.assign({},parties[i],{lawAns:Object.assign({},parties[i].lawAns||{},{[k]:v})});await saveParty(np);const j=parties.findIndex(x=>x.id===pid);if(j>=0)parties[j]=np;renderLu();luBadge()}
+function luFitHtml(u){if(!parties.length)return"";const R=luFit(u),ed=canDo("client"),btn=(x,v,l,c)=>`<button class="btn ghost luAnsB" data-p="${esc(x.p.id)}" data-k="${esc(x.r.st==="chk"?x.r.k:"u:"+u.id)}" data-v="${v}" style="padding:4px 10px;font-size:13px;color:${c}">${esc(l)}</button>`;
+  const row=x=>`<div class="note luFitR" data-st="${x.r.st}" style="margin-top:6px;background:${x.r.st==="yes"?"var(--green-soft)":x.r.st==="chk"?"var(--amber-soft,#fff6e0)":"transparent"}"><b>${x.r.st==="yes"?"✔":x.r.st==="chk"?"❓":"✖"} ${esc(x.p.name)}</b><div style="font-size:13px">${esc(bt(x.r.h,x.r.e))}</div>${ed?`<div style="display:flex;gap:6px;margin-top:6px">${x.r.st!=="yes"?btn(x,"yes",bt("हाँ, लागू है","Yes, it applies"),"var(--green)"):""}${x.r.st!=="no"?btn(x,"no",bt("नहीं, लागू नहीं","No, it doesn't"),"var(--mute)"):""}</div>`:""}</div>`;
+  const cap=(L,n)=>L.slice(0,n).map(row).join("")+(L.length>n?`<div class="m">+${L.length-n}</div>`:"");
+  return `<label>${esc(bt("आपके किस क्लाइंट के काम का है","Which of your clients it concerns"))}</label><div id="luFitBox">${cap(R.yes,60)}${cap(R.chk,60)}${R.no.length?`<details style="margin-top:6px"><summary style="cursor:pointer" class="m">✖ ${esc(bt(R.no.length+" क्लाइंट के काम का नहीं — क्यों?",R.no.length+" client(s) not concerned — why?"))}</summary>${cap(R.no,60)}</details>`:""}</div>`}
+function luUnreadN(){const cut=new Date(Date.now()-60*864e5).toISOString().slice(0,10);return luItems.filter(u=>!luIsRead(u)&&(u.date||u.eff||"")>=cut&&luRel(u)).length}
 function luBadge(){const b=$("#nLu");if(!b)return;const n=luUnreadN();b.innerHTML=esc(t("navLu"))+(n?` <span class="badge b-late" style="padding:0 6px">${n}</span>`:"")}
 function luDashHtml(){const n=luUnreadN();return n?`<button class="btn ghost" id="luDash" style="width:100%;text-align:left;margin:0 0 12px;background:var(--brand-soft);color:var(--brand)">${esc(t("luDashN",{n}))}</button>`:""}
 function luDate(d){if(!d)return"";const p=d.split("-");return p.length===3?`${p[2]}-${p[1]}-${p[0]}`:d}
 function renderLu(){
-  const el=$("#lu");if(!el||el.hidden)return;
+  const el=$("#lu");if(!el||el.hidden)return;luGoodsLoad();
   const q=luState.q.trim().toLowerCase();
   let L=luItems.slice().sort((a,b)=>(b.date||b.eff||"").localeCompare(a.date||a.eff||"")||(b.addedAt||0)-(a.addedAt||0));
   if(luState.cat)L=L.filter(u=>u.cat===luState.cat);
   if(luState.unread)L=L.filter(u=>!luIsRead(u));
-  if(luState.mine)L=L.filter(u=>luAffected(u).length);
+  const F=new Map(L.map(u=>[u,luFit(u)])),fst=u=>{const f=F.get(u);return!parties.length?"yes":f.yes.length?"yes":f.chk.length?"chk":"no"},fc={yes:0,chk:0,no:0};L.forEach(u=>fc[fst(u)]++);
+  const nAll=L.length;if(parties.length&&luState.fit)L=L.filter(u=>luState.fit==="rel"?fst(u)!=="no":fst(u)===luState.fit);
   if(q)L=L.filter(u=>[luTx(u.title),luTx(u.sum),u.number,u.source,luTx(u.who),luTx(u.after)].join(" ").toLowerCase().includes(q));
-  const cnt=c=>luItems.filter(u=>(!c||u.cat===c)&&!luIsRead(u)).length;
+  const cnt=c=>luItems.filter(u=>(!c||u.cat===c)&&!luIsRead(u)&&luRel(u)).length;
   const chip=(c,lab)=>{const n=cnt(c);return`<button data-c="${c}" class="${luState.cat===c?"on":""}">${esc(lab)}${n?` <b style="color:var(--red)">${n}</b>`:""}</button>`};
-  const row=u=>{const rd=luIsRead(u);const aff=luAffected(u);
+  const nmz=a=>a.slice(0,2).map(x=>x.p.name).join(", ")+(a.length>2?" +"+(a.length-2):"");
+  const row=u=>{const rd=luIsRead(u),f=F.get(u);
     return`<div class="item luRow" data-id="${esc(u.id)}" style="${rd?"":"border-left:4px solid var(--brand)"}"><div class="main">
       <div class="t">${rd?"":`<span class="badge b-progress">${t("luNew")}</span> `}${esc(luTx(u.title))}</div>
       <div class="m" style="margin-top:3px">${esc(t("grp_"+u.cat))} · ${esc(u.number||u.source||"")}${u.eff?" · "+esc(t("luEff",{d:luDate(u.eff)})):""}</div>
       <div style="margin-top:6px;font-size:14px">${esc(luTx(u.sum))}</div>
-      <div class="chips"><span class="badge ${u.impact==="high"?"b-late":u.impact==="low"?"b-pending":"b-filed_noproof"}">${t("luImp_"+(u.impact||"med"))}</span>${aff.length?`<span class="chip">${esc(t("luAffects",{n:aff.length,c:aff.map(p=>p.name).slice(0,2).join(", ")}))}</span>`:""}</div>
+      <div class="chips"><span class="badge ${u.impact==="high"?"b-late":u.impact==="low"?"b-pending":"b-filed_noproof"}">${t("luImp_"+(u.impact||"med"))}</span>${f.yes.length?`<span class="chip luY">✔ ${esc(bt("लागू: ","Applies: ")+nmz(f.yes))}</span>`:""}${f.chk.length?`<span class="chip luC">❓ ${esc(bt("आपसे पूछना है: ","Needs your answer: ")+nmz(f.chk))}</span>`:""}${parties.length&&!f.yes.length&&!f.chk.length?`<span class="chip luN">✖ ${esc(bt(f.no[0].r.h,f.no[0].r.e))}</span>`:""}</div>
     </div><div class="due"><b>${esc(luDate(u.date||u.eff))}</b></div></div>`};
   el.innerHTML=`<h2 style="margin-top:4px">${esc(t("luT"))}</h2><div class="note" style="margin-bottom:10px">${esc(t("luTxt"))}</div>
     <div class="lang seg" id="luCats" style="flex-wrap:wrap">${chip("",t("luAll"))}${luCats.map(c=>chip(c,t("grp_"+c))).join("")}</div>
+    ${parties.length?`<div class="lang seg" id="luFits" style="flex-wrap:wrap;margin-top:8px">${[["rel","मेरे काम के","For my clients",fc.yes+fc.chk],["chk","❓ आपसे पूछना है","❓ Needs my answer",fc.chk],["no","✖ मेरे काम के नहीं","✖ Not for my clients",fc.no],["","सब","All",nAll]].map(x=>`<button data-f="${x[0]}" class="${luState.fit===x[0]?"on":""}">${esc(bt(x[1],x[2]))} <b>${x[3]}</b></button>`).join("")}</div>`:""}
     <div class="filters" style="margin-top:8px"><input id="luQ" placeholder="${esc(t("luSearch"))}" value="${esc(luState.q)}"></div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:-4px 0 12px;font-size:14px"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:14px"><input type="checkbox" id="luUn" style="width:18px;height:18px;flex:none" ${luState.unread?"checked":""}>${esc(t("luUnread"))}</label><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:14px"><input type="checkbox" id="luMi" style="width:18px;height:18px;flex:none" ${luState.mine?"checked":""}>${esc(t("luMine"))}</label></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:-4px 0 12px;font-size:14px"><label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:14px"><input type="checkbox" id="luUn" style="width:18px;height:18px;flex:none" ${luState.unread?"checked":""}>${esc(t("luUnread"))}</label></div>
     ${L.map(row).join("")||`<div class="empty">${esc(t("luNone"))}</div>`}
     ${canDo("approve")?`<div class="actions"><button class="btn ghost" id="luAddB">${esc(t("luAdd"))}</button></div>`:""}
     <div class="m" style="margin-top:10px">🔄 ${esc(t("luAuto"))}</div>`;
   el.querySelectorAll("#luCats button").forEach(b=>b.onclick=()=>{luState.cat=b.dataset.c;renderLu()});
   const qi=$("#luQ");qi.oninput=()=>{luState.q=qi.value;const pos=qi.selectionStart;renderLu();const n=$("#luQ");n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}};
   $("#luUn").onchange=e=>{luState.unread=e.target.checked;renderLu()};
-  $("#luMi").onchange=e=>{luState.mine=e.target.checked;renderLu()};
+  el.querySelectorAll("#luFits button").forEach(b=>b.onclick=()=>{luState.fit=b.dataset.f;renderLu()});
   el.querySelectorAll(".luRow").forEach(r=>r.onclick=()=>luOpen(r.dataset.id));
   const ab=$("#luAddB");if(ab)ab.onclick=luForm;
 }
 function luOpen(id){
   const u=luItems.find(x=>x.id===id);if(!u)return;
-  const rd=luIsRead(u);const aff=luAffected(u);
+  const rd=luIsRead(u);
   const rb=Object.entries(u.readBy||{}).sort((a,b)=>b[1]-a[1]);
   const acts=luArr(u.act);
   openSheet(`<h3 style="margin:0 0 4px">${esc(luTx(u.title))}</h3>
@@ -3264,7 +3368,7 @@ function luOpen(id){
     <p style="font-size:15px">${esc(luTx(u.sum))}</p>
     ${luTx(u.before)||luTx(u.after)?`<div class="row2"><div class="note"><b>${esc(t("luBefore"))}</b><br>${esc(luTx(u.before))}</div><div class="note" style="background:var(--green-soft)"><b>${esc(t("luAfter"))}</b><br>${esc(luTx(u.after))}</div></div>`:""}
     ${luTx(u.who)?`<label>${esc(t("luWho"))}</label><div>${esc(luTx(u.who))}</div>`:""}
-    ${aff.length?`<div class="chips" style="margin-top:6px">${aff.map(p=>`<span class="chip">🏢 ${esc(p.name)}</span>`).join("")}</div>`:""}
+    ${luFitHtml(u)}
     ${acts.length?`<label>${esc(t("luAct"))}</label><ol style="margin:4px 0 0 18px;padding:0">${acts.map(a=>`<li style="margin-bottom:4px">${esc(a)}</li>`).join("")}</ol>`:""}
     ${u.url?`<div class="actions"><a class="btn ghost" href="${esc(u.url)}" target="_blank" rel="noopener">${esc(t("luSrc"))}</a></div>`:""}
     ${sampleCap?`<label>${esc(t("luAsk"))}</label><textarea id="luAskQ" rows="2" placeholder="${esc(t("luAskPh"))}"></textarea>${attInputHtml("luAskF",false)}<div class="actions" style="margin-top:6px"><button class="btn ghost" id="luAskB">${esc(t("luAskBtn"))}</button></div><div id="luAns" style="white-space:pre-wrap;margin-top:8px"></div><div class="m">${esc(t("luAskNote"))}</div>`:""}
@@ -3273,6 +3377,7 @@ function luOpen(id){
     <div class="actions">${rd?`<span class="badge b-filed_proof">${esc(t("luReadDone"))}</span>`:`<button class="btn green" id="luReadB">${esc(t("luRead"))}</button>`}
       ${canDo("approve")?`<button class="btn red" id="luDelB">${esc(t("luDel"))}</button>`:""}<button class="btn ghost" id="luClose">${esc(t("close"))}</button></div>`,{k:"lu",id});
   $("#luClose").onclick=closeSheet;
+  document.querySelectorAll("#sheet .luAnsB").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await luAnswer(b.dataset.p,b.dataset.k,b.dataset.v);luOpen(u.id)}catch(e){b.disabled=false;toast(t("saveFail"))}});
   const rbt=$("#luReadB");if(rbt)rbt.onclick=async()=>{const rb2=Object.assign({},u.readBy||{});rb2[luMyId()]=Date.now();
     if(luReadRef){await luReadRef.doc(u.id+"__"+luMyId()).set({lu:u.id,by:luMyId(),at:Date.now()}).catch(()=>{})}else{u.readBy=rb2;await luSave(u)}
     u.readBy=rb2;luBadge();luOpen(u.id)};
@@ -5521,7 +5626,7 @@ function lqFacts(u){const B=bt,aff=luAffected(u),acts=luArr(u.act);return{
   when:[u.eff?B("लागू: ","Applies from: ")+luDate(u.eff):"",u.date?B("जारी हुआ: ","Issued on: ")+luDate(u.date):""].filter(Boolean).join("\n")||B("तारीख़ नहीं दी गई — स्रोत देखें।","No date given — see the source."),
   do:acts.length?acts.map((a,k)=>(k+1)+". "+a).join("\n"):B("कोई अलग काम नहीं लिखा — बस जानकारी रखें।","No separate action listed — just keep it in mind."),
   change:luTx(u.before)||luTx(u.after)?B("पहले: ","Before: ")+(luTx(u.before)||"—")+"\n"+B("अब: ","Now: ")+(luTx(u.after)||"—"):luTx(u.sum),
-  mine:aff.length?aff.map(p=>"🏢 "+p.name).join("\n"):B("आपके किसी क्लाइंट पर सीधा असर नहीं दिखता।","None of your clients seem directly affected."),
+  mine:aff.length?aff.map(p=>{const r=lawFit(u,p);return(r.st==="yes"?"✔ ":"❓ ")+p.name+" — "+B(r.h,r.e)}).join("\n"):B("आपके किसी क्लाइंट के काम का नहीं दिखता।","It does not seem to concern any of your clients."),
   risk:(u.impact==="high"?B("यह ज़रूरी बदलाव है — अनदेखा करने पर फ़ीस / ब्याज / नोटिस का ख़तरा हो सकता है।","This is an important change — ignoring it may lead to fees / interest / notices."):u.impact==="low"?B("इसका असर कम है।","Its impact is low."):B("इसका असर मध्यम है — समय पर ध्यान दें।","Medium impact — act on time."))+(acts.length?"\n"+B("बचने के लिए: ","To stay safe: ")+acts[0]:"")}}
 const LQ_QS=[["who","ये किस पर लागू है?","Whom does it apply to?"],["when","कब से लागू है?","From when?"],["change","पहले क्या था, अब क्या?","What was it before, what now?"],["do","मुझे क्या करना है?","What do I have to do?"],["mine","मेरे कौन-से क्लाइंट?","Which of my clients?"],["risk","न करें तो क्या होगा?","What if I don't?"]];
 const lqTok=s=>String(s||"").toLowerCase().replace(/[^a-z0-9ऀ-ॿ ]/g," ").split(/\s+/).filter(w=>w.length>2&&!/^(the|and|for|from|with|this|that|है|हैं|का|की|के|को|में|से|पर|और|kya|hai|ka|ki|ke|ko|me|se)$/.test(w));
