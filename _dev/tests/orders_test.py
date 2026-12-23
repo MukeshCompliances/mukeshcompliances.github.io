@@ -47,8 +47,13 @@ with sync_playwright() as pw:
     ok("PO approved, carries sheet v1",po["st"]=="ok" and po["ln"][0]["sv"]==1 and po["ln"][0]["p"]==90,json.dumps(po))
     sub("ts");click(".odTs");pg.fill("#tsP","98%");click("#tsGo");ok("a new sheet version does not touch the old PO",E("odSpec('a').v")==2 and latest("po")["ln"][0]["sv"]==1 and "99.5%" in E("odSpecT('a',1)"))
     # --- MRN
-    opn("po");click("#oMr");pg.fill(".olC","50");pg.fill(".olQ","48");pg.fill("#oVeh","TEST-1");pg.fill("#oCh","B-1");click("#oGo");mr=latest("mrn");shot("mrn")
+    opn("po");ok("PO says no MRN yet","MRN" in pg.inner_text("#sheet") and pg.locator("#sheet .odGo").count()==0)
+    sub("mrn");click("#odNew");ok("new MRN from its own page: pending PO offered with its qty",pg.locator(".odPk").count()==1 and "50" in pg.inner_text(".odPk"));click(".odPk");ok("MRN no. and PO no. on the form",E("odNext('mrn')") in pg.inner_text("#sheet h3") and po["no"] in pg.inner_text("#sheet h3"))
+    pg.fill(".olQ","60");ok("excess over the order shown at once","10" in pg.inner_text(".olM") and "red" in pg.inner_html(".olM"));pg.fill(".olC","50");pg.fill(".olQ","48");pg.fill("#oVeh","TEST-1");pg.fill("#oCh","B-1");click("#oGo");mr=latest("mrn");shot("mrn")
     f=free();ok("provisional MRN: goods in check, not in free stock",mr["st"]=="prov" and f["chk"]==48 and f["free"]==100,json.dumps(f))
+    ok("MRN shows order, short and balance","short 2" in pg.inner_text("#sheet") and "ordered 50" in pg.inner_text("#sheet") and "still pending 2" in pg.inner_text("#sheet"),pg.inner_text("#sheet"))
+    opn("po");ok("PO lists its MRN with qty",pg.locator("#sheet .odGo").count()==1 and mr["no"] in pg.inner_text("#sheet") and "48" in pg.inner_text("#sheet .odGo"));shot("po");click("#sheet .odGo");ok("pressing it opens the MRN",mr["no"] in pg.inner_text("#sheet h3"))
+    ok("rupee order ignores an exchange rate",E("odAmt({cur:'INR',fx:100,ln:[{q:120,p:1050}]})")==126000 and E("odAmt({cur:'USD',fx:80,ln:[{q:2,p:10}]})")==1600)
     ok("PO balance = 2",E("odPoLines(odAll('po')[0])[0].pend")==2);click("#oPr");ok("printed as subject to check","SUBJECT TO QUALITY AND QUANTITY CHECK" in pg.inner_text("#bkPrint"));pg.click("#bkPx")
     ok("payment warned while in check","MRN/" in E("bkPost({t:'pay',d:todayStr(),no:'9',ln:[{l:'v1',a:100},{l:'bank',a:-100}]}).warn||''"))
     opn("mrn");click("#oQc");pg.fill(".qO","45");click("#qGo");ok("check must add up","48" in err(),err())
@@ -77,7 +82,7 @@ with sync_playwright() as pw:
     sub("sr");click("#odNew");pg.fill("#oP","Alpha Customer");pg.fill(".olI","Chem A");pg.fill(".olQ","5");pg.fill("#oRef","1");click("#oGo");ok("returned goods are in check first",free()["chk"]==5,err());click("#oQc");pg.fill(".qB","B1");pg.fill(".qE",E("bkAddD(todayStr(),40)"));click("#qGo");ok("return passed",latest("sr")["st"]=="ok",err());click("#oCn");ok("credit note filled",pg.input_value(".biQ")=="5");E("closeSheet()")
     # --- rights and limits (as other users)
     r=E("""async()=>{const _r=myRole,_m=mode,o={};await odWrite('x_set',{set:{lim:{u1:{amt:1000},u2:{amt:50000,away:{u:'u1',f:todayStr(),t:todayStr()}},u3:{amt:0}},rt:{u1:{buy:true},u3:{tech:true}}}});const id=me.id;myRole=()=>'junior';const as=(u,f)=>{me.id=u;return f()};
-      const P={ln:[{q:100,p:90}]};o.small=as('u1',()=>odLimit('u1',bkAddD(todayStr(),1)));o.stand=as('u1',()=>odMayApprove(P));o.own=as('u2',()=>odLimit('u2'));o.none=as('u9',()=>odLimit('u9'));o.fx=as('u2',()=>odMayApprove({ln:[{q:100,p:90}],fx:80}));o.buy=as('u1',()=>odCan('buy'));o.tech=as('u1',()=>odCan('tech'));o.t3=as('u3',()=>odCan('tech')&&!odCan('buy'));o.na=as('u2',()=>odMayApprove({ln:[{q:1,p:1}],na:true}));o.set=as('u1',()=>odCan('set'));me.id=id;myRole=_r;return o}""")
+      const P={ln:[{q:100,p:90}]};o.small=as('u1',()=>odLimit('u1',bkAddD(todayStr(),1)));o.stand=as('u1',()=>odMayApprove(P));o.own=as('u2',()=>odLimit('u2'));o.none=as('u9',()=>odLimit('u9'));o.fx=as('u2',()=>odMayApprove({ln:[{q:100,p:90}],cur:'USD',fx:80}));o.buy=as('u1',()=>odCan('buy'));o.tech=as('u1',()=>odCan('tech'));o.t3=as('u3',()=>odCan('tech')&&!odCan('buy'));o.na=as('u2',()=>odMayApprove({ln:[{q:1,p:1}],na:true}));o.set=as('u1',()=>odCan('set'));me.id=id;myRole=_r;return o}""")
     ok("limits, stand-in and rights",r=={"small":1000,"stand":True,"own":50000,"none":-1,"fx":False,"buy":True,"tech":False,"t3":True,"na":False,"set":False},json.dumps(r))
     # --- cost engine, worked by hand
     C=lambda op,mv,o:E("([a,b,c])=>odCost(a,b,c)",[op,mv,o]);o0={"q":0,"v":0};B=[{"d":"2026-04-01","q":10,"v":1000,"b":"A"},{"d":"2026-05-01","q":10,"v":1200,"b":"B"}];S=lambda q,d="2026-06-01",**k:dict({"d":d,"q":-q},**k)
