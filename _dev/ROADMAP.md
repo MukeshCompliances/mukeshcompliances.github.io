@@ -382,8 +382,13 @@ Done when: fee per client and service → invoice → dues list, with a test.
 
 # Part C — Orders, purchase, goods receipt (MRN) and stock costing  (added 23 Dec 2026, from the owner's discussion)
 
-**Status: planned — nothing below is built.** Today the app has sales / purchase / credit / debit notes, stock with batches and godowns, invoice
-print and Tally sync. It has no order, delivery note, MRN, requisition or credit limit; "Buyer's order no." and "Delivery note" on the invoice are print fields only.
+**Status 23 Dec 2026: first version built on branch `orders-part-c`, NOT live** (code block ORD-PARTC in `_dev/index.html`, test `_dev/tests/orders_test.py`, `orders_site_test.py`).
+It goes to the live site only after `check.sh` says COMPLETE with the owner's two Data files, and his own look at it.
+- Built: O0.1–5 · O1 all · O2.1–7 · O3 all · O4.1–9, 11, 12 (as a separate report; balance sheet and P&L are not touched) · O5.1, O5.2 list, O5.3 · O6.1, O6.4 (credit note).
+- Ready text only: O2.8, O3.8 (opens the user's own mail / WhatsApp; rates are typed in by hand).
+- Still to build: O0.6 rights in the Firestore rules (today limits hold on the screen only) · O4 value into the balance sheet / P&L (needs baseline, phases 1, 3, 4) · O4.4 tax / duty adjustments of s. 277 ·
+  O4.10 (the rate is the one typed in the PO; exchange difference by normal voucher) · O5.2 month-end provision · O6.2 e-way / e-invoice file · O6.3 separate ship-to GSTIN field · O6.5 godown transfer · O7 Tally link for orders ·
+  reminder of the check days outside the app · batch-wise free stock · automatic mail (owner's decision on a mail service).
 
 **Owner's decisions**
 1. The software stands on its own: every step works without Tally. Tally is a link, not a need.

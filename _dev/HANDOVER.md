@@ -734,3 +734,7 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   against other sources; the customs tariff values, Circular 57/2026 and Instruction 30/2026 are as the task wrote them.
 - (104) 23-Dec-2026 ROADMAP Part C added at the owner's request (orders, purchase, MRN, stock costing: O0–O7, phases O-1…O-8). Plan only, no code changed. `check.sh` not run (Data files needed); id scan OK.
   Version before this = branch `backup-2026-12-23-before-orders-roadmap`.
+- (105) 23-Dec-2026 Orders, purchase, MRN, stock value (ROADMAP Part C) first version, on branch `orders-part-c` only; main / the live site unchanged. New data: `bk_ord/{pid}_{yyyy-mm}` and `bk_ord/{pid}_set` (covered by the present
+  rules, no paste needed). Bills are made in the normal voucher form and tied to the note through `inv` on the order record; nothing of the old vouchers, stock or reports is changed (310 lines added, 0 removed).
+  Tests: orders_test 63 passed, 0 failed; orders_site, books_open, dash_tabs, session, law_match 0 failed; the 91 rule checks of `tests_rules.js` that need no Data file passed, same as before.
+  `check.sh` NOT run (needs the owner's two Data files) → INCOMPLETE until then. Block names: bk66 was taken already, the new block is ORD-PARTC.
