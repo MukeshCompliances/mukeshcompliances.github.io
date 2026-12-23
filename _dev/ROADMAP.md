@@ -385,6 +385,9 @@ Done when: fee per client and service → invoice → dues list, with a test.
 **Status 23 Dec 2026: first version built on branch `orders-part-c`, NOT live** (code block ORD-PARTC in `_dev/index.html`, test `_dev/tests/orders_test.py`, `orders_site_test.py`).
 It goes to the live site only after `check.sh` says COMPLETE with the owner's two Data files, and his own look at it.
 - Built: O0.1–5 · O1 all · O2.1–7 · O3 all · O4.1–9, 11, 12 (as a separate report; balance sheet and P&L are not touched) · O5.1, O5.2 list, O5.3 · O6.1, O6.4 (credit note).
+- Owner's points of 23 Dec (built): PO only from a requisition (setting), requisition may hold other items such as pens (not stock), requested / ordered / balance per line, supplier list limited to those who quoted or supplied the item with their rate;
+  MRN and delivery note open as a full form (supplier → his pending orders); excess receipt allowance % (default 0, the rest is marked for return); purchase / sales voucher has "Against MRN / delivery note"; provisional and final MRN each wait
+  for sending to the supplier (setting); invoice-like print of every document, print from the list; no window opens by itself after a save. Later, if wanted: real sending through the owner's Microsoft 365 (needs his IT admin's approval).
 - Ready text only: O2.8, O3.8 (opens the user's own mail / WhatsApp; rates are typed in by hand).
 - Still to build: O0.6 rights in the Firestore rules (today limits hold on the screen only) · O4 value into the balance sheet / P&L (needs baseline, phases 1, 3, 4) · O4.4 tax / duty adjustments of s. 277 ·
   O4.10 (the rate is the one typed in the PO; exchange difference by normal voucher) · O5.2 month-end provision · O6.2 e-way / e-invoice file · O6.3 separate ship-to GSTIN field · O6.5 godown transfer · O7 Tally link for orders ·
