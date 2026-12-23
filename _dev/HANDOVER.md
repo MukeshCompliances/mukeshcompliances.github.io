@@ -724,3 +724,4 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
 - (99) 23-Dec-2026 Law updates: 7 added to `law_updates.json` (4–21 Dec). The weekly Claude task wrote only into the Claude app, never here, and had been switched off with the owner's
   other scheduled tasks on 18 Dec (`account_contained`). Owner asked for it to feed this site. NOT DONE YET: the system lets only the owner turn it back on (claude.ai in a browser, after checking nobody else made or changed it).
   Task and its instructions are unchanged; after he turns it on, add the `law_updates.json` + push step, run it once and check the site. Till then the feed is filled by hand in a chat.
+- (100) 23-Dec-2026 Weekly law task → this site: written as ROADMAP C2.5 at the owner's request. Changing only its instructions was refused too while it is off; waiting for him to turn it on.
