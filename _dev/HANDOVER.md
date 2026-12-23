@@ -740,3 +740,4 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   `check.sh` NOT run (needs the owner's two Data files) → INCOMPLETE until then. Block names: bk66 was taken already, the new block is ORD-PARTC.
 - (106) 23-Dec-2026 Branch `orders-part-c`, owner's points from the trial: "New" button on the MRN and delivery-note pages (choose the pending order), order / received before / now / balance and difference from the challan on the MRN,
   list of MRNs inside the PO (delivery notes inside the SO), next number shown on the form; a rupee order no longer multiplies by an exchange rate typed by mistake. Tests: orders_test 71 passed, 0 failed. Still not live; `check.sh` waits for the Data files.
+- (107) 23-Dec-2026 Branch `orders-part-c`: English button names of the orders pages made plain (owner asked for English as the basic language; the app already starts in English for a new browser). orders_test 71 passed. Not live.
