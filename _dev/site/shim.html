@@ -413,7 +413,7 @@ window.__siteRest={doc:async(c,id)=>{const j=await rCall("/"+c+"/"+encodeURIComp
 const viewOnly=snap=>({docs:snap.docs.map(d=>({id:d.id,exists:true,ref:d.ref,data:()=>Object.assign({},d.data(),{role:"viewer"})})),metadata:snap.metadata});
 const scoped={collection:name=>{const c=fs.collection(F(name));if(name!=="members"||!expired)return c;
     return{doc:id=>{const r=c.doc(id);return{id:r.id,get:async()=>{const d=await r.get();return{id:d.id,exists:d.exists,data:()=>d.exists?Object.assign({},d.data(),{role:"viewer"}):undefined}},set:(...a)=>r.set(...a),update:(...a)=>r.update(...a),delete:()=>r.delete(),onSnapshot:(...a)=>r.onSnapshot(...a)}},get:async()=>viewOnly(await c.get()),onSnapshot:(cb,er)=>c.onSnapshot(s=>cb(viewOnly(s)),er),add:d=>c.add(d)}},
-  doc:path=>fs.doc(F(path))};
+  doc:path=>fs.doc(F(path)),runTransaction:f=>fs.runTransaction(f)};
 const user={id:async()=>uid,isOwner:()=>!expired&&!!uid&&uid===ownerUid,
   profiles:async ids=>{const out={};for(const id of ids||[]){try{const d=await fs.doc(F("members/"+id)).get();if(d.exists)out[id]={name:d.data().name||d.data().email||""}}catch(e){}}return out}};
 const caps={db:scoped,user,assets,downloads};
