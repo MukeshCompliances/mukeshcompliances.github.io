@@ -722,4 +722,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   had already chosen keep their choice. Checked on phone + computer sizes: main site, a client portal with its own colour, switching both ways while signed in; dash_tabs, books_open and
   session tests 0 failed; `check.sh` COMPLETE. The version before this = git branch `backup-2026-12-22-old-look-default`.
 - (99) 23-Dec-2026 Law updates: 7 added to `law_updates.json` (4–21 Dec). The weekly Claude task wrote only into the Claude app, never here, and had been switched off with the owner's
-  other scheduled tasks on 18 Dec (`account_contained`). Owner asked for it to feed this site: its instructions now add to `law_updates.json` and push.
+  other scheduled tasks on 18 Dec (`account_contained`). Owner asked for it to feed this site. NOT DONE YET: the system lets only the owner turn it back on (claude.ai in a browser, after checking nobody else made or changed it).
+  Task and its instructions are unchanged; after he turns it on, add the `law_updates.json` + push step, run it once and check the site. Till then the feed is filled by hand in a chat.
