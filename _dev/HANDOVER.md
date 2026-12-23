@@ -732,3 +732,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   Tests: R38 in `tests_rules.js`, `_dev/tests/law_match_test.py` (built site, phone + computer). Before this = branch `backup-2026-12-23-before-law-match`.
 - (103) 23-Dec-2026 9 more updates (64 in all) taken from the weekly task's second test run, which again did not push (ROADMAP C2.5). Two of them (DOTP / DEHCH from Korea, Chandigarh OSH rules) were checked
   against other sources; the customs tariff values, Circular 57/2026 and Instruction 30/2026 are as the task wrote them.
+- (104) 23-Dec-2026 ROADMAP Part C added at the owner's request (orders, purchase, MRN, stock costing: O0–O7, phases O-1…O-8). Plan only, no code changed. `check.sh` not run (Data files needed); id scan OK.
+  Version before this = branch `backup-2026-12-23-before-orders-roadmap`.

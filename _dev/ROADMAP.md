@@ -23,6 +23,7 @@ verify** our figures (kept privately, outside the repository), never to replace 
 | M7 | Notices | PDF reading, rules by Act + section + form, deadlines, cases, drafts, OCR |
 | M8 | Platform & security | private repo ★, Firestore rules tests ★, backups, firm data deletion, privacy (DPDP), size of the file |
 | M9 | Books integrity ★ | pull-only for Tally books (`tlPush`), audit trail of edits, period lock / year-end close, deletions |
+| O0–O7 | Orders, purchase, MRN, costing | see **Part C** at the end (planned, added 23 Dec 2026) |
 
 ### ★ Already built — do not rebuild (check before starting any item)
 GSTR-2B reconciliation (`bkG2bParse`, `bkG2bRecon`), bank reconciliation (`bkBrsHtml`), fixed-asset register (`bkFa*`),
@@ -376,3 +377,126 @@ Done when: fee per client and service → invoice → dues list, with a test.
 | C-5 | C3 proofs for every return + C1 applicability from books + bulk client import |
 | C-6 | C4.3–5 (ROC, PF / ESI / PT, 2B ↔ 3B) + C5 rest + C6 |
 | C-7 | C8 billing |
+
+---
+
+# Part C — Orders, purchase, goods receipt (MRN) and stock costing  (added 23 Dec 2026, from the owner's discussion)
+
+**Status: planned — nothing below is built.** Today the app has sales / purchase / credit / debit notes, stock with batches and godowns, invoice
+print and Tally sync. It has no order, delivery note, MRN, requisition or credit limit; "Buyer's order no." and "Delivery note" on the invoice are print fields only.
+
+**Owner's decisions**
+1. The software stands on its own: every step works without Tally. Tally is a link, not a need.
+2. The system gives options; each client sets his own (method, batches, limits, days). No fixed names, amounts or levels.
+3. An old version is kept before every change; records already made are never altered by a new setting.
+
+**Whole flow**
+Buying: requisition → technical sheet → rate request → comparison → PO + approval → provisional MRN → quality check → final MRN → bill matched with PO and MRN → payment.
+Selling: quotation → sales order → credit check → delivery note → invoice → return MRN → credit note.
+
+| # | Module | Covers |
+|---|--------|--------|
+| O0 | Settings, rights, approvals | options per client, who may do what, limits by amount |
+| O1 | Sales orders | order, delivery note, invoice from order, pending orders, closing, free stock, credit limit |
+| O2 | Purchase | requisition, technical sheet, rate requests, approved vendors, PO |
+| O3 | MRN | provisional and final receipt, quality check, rejection, vendor message |
+| O4 | Stock costing | FIFO / average / LIFO, batches, landed cost, NRV, expiry |
+| O5 | Bill matching & vendor rating | PO ↔ MRN ↔ bill, goods received without bill |
+| O6 | Dispatch, returns, transfers | transporter details, e-way / e-invoice, sales return, godown transfer |
+| O7 | Tally link for orders | orders and notes both ways, no double entry |
+
+## O0 Settings, rights and approvals
+1. Settings per client: costing method and start date, batches yes / no, mfg and expiry dates yes / no, accounting framework, negative stock (stop or warn), MRN check days.
+2. Rights per user: technical person edits only the technical sheet, purchase only PO, checker only the quality check, and so on.
+3. Approval limits: the client sets each user's limit and who comes above him; as many levels as he wants.
+4. Stand-in approver while the approver is on leave (from – to dates).
+5. Every approval, refusal and change is kept: who, when, before / after (uses the audit log, C5.1).
+6. ★ Rights and limits must also be enforced in the Firestore rules: today any member who can write can write everything. Goes into the one rules batch (M8.3a).
+Done when: a user above his limit cannot approve, on the screen and by a direct write to the database; the stand-in works only between his dates.
+
+## O1 Sales orders
+1. Sales order: customer, item, qty, rate, delivery date, customer's PO no.; changed orders keep the earlier version.
+2. Delivery note against an order, in parts; the balance qty is worked out by itself.
+3. Invoice from the order or delivery note in one click, nothing typed again.
+4. Pending orders: by customer, by item, late ones first.
+5. Close an order or its balance qty with a reason.
+6. Free stock = stock − held for check (O3) − kept for other orders.
+7. Credit limit and overdue check: the order stops and goes for approval (O0.3).
+8. Quotation / proforma that turns into an order.
+Done when: ordered = delivered + pending + closed on every order line, tested with part delivery, return and closing.
+
+## O2 Purchase
+1. Requisition: item, qty, needed by, asked by.
+2. Technical sheet per item (grade, purity, packing, COA needed or not): only the technical person can write it; every version kept.
+3. The PO and rate request carry the sheet's current version by themselves; purchase cannot change it. The PO always shows the version it was sent with.
+4. Rate request to **all** vendors of the item, approved or not, with qty, date and technical sheet.
+5. Comparison side by side: rate, delivery time, payment terms, landed cost; non-approved vendors are marked.
+6. Good rate from a non-approved vendor → button to the technical team; their answer (can be fixed / cannot, reason) is kept; if fixed, the vendor becomes approved for that item.
+7. PO: approval by amount (O0.3), pending PO by vendor / item, closing the balance; foreign currency POs.
+8. ★ The site has no server, so it cannot send mail with attachments by itself. First version: ready-made mail / WhatsApp text the user sends.
+   Automatic sending and rates filling themselves in (a link where the vendor types his rate) need a mail service / server: owner to decide, may cost money.
+Done when: one item goes requisition → PO with the right sheet version; a PO above the limit cannot be sent without approval.
+
+## O3 MRN (goods receipt)
+1. **Provisional MRN** when the vehicle arrives: PO, vendor, LR no., vehicle, bill of entry (import), qty as received. Printed on it: "Subject to quality and quantity check". Copy for the transporter.
+2. Goods lie in "check pending": visible, but cannot be sold, used or promised to an order.
+3. **Quality check** by a user with that right, against the technical sheet version of the PO: passed / rejected / short / excess, with reason.
+4. **Final MRN** after the check: batch, mfg / expiry date, godown; only passed goods become free stock.
+5. Client settings: days allowed for the check, reminder after that, and what happens then — default: goods stay held (never passed by themselves unless the client chooses it).
+6. Rejected goods: return to the vendor (debit note from here) or keep at a lower rate.
+7. Payment to the vendor is held till the check is done.
+   ★ For micro / small vendors show the MSMED Act due date beside the hold: an objection must be sent in writing within 15 days of delivery, otherwise the goods count as accepted and the payment period runs. An open check does not stop it.
+8. Vendor message (received, short / excess, rejected with reason, debit note): sent by itself or after the user looks at it (same limit as O2.8).
+Done when: qty received = passed + rejected + still in check; held goods appear in no order, invoice or free stock.
+
+## O4 Stock costing  (extends M2 — same engine, not a second one)
+1. Method chosen by the user: FIFO (default), weighted average, LIFO; with a start date (e.g. 1 April, 1 May). Figures before that date do not move.
+2. A change of method asks for the reason, is recorded, and shows its effect on stock and profit (accounting policy change).
+3. Framework setting: AS 2, Ind AS 2, IFRS (IAS 2), US GAAP. LIFO: allowed under US GAAP; under the others the app warns, and FIFO or average value is always shown beside it.
+4. India tax: value under ICDS II shown separately — Income-tax Act 2025 s. 276 / 277 (was 145 / 145A), lower of cost and NRV, taxes and duties as s. 277 says.
+5. Batches: chosen batch → that batch's cost. Not chosen → FIFO takes the oldest, LIFO the newest, or expiry-first if switched on. Different rates inside one batch → average within it.
+6. Goods that are not interchangeable (special order) → their own actual cost.
+7. Returns go back into the layer / batch they came from.
+8. Year end: lower of cost and NRV, item by item; the user enters or confirms the NRV; no set-off between items.
+9. Landed cost: customs duty, freight, clearing bills — also when they come later — spread over the purchase batch by qty or value. ★ GST that is taken as ITC (IGST on import too) is not part of book cost. If part of the batch is already sold, that share goes to cost of sales.
+10. Import: cost at the exchange rate of the receipt date; the difference on payment goes to exchange gain / loss.
+    ★ To settle with the owner's auditor: advance payments, and which date counts (risk passed / bill of entry / receipt).
+11. Negative stock: stop or warn, client's choice. Stock ageing and expiry alert (30 / 60 days).
+12. ★ Tally-linked books: the item's method in Tally stays the default (M2.1, rule 2 "behave like Tally"). If the user picks another method here, both values are shown with the difference.
+Done when: M2's test passes, plus made-up cases for each method, change of method mid-year, batch chosen / not chosen, return, late freight bill and NRV below cost.
+
+## O5 Bill matching and vendor rating
+1. Three-way match: vendor bill ↔ PO (rate) ↔ final MRN (passed qty). Difference beyond the client's allowance → bill held for approval.
+2. Goods received, bill not received: list; month-end provision proposed, reversed when the bill comes.
+3. Vendor rating: on time, rejection %, rate against others; shown in the comparison (O2.5).
+Done when: a bill with a wrong rate or more qty than passed cannot go to payment without approval; provision and reversal balance to zero.
+
+## O6 Dispatch, returns, transfers
+1. Delivery note carries transporter, vehicle and LR no.
+2. ★ E-way bill can be made on a delivery challan; an **e-invoice (IRN) is made only on the tax invoice**, credit or debit note, never on a delivery note. First version: JSON file for the portal; direct API needs a server / GSP.
+3. Ship-to GSTIN field from the start. The rule making it compulsory is on hold (GSTN advisory of 29 July 2026) — check again before building.
+4. Sales return: return MRN → quality check → credit note; good stock back to its batch, bad stock kept apart.
+5. Godown transfer with batch, same cost out and in.
+   ★ Between two GSTINs of the same company (two states) it is a taxable supply: tax invoice + e-way bill (and e-invoice where it applies), not a plain transfer (with M2.6).
+Done when: a transfer changes no total stock value; a two-state transfer appears in both states' GST.
+
+## O7 Tally link for orders
+1. Setting per client: where orders are made — here or in Tally. Made in one place, it reaches the other.
+2. Sync of sales / purchase orders, delivery and receipt notes (not read today); matched by Tally GUID so nothing is entered twice.
+3. Sending to Tally only on the user's own click (M9.1).
+Done when: an order made on either side is there exactly once on both; tested on a test company first.
+
+## Phases of Part C (one at a time)
+
+| Phase | Work | Needs first |
+|-------|------|-------------|
+| O-1 | O0 settings, rights, approvals | Phase 0; one rules paste by the owner |
+| O-2 | O1.1–5 sales order → delivery note → invoice, pending orders | O-1 |
+| O-3 | O2.1–3, 7 requisition, technical sheet, PO + O3 MRN with quality check | O-1 |
+| O-4 | O4 stock costing | Phases 1, 3, 4 (Tally sync, comparison, one cost) |
+| O-5 | O1.6–8 free stock, credit limit, quotation + O2.4–6 rate requests and comparison | O-2, O-3, correct stock qty |
+| O-6 | O5 bill matching, provision, vendor rating | O-3, O-4 |
+| O-7 | O6 dispatch, returns, transfers | O-2, O-4 |
+| O-8 | O7 Tally link for orders | Phase 1, O-2, O-3 |
+
+**Owner still to decide:** (1) mail service for automatic mails (O2.8); (2) start Part C now, or finish Phase 0 and Phase 1 first (recommended: Phase 0 first, because the gate protects everything after it).
