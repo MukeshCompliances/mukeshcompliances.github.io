@@ -303,14 +303,12 @@ the data-quality panel catches each seeded error in a test.
    checked against its official source and added to `law_updates.json` with date, number, source link, impact and Hindi text.
    Gaps: the 4 old undated entries now have dates (14 Dec); the test has no known-undated list any more;
    the feed had nothing for 13–14 Dec, and the 9 Dec CBDT corrigendum (166/2026) was added on 14 Dec.
-5. ★ WAITING FOR OWNER (23 Dec 2026) — the weekly Claude task (Monday 7:43 IST) must put its updates on this site by itself.
-   Now: the task writes only into the Claude app, and the system switched it off on 18 Dec to protect the account. While it is off, neither its
-   on/off state nor its instructions can be changed from a chat (tried twice on 23 Dec, refused both times). Do not make a second task to get round this.
-   a. Owner: claude.ai in a browser → check active sessions and that nobody else made or changed a task → turn the task on → tell Claude.
-   b. Claude: change its instructions to: attach this repo with push access; look back from 7 days before the newest `date` in the feed (a missed week is
-      caught up); search GST, CBDT, MCA, EPFO / ESIC, DGFT, official source first; add new entries only to `law_updates.json`, never edit or delete old ones;
-      no client data; run `law_feed_test.py` and `idscan.sh`; commit under the owner's name; push; confirm; start the report with INCOMPLETE if a push fails.
-   c. Claude: run it once and see the result on the live site.
+5. ★ OPEN (23 Dec 2026) — the weekly Claude task (Monday 7:43 IST) must put its updates on this site by itself.
+   Done 23 Dec: the owner turned the task back on; its instructions now say: add to `law_updates.json`, run the two checks, push to main, then
+   copy to the Claude app's list; look back from 7 days before the newest `date`, so a missed week is caught up.
+   NOT working yet: test run of 23 Dec 7:43 finished in 2 minutes and wrote to the Claude app's list, but nothing reached GitHub. Cause not known;
+   the run's own report has to be read (owner opens it from the task's page). Then fix, run once more, see the result on the live site.
+   Left on purpose for that next test (in the Claude app's list, not here): 38 & 39/2026-Customs (ADD); CBDT order of 17 Dec on data sharing with EPFO.
    Till then: updates are added by hand in a chat (last done 23 Dec, 7 entries, covering up to 21 Dec).
 Done when (★): every code has a dated source row; an extension test moves exactly the matching unfiled entries.
 
