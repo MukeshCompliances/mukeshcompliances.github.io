@@ -306,8 +306,9 @@ the data-quality panel catches each seeded error in a test.
 5. ★ OPEN (23 Dec 2026) — the weekly Claude task (Monday 7:43 IST) must put its updates on this site by itself.
    Done 23 Dec: the owner turned the task back on; its instructions now say: add to `law_updates.json`, run the two checks, push to main, then
    copy to the Claude app's list; look back from 7 days before the newest `date`, so a missed week is caught up.
-   NOT working yet: test run of 23 Dec 7:43 finished in 2 minutes and wrote to the Claude app's list, but nothing reached GitHub. Cause not known;
-   the run's own report has to be read (owner opens it from the task's page). Then fix, run once more, see the result on the live site.
+   NOT working yet: test runs of 23 Dec 7:43 and 9:09 both ended normally, the second found 10 new changes and wrote them to the Claude app's list, but
+   nothing reached GitHub. Cause not known; the run's own last message has to be read (owner opens it from the task's page). Then fix, run once more.
+   Left for that next test: 40/2026-Customs (ADD), HFC R-125 from China, 22 Dec (no source found by hand on 23 Dec; check before adding).
    Till then: updates are added by hand in a chat (last done 23 Dec, covering up to 21 Dec).
 6. ★ DONE 23 Dec 2026 (owner: "send everything; the system must decide what is of use to whom — Claude's job is only the search"). The search leaves nothing
    out as "not relevant"; the app decides per client (`lawFit` in `_dev/index.html`): words of the update against the client's type, GSTIN, states, staff,

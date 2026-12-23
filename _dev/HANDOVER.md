@@ -730,3 +730,5 @@ Built from Mukesh's "Monthly Finance Analysis – Oct-26" Excel (the client file
   must say plainly whom it is for, and goods must carry their HSN. Law screen: For my clients / Needs my answer / Not for my clients / All; reasons and yes / no buttons in the update.
   8 more entries that had been left out were added (55 now), among them Delhi and Maharashtra labour rules. The CBDT order of 17 Dec concerns PF trusts (the Claude app's list words it wrongly).
   Tests: R38 in `tests_rules.js`, `_dev/tests/law_match_test.py` (built site, phone + computer). Before this = branch `backup-2026-12-23-before-law-match`.
+- (103) 23-Dec-2026 9 more updates (64 in all) taken from the weekly task's second test run, which again did not push (ROADMAP C2.5). Two of them (DOTP / DEHCH from Korea, Chandigarh OSH rules) were checked
+  against other sources; the customs tariff values, Circular 57/2026 and Instruction 30/2026 are as the task wrote them.

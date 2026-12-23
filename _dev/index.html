@@ -2695,6 +2695,7 @@ function lawFit0(u,p){
     if(!ex&&!im&&!p.iec)return known?N("यह क्लाइंट import / export नहीं करता।","This client does not import or export."):prof;
     if((ex||im)&&wE!==wI&&(wE?!ex:!im))return N(wE?"यह export का नियम है — क्लाइंट export नहीं करता।":"यह import का नियम है — क्लाइंट import नहीं करता।",wE?"An export rule — the client does not export.":"An import rule — the client does not import.");
     if(is(/\ball\b[^.]*\b(iec|importers|exporters)\b/i)||(is(/\biec\b/i)&&!X.codes.length))return Y("क्लाइंट के पास IEC है / import-export करता है।","The client has an IEC / imports or exports.");
+    if(/bonded|warehous/i.test(X.who))return ask("bonded","क्या यह क्लाइंट माल customs bonded warehouse में रखता है?","Does this client keep goods in a customs bonded warehouse?");
     const c=X.ctry[0],dir=wE&&!wI?"exp":"imp",cAsk=()=>ask("c:"+dir+":"+c.toLowerCase(),dir==="exp"?"क्या यह क्लाइंट "+c+" को माल भेजता है?":"क्या यह क्लाइंट "+c+" से माल मँगाता है?",dir==="exp"?"Does this client export to "+c+"?":"Does this client import from "+c+"?");
     const free=!X.codes.length&&/^(importers|exporters)( and (importers|exporters))?( shipping goods)?( (to|from) [\w ]+)?\.?$/i.test(X.who.trim());
     if(!free){const g=goods();if(g.no)return gNo(g);if(g.near)return gNear(g);
